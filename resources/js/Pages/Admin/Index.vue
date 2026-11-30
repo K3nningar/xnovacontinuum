@@ -344,12 +344,16 @@ function formatDuration(totalSeconds) {
                                 <dd class="text-slate-200">{{ selectedPlayer.registered_country ?? '—' }}</dd>
                             </div>
                             <div>
+                                <dt class="text-slate-400">{{ t('adminPlayerDetails.currentCountry') }}</dt>
+                                <dd class="text-slate-200">{{ playerSession?.country ?? '—' }}</dd>
+                            </div>
+                            <div>
                                 <dt class="text-slate-400">{{ t('adminPlayerDetails.vpnDetected') }}</dt>
                                 <dd class="text-slate-200">{{ formatYesNo(playerSession?.vpn ?? selectedPlayer.registered_vpn) }}</dd>
                             </div>
                             <div>
                                 <dt class="text-slate-400">{{ t('adminPlayerDetails.connectionStatus') }}</dt>
-                                <dd class="text-slate-200">{{ playerSession?.is_online ? t('adminPlayerDetails.online') : t('adminPlayerDetails.offline') }}</dd>
+                                <dd class="text-slate-200">{{ playerSession?.is_online == null ? t('adminPlayerDetails.unknown') : t(playerSession.is_online ? 'adminPlayerDetails.online' : 'adminPlayerDetails.offline') }}</dd>
                             </div>
                             <div>
                                 <dt class="text-slate-400">{{ t('adminPlayerDetails.sessionDuration') }}</dt>

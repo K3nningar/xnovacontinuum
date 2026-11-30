@@ -51,6 +51,7 @@ export default {
     "faction": "Faction actuelle",
     "lastIp": "Dernière IP utilisée",
     "registeredCountry": "Pays enregistré",
+    "currentCountry": "Pays de la dernière connexion",
     "vpnDetected": "VPN détecté",
     "registrationEmail": "Adresse e-mail d'inscription",
     "lastUserAgent": "Dernier agent web utilisé",

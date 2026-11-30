@@ -51,6 +51,7 @@ export default {
     "faction": "Current faction",
     "lastIp": "Last IP used",
     "registeredCountry": "Registered country",
+    "currentCountry": "Country of last connection",
     "vpnDetected": "VPN detected",
     "registrationEmail": "Registration email",
     "lastUserAgent": "Last web user agent",

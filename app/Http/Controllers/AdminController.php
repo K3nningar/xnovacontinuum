@@ -19,10 +19,12 @@ use App\Services\CelestialNames;
 use App\Services\PlanetEconomy;
 use App\Services\ResearchService;
 use App\Services\UnitProductionService;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -536,6 +538,20 @@ class AdminController extends Controller
         );
         $players->withQueryString();
 
+        $selectedPlayer = $this->selectedPlayer($data, $allowedUniverses, $profiles, $profilesByAccount, $legacyProfiles);
+        $selectedPlanetId = isset($data['planet']) && $selectedPlayer?->planets->contains('id', (int) $data['planet'])
+            ? (int) $data['planet']
+            : null;
+
+        return [
+            'players' => $players,
+            'selectedPlayer' => $selectedPlayer,
+            'selectedPlanetId' => $selectedPlanetId,
+        ];
+    }
+
+    private function selectedPlayer(array $data, ?Collection $allowedUniverses, Collection $profiles, Collection $profilesByAccount, Collection $legacyProfiles): ?User
+    {
         $selectedPlayer = isset($data['player'])
             ? User::query()->whereNull('universe_id')
                 ->when($allowedUniverses !== null, fn ($query) => $query->whereIn('commander_id', DB::table('commander_profiles')->whereIn('universe_id', $allowedUniverses)->select('commander_id')))
@@ -558,15 +574,8 @@ class AdminController extends Controller
         if ($selectedPlayer) {
             $this->attachPlayerSessionMetadata($selectedPlayer);
         }
-        $selectedPlanetId = isset($data['planet']) && $selectedPlayer?->planets->contains('id', (int) $data['planet'])
-            ? (int) $data['planet']
-            : null;
 
-        return [
-            'players' => $players,
-            'selectedPlayer' => $selectedPlayer,
-            'selectedPlanetId' => $selectedPlanetId,
-        ];
+        return $selectedPlayer;
     }
 
     /**
@@ -603,7 +612,18 @@ class AdminController extends Controller
 
     private function attachPlayerSessionMetadata(User $account): void
     {
-        $record = DB::table('sessions')->where('user_id', $account->id)
+        if (config('session.driver') !== 'database') {
+            $account->setAttribute('session', null);
+
+            return;
+        }
+
+        $profileIds = DB::table('commander_profiles')
+            ->where('commander_id', $account->commander_id)->select('profile_user_id');
+        $userIds = User::query()->where('commander_id', $account->commander_id)
+            ->orWhereIn('id', $profileIds)->pluck('id');
+        $record = DB::connection(config('session.connection'))->table(config('session.table', 'sessions'))
+            ->whereIn('user_id', $userIds)
             ->orderByDesc('last_activity')
             ->first(['ip_address', 'user_agent', 'payload', 'last_activity']);
 
@@ -616,9 +636,21 @@ class AdminController extends Controller
         $sessionData = [];
         $decoded = base64_decode((string) $record->payload, true);
         if ($decoded !== false) {
-            $unserialized = @unserialize($decoded, ['allowed_classes' => false]);
-            if (is_array($unserialized)) {
-                $sessionData = $unserialized;
+            if (config('session.encrypt')) {
+                try {
+                    $decoded = Crypt::decrypt($decoded);
+                } catch (DecryptException) {
+                    $decoded = false;
+                }
+            }
+
+            if (is_string($decoded)) {
+                $data = config('session.serialization', 'php') === 'json'
+                    ? json_decode($decoded, true)
+                    : @unserialize($decoded, ['allowed_classes' => false]);
+                if (is_array($data)) {
+                    $sessionData = $data;
+                }
             }
         }
 

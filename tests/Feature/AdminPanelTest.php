@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\CelestialNames;
 use App\Services\PlanetEconomy;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -117,6 +118,104 @@ class AdminPanelTest extends TestCase
             ->where('activeFleets.0.mission', 'transport')
             ->where('selectedPlayer.id', $playerAccount->id)
             ->where('selectedPlanetId', $planet->id));
+    }
+
+    #[DataProvider('sessionFormats')]
+    public function test_overview_displays_the_latest_session_of_a_players_profile(string $serialization, bool $encrypted): void
+    {
+        $this->travelTo(now()->startOfSecond());
+        config(['session.driver' => 'database', 'session.serialization' => $serialization, 'session.encrypt' => $encrypted]);
+
+        $admin = User::factory()->create();
+        $this->assignAccessLevel($admin, 4);
+        $planet = $this->createPlanet();
+        $account = User::query()->where('commander_id', $planet->user->commander_id)->whereNull('universe_id')->firstOrFail();
+        $otherPlayer = User::factory()->create();
+        $sessionData = [
+            'auth' => ['logged_in_at' => now()->subMinutes(30)->timestamp],
+            'tracking' => ['last_url' => 'https://example.test/overview', 'country' => 'FR', 'vpn' => true],
+        ];
+        $payload = $serialization === 'json' ? json_encode($sessionData) : serialize($sessionData);
+        if ($encrypted) {
+            $payload = Crypt::encrypt($payload);
+        }
+
+        DB::table('sessions')->insert([
+            ['id' => 'account-session', 'user_id' => $account->id, 'ip_address' => '192.0.2.1', 'user_agent' => 'Old browser', 'payload' => base64_encode($payload), 'last_activity' => now()->subMinutes(5)->timestamp],
+            ['id' => 'profile-session', 'user_id' => $planet->user_id, 'ip_address' => '192.0.2.2', 'user_agent' => 'Current browser', 'payload' => base64_encode($payload), 'last_activity' => now()->subMinute()->timestamp],
+            ['id' => 'other-session', 'user_id' => $otherPlayer->id, 'ip_address' => '192.0.2.3', 'user_agent' => 'Other browser', 'payload' => base64_encode($payload), 'last_activity' => now()->timestamp],
+        ]);
+
+        $this->actingAs($admin)->get(route('admin.index', ['player' => $account->id]))
+            ->assertOk()->assertInertia(fn (Assert $page) => $page
+                ->where('selectedPlayer.session.ip_address', '192.0.2.2')
+                ->where('selectedPlayer.session.user_agent', 'Current browser')
+                ->where('selectedPlayer.session.last_page', 'https://example.test/overview')
+                ->where('selectedPlayer.session.country', 'FR')
+                ->where('selectedPlayer.session.vpn', true)
+                ->where('selectedPlayer.session.is_online', true)
+                ->where('selectedPlayer.session.duration_seconds', 1800));
+    }
+
+    public static function sessionFormats(): array
+    {
+        return [
+            'json' => ['json', false],
+            'encrypted json' => ['json', true],
+            'php' => ['php', false],
+        ];
+    }
+
+    public function test_profile_activity_is_recorded_in_a_database_session(): void
+    {
+        $this->travelTo(now()->startOfSecond());
+        config(['session.driver' => 'database', 'session.serialization' => 'json', 'session.encrypt' => false]);
+        app('session')->forgetDrivers();
+
+        $planet = $this->createPlanet();
+        $this->actingAs($planet->user)
+            ->withServerVariables(['REMOTE_ADDR' => '192.0.2.10'])
+            ->withHeaders(['User-Agent' => 'Test browser', 'CF-IPCountry' => 'FR'])
+            ->get(route('dashboard'))->assertOk();
+
+        $record = DB::table('sessions')->where('user_id', $planet->user_id)->first();
+        $this->assertNotNull($record);
+        $this->assertSame('192.0.2.10', $record->ip_address);
+        $this->assertSame('Test browser', $record->user_agent);
+        $data = json_decode(base64_decode($record->payload), true);
+        $this->assertSame(route('dashboard'), $data['tracking']['last_url']);
+        $this->assertSame('FR', $data['tracking']['country']);
+        $this->assertSame(now()->timestamp, $data['auth']['logged_in_at']);
+    }
+
+    public function test_overview_reports_an_expired_session_as_offline(): void
+    {
+        $this->travelTo(now()->startOfSecond());
+        config(['session.driver' => 'database', 'session.serialization' => 'json', 'session.lifetime' => 120]);
+
+        $admin = User::factory()->create();
+        $this->assignAccessLevel($admin, 4);
+        $account = User::factory()->create();
+        DB::table('sessions')->insert([
+            'id' => 'expired-session', 'user_id' => $account->id, 'ip_address' => '192.0.2.1', 'user_agent' => 'Browser',
+            'payload' => base64_encode(json_encode(['auth' => ['logged_in_at' => now()->subHours(4)->timestamp]])),
+            'last_activity' => now()->subHours(3)->timestamp,
+        ]);
+
+        $this->actingAs($admin)->get(route('admin.index', ['player' => $account->id]))
+            ->assertOk()->assertInertia(fn (Assert $page) => $page
+                ->where('selectedPlayer.session.is_online', false)
+                ->where('selectedPlayer.session.duration_seconds', 3600));
+    }
+
+    public function test_overview_does_not_assume_missing_session_data_means_offline(): void
+    {
+        $admin = User::factory()->create();
+        $this->assignAccessLevel($admin, 4);
+        $account = User::factory()->create();
+
+        $this->actingAs($admin)->get(route('admin.index', ['player' => $account->id]))
+            ->assertOk()->assertInertia(fn (Assert $page) => $page->where('selectedPlayer.session', null));
     }
 
     #[DataProvider('forbiddenActions')]
