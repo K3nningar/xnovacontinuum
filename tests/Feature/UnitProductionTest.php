@@ -71,6 +71,41 @@ class UnitProductionTest extends TestCase
                 ->where('units.8.rarity', 'mythic')->where('units.0.canBuild', true));
     }
 
+    public function test_ship_catalog_aggregates_pending_units_without_queue_ordering(): void
+    {
+        $planet = $this->createPlanet(['hangar_level' => 2, 'robot_factory_level' => 2]);
+        DB::table('planet_unit_queues')->insert([
+            [
+                'universe_id' => $planet->universe_id, 'planet_id' => $planet->id,
+                'unit_code' => 202, 'unit_type' => 'ships', 'quantity' => 5, 'quantity_completed' => 2,
+                'position' => 1, 'created_at' => now(), 'updated_at' => now(),
+            ],
+            [
+                'universe_id' => $planet->universe_id, 'planet_id' => $planet->id,
+                'unit_code' => 202, 'unit_type' => 'ships', 'quantity' => 5, 'quantity_completed' => 1,
+                'position' => 2, 'created_at' => now(), 'updated_at' => now(),
+            ],
+        ]);
+        $connection = DB::connection();
+        $connection->flushQueryLog();
+        $connection->enableQueryLog();
+
+        $unit = collect(app(UnitProductionService::class)->catalog($planet, $planet->user, 'ships')['units'])
+            ->firstWhere('code', 202);
+        $aggregateQueries = collect($connection->getQueryLog())
+            ->pluck('query')
+            ->map(fn (string $query): string => strtolower($query))
+            ->filter(fn (string $query): bool => str_contains($query, 'coalesce(sum(quantity - quantity_completed)'));
+        $connection->disableQueryLog();
+        $connection->flushQueryLog();
+
+        $this->assertSame(7, $unit['queued']);
+        $this->assertNotEmpty($aggregateQueries);
+        foreach ($aggregateQueries as $query) {
+            $this->assertStringNotContainsString('order by', $query);
+        }
+    }
+
     public function test_bunker_unlocks_the_unique_planetary_protector(): void
     {
         $planet = $this->createPlanet([

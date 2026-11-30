@@ -161,6 +161,7 @@ class UnitProductionService
                 continue;
             }
             $queueCount = (int) $planet->unitQueue()->where('unit_code', $code)
+                ->reorder()
                 ->selectRaw('COALESCE(SUM(quantity - quantity_completed), 0) as remaining')->value('remaining');
             $count = (int) $planet->{self::COLUMNS[$code]};
             $uniqueEmpireAvailable = true;
