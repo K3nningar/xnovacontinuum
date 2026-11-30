@@ -197,6 +197,7 @@ The release list and built-in entry keys are maintained in `resources/js/changel
 - `APP_URL`: the externally reachable application base URL.
 - `APP_LOCALE`, `APP_FALLBACK_LOCALE`, `APP_FAKER_LOCALE`: server-side locale defaults. The defaults are `en`, `en`, and `en_US`.
 - `DB_*`: database connection settings.
+- `IP_GEOLOCATION_ENABLED`: enables country lookup for the last public session IP in the administration panel (default: `true`). When an administrator opens a player, that IP is sent to the third-party `ipwho.is` service; successful lookups are cached for 24 hours and failed lookups for five minutes. Set this to `false` to disable these requests. Private and reserved IPs are not sent, and a country is not available for them.
 
 After changing environment values on an installation with cached configuration, run:
 

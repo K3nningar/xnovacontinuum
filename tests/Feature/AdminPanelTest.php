@@ -18,6 +18,7 @@ use App\Services\PlanetEconomy;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -125,6 +126,7 @@ class AdminPanelTest extends TestCase
     {
         $this->travelTo(now()->startOfSecond());
         config(['session.driver' => 'database', 'session.serialization' => $serialization, 'session.encrypt' => $encrypted]);
+        Http::fake(['ipwho.is/*' => Http::response(['success' => true, 'country_code' => 'DE'])]);
 
         $admin = User::factory()->create();
         $this->assignAccessLevel($admin, 4);
@@ -142,19 +144,21 @@ class AdminPanelTest extends TestCase
 
         DB::table('sessions')->insert([
             ['id' => 'account-session', 'user_id' => $account->id, 'ip_address' => '192.0.2.1', 'user_agent' => 'Old browser', 'payload' => base64_encode($payload), 'last_activity' => now()->subMinutes(5)->timestamp],
-            ['id' => 'profile-session', 'user_id' => $planet->user_id, 'ip_address' => '192.0.2.2', 'user_agent' => 'Current browser', 'payload' => base64_encode($payload), 'last_activity' => now()->subMinute()->timestamp],
+            ['id' => 'profile-session', 'user_id' => $planet->user_id, 'ip_address' => '8.8.8.8', 'user_agent' => 'Current browser', 'payload' => base64_encode($payload), 'last_activity' => now()->subMinute()->timestamp],
             ['id' => 'other-session', 'user_id' => $otherPlayer->id, 'ip_address' => '192.0.2.3', 'user_agent' => 'Other browser', 'payload' => base64_encode($payload), 'last_activity' => now()->timestamp],
         ]);
 
         $this->actingAs($admin)->get(route('admin.index', ['player' => $account->id]))
             ->assertOk()->assertInertia(fn (Assert $page) => $page
-                ->where('selectedPlayer.session.ip_address', '192.0.2.2')
+                ->where('selectedPlayer.session.ip_address', '8.8.8.8')
                 ->where('selectedPlayer.session.user_agent', 'Current browser')
                 ->where('selectedPlayer.session.last_page', 'https://example.test/overview')
-                ->where('selectedPlayer.session.country', 'FR')
+                ->where('selectedPlayer.session.country', 'DE')
                 ->where('selectedPlayer.session.vpn', true)
                 ->where('selectedPlayer.session.is_online', true)
                 ->where('selectedPlayer.session.duration_seconds', 1800));
+
+        Http::assertSent(fn ($request) => $request->url() === 'https://ipwho.is/8.8.8.8?fields=success%2Ccountry_code');
     }
 
     public static function sessionFormats(): array

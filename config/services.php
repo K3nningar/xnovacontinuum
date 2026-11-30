@@ -29,6 +29,10 @@ return [
         'key' => env('RESEND_API_KEY'),
     ],
 
+    'ip_geolocation' => [
+        'enabled' => env('IP_GEOLOCATION_ENABLED', true),
+    ],
+
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),

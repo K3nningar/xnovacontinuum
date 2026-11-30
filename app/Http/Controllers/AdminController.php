@@ -16,6 +16,7 @@ use App\Models\Universe;
 use App\Models\User;
 use App\Services\AdminAccess;
 use App\Services\CelestialNames;
+use App\Services\IpCountryLookup;
 use App\Services\PlanetEconomy;
 use App\Services\ResearchService;
 use App\Services\UnitProductionService;
@@ -674,7 +675,7 @@ class AdminController extends Controller
             'is_online' => $isOnline,
             'duration_seconds' => $durationSeconds,
             'last_activity' => $lastActivity,
-            'country' => $tracking['country'] ?? null,
+            'country' => app(IpCountryLookup::class)->countryFor($record->ip_address),
             'vpn' => $tracking['vpn'] ?? null,
         ]);
     }
