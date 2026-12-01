@@ -68,6 +68,7 @@ export default {
     "reports": "Missionsberichte",
     "recycled": "Recycling abgeschlossen",
     "field_unavailable": "Feld nicht verfügbar",
+    "extension_disabled": "Mission abgebrochen: Erweiterung deaktiviert",
     "resources": "Ressourcen gefunden",
     "nothing": "Nichts gefunden",
     "delay": "Rückkehr verzögert",

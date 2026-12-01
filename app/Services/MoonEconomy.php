@@ -65,7 +65,7 @@ class MoonEconomy
             ])->values(),
             'fields' => ['used' => (int) $stock->used_fields, 'max' => (int) $stock->max_fields],
             'capacity' => $this->storageCapacities(),
-            'unitStock' => $stock->unit_stock ? $this->decodeShips($stock->unit_stock) : [],
+            'unitStock' => $stock->unit_stock ? array_filter($this->decodeShips($stock->unit_stock), fn ($count, $code): bool => app(GameModules::class)->elementEnabled((int) $code, $user->universe_id), ARRAY_FILTER_USE_BOTH) : [],
             'jumpGateReadyAt' => $stock->jump_gate_used_at ? Carbon::parse($stock->jump_gate_used_at)->addSeconds(max(1, intdiv(3600, max(1, (int) $stock->jump_gate_level))))->toIso8601String() : null,
         ];
     }
@@ -312,6 +312,9 @@ class MoonEconomy
         foreach ($ships as $code => $count) {
             if (! isset(config('combat.units')[$code]) || ! is_int($count) || $count < 0 || $count > 1_000_000) {
                 throw ValidationException::withMessages(['ships' => 'Composition de flotte lunaire invalide.']);
+            }
+            if ($count > 0 && ! app(GameModules::class)->elementEnabled((int) $code, $user->universe_id)) {
+                throw ValidationException::withMessages(['ships' => 'Cette extension est désactivée.']);
             }
         }
         if ($ships === [] || array_sum($ships) < 1) {

@@ -12,13 +12,28 @@ namespace Tests\Feature;
 use App\Models\Planet;
 use App\Models\Universe;
 use App\Models\User;
+use App\Services\GameModules;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class CombatSimulatorTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_disabled_extension_units_are_unavailable_in_the_combat_simulator(): void
+    {
+        $universe = Universe::create(['name' => 'Test', 'slug' => 'test']);
+        $user = User::factory()->create(['universe_id' => $universe->id]);
+        DB::table('universe_module_settings')->insert(['universe_id' => $universe->id, 'key' => 'extension.imperial_fleet', 'enabled' => false]);
+        app(GameModules::class)->forgetOverrides();
+        $this->actingAs($user)->get(route('combat-simulator.index'))->assertInertia(fn (Assert $page) => $page
+            ->where('units', fn ($units) => ! collect($units)->contains(fn ($unit) => in_array($unit['code'], [216, 217, 409], true)))
+            ->where('enabledExtensions', fn ($extensions) => ! in_array('imperial_fleet', $extensions->all(), true)));
+        $this->post(route('combat-simulator.simulate'), $this->simulationPayload(['attacker' => [216 => 1], 'defender' => [202 => 1]]))
+            ->assertSessionHasErrors('attacker.fleet');
+    }
 
     public function test_guest_is_redirected_to_login_from_the_combat_simulator(): void
     {

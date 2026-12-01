@@ -7,12 +7,16 @@ Description : Explains rarity and extension labels used by catalogs.
 
 <script setup>
 import { useI18n } from 'vue-i18n';
+import { usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import RarityBadge from './RarityBadge.vue';
-import ExtensionBadge from './ExtensionBadge.vue';
-import { extensionPacks } from '../extensionCatalog.js';
+import ExpansionBadge from './ExpansionBadge.vue';
+import { extensionPacks } from '../expansionCatalog.js';
 
 const rarityKeys = ['ordinary', 'remarkable', 'exceptional', 'epic', 'legendary', 'mythic', 'signature', 'unique'];
 const { t } = useI18n();
+const page = usePage();
+const visiblePacks = computed(() => extensionPacks.filter((pack) => (page.props.enabledExtensions ?? []).includes(pack)));
 </script>
 
 <template>
@@ -22,9 +26,9 @@ const { t } = useI18n();
             <strong>{{ t('extensionCatalog.qualityLabel') }}</strong>
             <RarityBadge v-for="rarity in rarityKeys" :key="rarity" :rarity="rarity" />
         </div>
-        <div class="catalog-legend-row">
+        <div v-if="visiblePacks.length" class="catalog-legend-row">
             <strong>{{ t('extensionCatalog.extensionLabel') }}</strong>
-            <ExtensionBadge v-for="pack in extensionPacks" :key="pack" :pack="pack" />
+            <ExpansionBadge v-for="pack in visiblePacks" :key="pack" :pack="pack" />
         </div>
     </aside>
 </template>

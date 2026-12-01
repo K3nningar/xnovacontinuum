@@ -29,6 +29,7 @@ class TechnologyTreeService
         607 => 'officer_stockman_level', 608 => 'officer_defender_level', 609 => 'officer_bunker_level',
         610 => 'officer_spy_level', 611 => 'officer_commander_level', 612 => 'officer_destroyer_level',
         613 => 'officer_general_level', 614 => 'officer_raider_level', 615 => 'officer_emperor_level',
+        616 => 'officer_merchant_level',
     ];
 
     /**

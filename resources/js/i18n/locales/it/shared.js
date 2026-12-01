@@ -6,6 +6,10 @@
  */
 
 export default {
+  "merchant": { "comingSoon": "Questa funzionalità è in fase di sviluppo e sarà disponibile in seguito." },
+  "officers": { "merchant": "Sblocca il menu Mercante dal venerdì alle 19:00 al lunedì alle 03:00, ora di Zurigo." },
+  "officerNames": { "merchant": "Axiom il Collezionista" },
+  "elementDescriptions": { "officer_616": "Sblocca il menu Mercante dal venerdì alle 19:00 al lunedì alle 03:00, ora di Zurigo." },
   "factionEditor": { "imageUpload": "Carica file immagine", "imageChoose": "Scegli file", "imageNone": "Nessun file selezionato", "elements": "Elementi disponibili", "elementsHelp": "Deseleziona gli elementi non disponibili per questa fazione. Apri una categoria per modificare nomi e immagini.", "buildings": "Edifici", "ships": "Navi", "defences": "Difese", "available": "Disponibile", "unavailable": "Non disponibile", "customize": "Personalizza", "customName": "Nome personalizzato (facoltativo)", "customImage": "Immagine personalizzata (percorso locale facoltativo)", "statistics": "Moltiplicatori di combattimento", "statisticsHelp": "Da 0,1 a 10; 1 mantiene i valori normali.", "attack": "Attacco", "shield": "Scudo", "hull": "Scafo" },
   "factions": { "moduleDisabled": "Il modulo delle fazioni è attualmente disattivato.", "title": "Fazioni", "faction": "Fazione", "historical": "La fazione 0 mantiene le regole originali.", "universes": "Universi", "create": "Crea una fazione", "key": "Identificativo", "name": "Nome", "description": "Descrizione", "image": "Immagine (percorso locale)", "diplomacy": "Diplomazia", "hint": "Le fazioni senza una relazione definita sono neutrali. I membri della stessa fazione sono alleati, tranne nella fazione 0.", "other": "Altra fazione", "choose": "Seleziona", "relation": "Relazione", "war": "In guerra", "neutral": "Neutrale", "allied": "Alleato", "save": "Salva", "roster": "Membri e configurazione", "configure": "Configura", "elements": "Elementi (JSON)", "settingsHelp": "Categorie buildings, ships e defences: available, name, image. Moltiplicatori statistics: attack, shield, hull, da 0,1 a 10.", "opening": "Apertura", "openNow": "Apri subito", "configureBefore": "Configura prima di aprire", "membersPlanets": "{members} membri · {planets} pianeti" },
   "rarities": {
@@ -34,7 +38,6 @@ export default {
       "special": "Speciale"
     },
     "packs": {
-      "vanilla": "Vanilla",
       "ground_command": "Ground Command",
       "world_of_wonders": "World of Wonders",
       "trading_aces": "Trading Aces",
@@ -50,7 +53,7 @@ export default {
       "drill": { "name": "Trivella" },
       "scout": { "name": "Esploratore" },
       "reaper": { "name": "Mietitore" },
-      "collector": { "name": "Axiom il Collezionista", "effect": "Consente di accedere al menu Mercante dal venerdì alle 19:00 al lunedì alle 02:00." },
+      "collector": { "name": "Axiom il Collezionista", "effect": "Consente di accedere al menu Mercante dal venerdì alle 19:00 al lunedì alle 03:00, ora di Zurigo." },
       "pioneer": { "name": "IA di classe Pioneer Vesper-12 (Esploratore)", "effect": "Sblocca l'Esploratore." },
       "prospector": { "name": "Prospectrice Juno Karst (Raccoglitrice)", "effect": "Sblocca la Trivella." },
       "synchronous_metaflux": { "name": "Metaflusso sincronico", "effect": "Consente a una flotta di raggiungere immediatamente la destinazione scelta, una volta." },
@@ -105,6 +108,7 @@ export default {
     "shipyard": "Cantiere spaziale",
     "defences": "Centro di difesa",
     "officers": "Stato maggiore",
+    "merchant": "Mercante",
     "multiAccounts": "Dichiarazione di account multipli",
     "licenseKeys": "Chiavi di licenza",
     "online": "UNIVERSO ONLINE",

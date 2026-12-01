@@ -6,28 +6,29 @@ Description : Renders the Index Inertia page.
 -->
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, reactive } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { route as ziggyRoute } from 'ziggy-js';
 import { useI18n } from 'vue-i18n';
 import GameLayout from '../../Layouts/GameLayout.vue';
 import ElementInfoButton from '../../Components/ElementInfoButton.vue';
 import RarityBadge from '../../Components/RarityBadge.vue';
-import ExtensionBadge from '../../Components/ExtensionBadge.vue';
+import ExpansionBadge from '../../Components/ExpansionBadge.vue';
 import CatalogGrid from '../../Components/CatalogGrid.vue';
 import CatalogLegend from '../../Components/CatalogLegend.vue';
-import ExtensionReferenceCatalog from '../../Components/ExtensionReferenceCatalog.vue';
+import CatalogReferenceCard from '../../Components/CatalogReferenceCard.vue';
 import { catalogCategories, matchesCatalogCategory, officerFilters } from '../../catalogFilters.js';
-import { extensionForItem, officerExtensionItems } from '../../extensionCatalog.js';
+import { extensionForItem, officerCatalogSections } from '../../expansionCatalog.js';
 const props=defineProps({user:Object,officers:Array,points:Number,queue:Array,officersEnabled:Boolean});
-const selectedCategory = ref('all');
-const categories = computed(() => catalogCategories(props.officers, officerFilters));
-const visibleCount = computed(() => props.officers.filter((officer) => matchesCatalogCategory(officer, selectedCategory.value, categories.value)).length);
+const selectedCategory = reactive({ base: 'all', extension: 'all' });
 const page = usePage();
+const sections = computed(() => officerCatalogSections(props.officers, page.props.enabledExtensions ?? []));
+function sectionCategories(section) { return catalogCategories(section.items, officerFilters); }
+function visibleCount(section) { return section.items.filter((officer) => matchesCatalogCategory(officer, selectedCategory[section.key], sectionCategories(section))).length; }
 const { t, locale } = useI18n();
 const route = (name, params) => ziggyRoute(name, params, true, page.props.ziggy);
 const formatDate = (value) => new Intl.DateTimeFormat(locale.value, { dateStyle: 'short', timeStyle: 'medium' }).format(new Date(value));
-const officerKeys = { 601: 'geologist', 602: 'admiral', 603: 'engineer', 604: 'technocrat', 605: 'constructor', 606: 'scientist', 607: 'stockman', 608: 'defender', 609: 'bunker', 610: 'spy', 611: 'commander', 612: 'destroyer', 613: 'general', 614: 'raider', 615: 'emperor' };
+const officerKeys = { 601: 'geologist', 602: 'admiral', 603: 'engineer', 604: 'technocrat', 605: 'constructor', 606: 'scientist', 607: 'stockman', 608: 'defender', 609: 'bunker', 610: 'spy', 611: 'commander', 612: 'destroyer', 613: 'general', 614: 'raider', 615: 'emperor', 616: 'merchant' };
 function officerName(code) {
     const officerKey = officerKeys[code];
 
@@ -46,16 +47,17 @@ function recruit(officer){router.post(route('officers.store'),{code:officer.code
 <template v-else>
 <div v-if="page.props.flash?.success" class="flash-message" role="status">{{ t('production.officerRecruitSuccess') }}</div><div v-if="Object.keys(page.props.errors||{}).length" class="form-alert" role="alert">{{Object.values(page.props.errors)[0]}}</div>
 <div class="command-heading"><div><p class="eyebrow"><span class="eyebrow-line"></span>{{ t('officers.eyebrow') }}</p><h1>{{ t('officers.heading') }}</h1><p class="command-subtitle">{{ t('officers.subtitle') }}</p></div><div class="officer-points"><span>{{ t('officers.points') }}</span><strong>✦ {{points}}</strong></div></div>
-<section class="data-panel"><div class="panel-heading"><div><span class="panel-kicker">{{ t('officers.staff') }}</span><h2>{{ t('officers.title') }}</h2></div><span class="panel-count">{{ visibleCount }} / {{ officers.length }}</span></div>
-<CatalogLegend />
-<CatalogGrid v-model="selectedCategory" :items="officers" :groups="officerFilters" class="catalog-pos-wrap">
-    <article v-for="officer in officers" v-show="matchesCatalogCategory(officer, selectedCategory, categories)" :key="officer.code" class="card building-pos-card" :class="`rarity-${officer.rarity}`">
+<section v-for="section in sections" :key="section.key" class="data-panel" :class="{ 'extension-reference': section.key === 'extension' }"><div class="panel-heading"><div><span class="panel-kicker">{{ t(section.key === 'base' ? 'officers.staff' : 'extensionCatalog.extensionLabel') }}</span><h2>{{ t(section.key === 'base' ? 'officers.title' : 'extensionCatalog.officersHeading') }}</h2></div><span class="panel-count">{{ visibleCount(section) }} / {{ section.items.length }}</span></div>
+<CatalogLegend v-if="section.key === 'base'" />
+<CatalogGrid v-model="selectedCategory[section.key]" :items="section.items" :groups="officerFilters" class="catalog-pos-wrap">
+    <template v-for="officer in section.items" :key="officer.code">
+    <article v-if="typeof officer.code === 'number'" v-show="matchesCatalogCategory(officer, selectedCategory[section.key], sectionCategories(section))" class="card building-pos-card" :class="`rarity-${officer.rarity}`">
         <div class="pos-product">
             <div class="img building-pos-image">
                 <img :src="`/images/officers/${officer.code}.webp`" :alt="officerName(officer.code)" loading="lazy" @error="$event.currentTarget.hidden = true">
                 <span class="building-image-fallback" aria-hidden="true">{{ officer.code }}</span>
                 <RarityBadge class="building-rarity" :rarity="officer.rarity" />
-                <ExtensionBadge v-if="extensionForItem('officers', officer.code)" class="building-extension" :pack="extensionForItem('officers', officer.code)" />
+                <ExpansionBadge v-if="extensionForItem('officers', officer.code)" class="building-extension" :pack="extensionForItem('officers', officer.code)" />
                 <span class="building-level">{{ t('production.officerLevel', { level: officer.level, max: officer.max }) }}</span>
             </div>
             <div class="building-pos-body">
@@ -68,9 +70,14 @@ function recruit(officer){router.post(route('officers.store'),{code:officer.code
             </div>
         </div>
     </article>
+    <CatalogReferenceCard v-else v-show="matchesCatalogCategory(officer, selectedCategory[section.key], sectionCategories(section))" :item="officer" />
+    </template>
 </CatalogGrid></section>
-<ExtensionReferenceCatalog :items="officerExtensionItems" :groups="officerFilters" :title="t('extensionCatalog.officersHeading')" />
 <section class="data-panel production-queue"><div class="panel-heading"><div><span class="panel-kicker">{{ t('officers.orders') }}</span><h2>{{ t('officers.waiting') }}</h2></div><span class="panel-count">{{queue.length}}</span></div><article v-for="entry in queue" :key="entry.id" class="unit-queue-row"><span class="queue-position">{{entry.position}}</span><div><strong>{{ officerName(entry.code) }}</strong><small>{{ t('units.endsAt', { date: formatDate(entry.completesAt) }) }}</small></div><strong class="unit-queue-time">{{entry.remainingSeconds}} s</strong></article><p v-if="!queue.length" class="queue-empty">{{ t('officers.noRecruitments') }}</p></section>
 </template>
 </section></main></GameLayout>
 </template>
+
+<style scoped>
+.extension-reference { margin-top: 16px; }
+</style>

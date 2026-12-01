@@ -27,6 +27,7 @@ const navigation = computed(() => [
     { route: 'shipyard.index', component: 'Shipyard/Index', label: 'nav.shipyard', icon: 'bi-tools' },
     { route: 'defences.index', component: 'Defences/Index', label: 'nav.defences', icon: 'bi-shield-check' },
     { route: 'officers.index', component: 'Officers/Index', label: 'nav.officers', icon: 'bi-people' },
+    ...(page.props.merchantAvailable ? [{ route: 'merchant.index', component: 'Merchant/Index', label: 'nav.merchant', icon: 'bi-shop' }] : []),
     { route: 'research.tree', component: 'Research/TechnologyGraph', label: 'nav.technologyTree', icon: 'bi-diagram-3' },
     { route: 'fleet.index', component: 'Fleet/Index', label: 'nav.fleet', icon: 'bi-send' },
     { route: 'combat-simulator.index', component: 'Combat/Index', label: 'nav.combatSimulator', icon: 'bi-crosshair' },

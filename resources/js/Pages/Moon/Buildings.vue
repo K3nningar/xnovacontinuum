@@ -3,11 +3,11 @@ import { computed, onMounted, onUnmounted, ref, Teleport, watch } from 'vue';
 import { Head, Link, router, useForm, usePage, usePoll } from '@inertiajs/vue3';
 import ElementInfoButton from '../../Components/ElementInfoButton.vue';
 import CatalogLegend from '../../Components/CatalogLegend.vue';
-import ExtensionReferenceCatalog from '../../Components/ExtensionReferenceCatalog.vue';
+import CatalogReferenceCard from '../../Components/CatalogReferenceCard.vue';
 import { route as ziggyRoute } from 'ziggy-js';
 import { useI18n } from 'vue-i18n';
 import GameLayout from '../../Layouts/GameLayout.vue';
-import { moonExtensionFilters, moonExtensionItems } from '../../extensionCatalog.js';
+import { moonNativeItems } from '../../expansionCatalog.js';
 
 const props = defineProps({
     moons: { type: Array, default: () => [] },
@@ -30,6 +30,7 @@ const categories = [
     { key: 'infrastructure', icon: 'bi-building' },
     { key: 'surveillance', icon: 'bi-broadcast' },
     { key: 'transport', icon: 'bi-arrow-left-right' },
+    { key: 'special', icon: 'bi-stars' },
 ];
 const buildingMetadata = {
     moon_base: { category: 'infrastructure', icon: '◐' },
@@ -45,6 +46,10 @@ const buildings = computed(() => props.moonEconomy.buildings.map((building) => (
 const visibleBuildings = computed(() => selectedCategory.value === 'all'
     ? buildings.value
     : buildings.value.filter((building) => building.category === selectedCategory.value));
+const visibleNativeItems = computed(() => moonNativeItems.filter((item) => selectedCategory.value === 'all' || item.category === selectedCategory.value));
+const categoryCount = (category) => category === 'all'
+    ? buildings.value.length + moonNativeItems.length
+    : buildings.value.filter((building) => building.category === category).length + moonNativeItems.filter((item) => item.category === category).length;
 const { start: startPolling, stop: stopPolling } = usePoll(5000, {
     only: ['moon', 'moonEconomy'],
     preserveScroll: true,
@@ -150,12 +155,12 @@ function upgrade(building) {
                     </div>
                 </Teleport>
                 <section class="buildings-section">
-                    <div class="buildings-section-heading"><div><span class="panel-kicker">{{ t('moonLogistics.buildings') }}</span><h2>{{ t('moonLogistics.availableBuildings') }}</h2></div><span class="panel-count">{{ visibleBuildings.length }} / {{ buildings.length }}</span></div>
+                    <div class="buildings-section-heading"><div><span class="panel-kicker">{{ t('moonLogistics.buildings') }}</span><h2>{{ t('moonLogistics.availableBuildings') }}</h2></div><span class="panel-count">{{ visibleBuildings.length + visibleNativeItems.length }} / {{ categoryCount('all') }}</span></div>
                     <div class="pos building-pos">
                         <div class="pos-container">
                             <nav class="pos-menu building-filters" :aria-label="t('moonLogistics.categories.label')">
                                 <span class="panel-kicker">{{ t('moonLogistics.categories.label') }}</span>
-                                <button v-for="category in categories" :key="category.key" type="button" class="building-filter" :class="{ active: selectedCategory === category.key }" :aria-pressed="selectedCategory === category.key" @click="selectedCategory = category.key"><i class="bi" :class="category.icon" aria-hidden="true"></i><span>{{ t(`moonLogistics.categories.${category.key}`) }}</span><small>{{ category.key === 'all' ? buildings.length : buildings.filter((building) => building.category === category.key).length }}</small></button>
+                                <button v-for="category in categories" :key="category.key" type="button" class="building-filter" :class="{ active: selectedCategory === category.key }" :aria-pressed="selectedCategory === category.key" @click="selectedCategory = category.key"><i class="bi" :class="category.icon" aria-hidden="true"></i><span>{{ category.key === 'special' ? t('extensionCatalog.categories.special') : t(`moonLogistics.categories.${category.key}`) }}</span><small>{{ categoryCount(category.key) }}</small></button>
                             </nav>
                             <div class="pos-content building-catalog"><div class="building-pos-grid">
                                 <article v-for="building in visibleBuildings" :key="building.key" class="card building-pos-card">
@@ -168,12 +173,12 @@ function upgrade(building) {
                                         </div>
                                     </div>
                                 </article>
+                                <CatalogReferenceCard v-for="item in visibleNativeItems" :key="item.code" :item="item" />
                             </div></div>
                         </div>
                     </div>
                 </section>
                 <CatalogLegend />
-                <ExtensionReferenceCatalog :items="moonExtensionItems" :groups="moonExtensionFilters" :title="t('extensionCatalog.moonHeading')" filter-namespace="extensionCatalog.categories" />
                 <div class="mt-4 flex flex-wrap gap-2"><Link class="button button-outline" :href="route('moon.show', { planet: planet.id, orbit: moon.orbit })">{{ t('moonLogistics.moonDetails') }}</Link><Link class="button button-quiet" :href="route('dashboard')">{{ t('nav.command') }}</Link></div>
             </section>
         </main>

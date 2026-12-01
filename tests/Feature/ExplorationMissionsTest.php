@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Services\CombatSimulatorService;
 use App\Services\ExplorationMissions;
 use App\Services\GalaxyMap;
+use App\Services\GameModules;
 use App\Services\MoonEconomy;
 use App\Services\PlanetEconomy;
 use App\Services\ResearchService;
@@ -31,6 +32,90 @@ use Tests\TestCase;
 class ExplorationMissionsTest extends TestCase
 {
     use LazilyRefreshDatabase;
+
+    public function test_disabled_extension_rejects_dispatch_and_returns_mixed_fleet_with_cargo(): void
+    {
+        [$user, $home] = $this->player();
+        $target = $this->planetAt($user, 9, 'Colony');
+        $home->forceFill(['unit_216' => 1, 'metal' => 1000])->save();
+        $payload = ['mission' => 'transport', 'galaxy' => 1, 'system' => 1, 'position' => 9, 'ships' => [202 => 1, 216 => 1], 'cargo' => ['metal' => 100]];
+        $this->actingAs($user)->post(route('planet.missions.store', $home), $payload)->assertSessionHasNoErrors();
+        $fleet = Fleet::firstOrFail();
+        DB::table('universe_module_settings')->insert(['universe_id' => $user->universe_id, 'key' => 'extension.imperial_fleet', 'enabled' => false]);
+        app(GameModules::class)->forgetOverrides();
+        $this->post(route('planet.missions.store', $home), $payload)->assertSessionHasErrors('ships');
+        $this->travelTo($fleet->arrives_at->addSecond());
+        app(ExplorationMissions::class)->processDue();
+        $this->assertSame('returning', $fleet->fresh()->status);
+        $this->assertSame('extension_disabled', $fleet->fresh()->outcome);
+        $this->assertSame(100, $fleet->fresh()->cargo['metal']);
+        $this->assertSame(500, (int) $target->fresh()->metal);
+        $this->travelTo($fleet->returns_at->addSecond());
+        app(ExplorationMissions::class)->processDue();
+        $this->assertSame('completed', $fleet->fresh()->status);
+        $this->assertSame(1, (int) $home->fresh()->unit_216);
+        $this->assertSame(2, (int) $home->fresh()->unit_202);
+        $this->assertGreaterThanOrEqual(1000, (int) $home->fresh()->metal);
+    }
+
+    public function test_disabled_extension_prevents_a_destroyer_mission_even_when_officers_are_disabled(): void
+    {
+        [$user, $home] = $this->player();
+        [, $target] = $this->opponent($user);
+        $home->forceFill(['unit_217' => 1])->save();
+        config(['combat.experimental_planetary_destroyer' => true, 'modules.officers.enabled' => false]);
+        DB::table('universe_module_settings')->insert(['universe_id' => $user->universe_id, 'key' => 'extension.imperial_fleet', 'enabled' => false]);
+        app(GameModules::class)->forgetOverrides();
+        $this->actingAs($user)->post(route('planet.missions.store', $home), [
+            'mission' => 'destroy_planet', 'galaxy' => 1, 'system' => 1, 'position' => 9, 'ships' => [217 => 1],
+        ])->assertSessionHasErrors('ships');
+        $this->assertNull($target->fresh()->destroyed_at);
+        $this->assertSame(1, (int) $home->fresh()->unit_217);
+    }
+
+    public function test_disabled_extension_defenders_do_not_fight_and_are_preserved(): void
+    {
+        [$user, $home] = $this->player();
+        [, $target] = $this->opponent($user);
+        $home->forceFill(['unit_213' => 2])->save();
+        $target->forceFill(['unit_216' => 2, 'unit_409' => 1])->save();
+        DB::table('universe_module_settings')->insert(['universe_id' => $user->universe_id, 'key' => 'extension.imperial_fleet', 'enabled' => false]);
+        app(GameModules::class)->forgetOverrides();
+        $this->actingAs($user)->post(route('planet.missions.store', $home), [
+            'mission' => 'attack', 'galaxy' => 1, 'system' => 1, 'position' => 9, 'ships' => [213 => 1],
+        ])->assertSessionHasNoErrors();
+        $fleet = Fleet::firstOrFail();
+        $this->travelTo($fleet->arrives_at->addSecond());
+        app(ExplorationMissions::class)->processDue();
+        $this->assertSame(0, $fleet->fresh()->combat_report['defender']['totalInitial']);
+        $this->assertSame(2, (int) $target->fresh()->unit_216);
+        $this->assertSame(1, (int) $target->fresh()->unit_409);
+    }
+
+    public function test_destroying_a_moon_preserves_its_disabled_extension_ships_on_the_planet(): void
+    {
+        $this->forceOutcome(1);
+        [$attacker, $home] = $this->player();
+        [, $target] = $this->opponent($attacker);
+        $orbit = $this->moonOrbit($attacker, $target);
+        $home->forceFill(['unit_214' => 1])->save();
+        $attacker->forceFill(['military_technology_level' => 100, 'spy_technology_level' => 13])->save();
+        $moon = app(MoonEconomy::class);
+        $moon->stock($target, ['orbit' => $orbit]);
+        $moon->setShips($target, $orbit, [216 => 2]);
+        DB::table('universe_module_settings')->insert(['universe_id' => $attacker->universe_id, 'key' => 'extension.imperial_fleet', 'enabled' => false]);
+        app(GameModules::class)->forgetOverrides();
+        $this->actingAs($attacker)->post(route('planet.missions.store', $home), [
+            'mission' => 'destroy_moon', 'target_type' => 'moon', 'galaxy' => 1, 'system' => $target->system,
+            'position' => $target->position, 'moon_orbit' => $orbit, 'ships' => [214 => 1],
+        ])->assertSessionHasNoErrors();
+        $fleet = Fleet::firstOrFail();
+        $this->travelTo($fleet->arrives_at->addSecond());
+        app(ExplorationMissions::class)->processDue();
+        $this->assertSame('moon_destroyed', $fleet->fresh()->outcome);
+        $this->assertSame(0, $fleet->fresh()->combat_report['defender']['totalInitial']);
+        $this->assertSame(2, (int) $target->fresh()->unit_216);
+    }
 
     public function test_recyclers_are_reserved_then_return_with_depleted_asteroid_resources_only_once(): void
     {

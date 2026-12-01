@@ -16,6 +16,7 @@ use App\Services\AdminAccess;
 use App\Services\Changelog;
 use App\Services\FactionCatalog;
 use App\Services\GameModules;
+use App\Services\MerchantAccess;
 use App\Services\PublicAvatarUrl;
 use Closure;
 use Illuminate\Http\Request;
@@ -100,7 +101,9 @@ class HandleInertiaRequests extends Middleware
                 ] : null,
             ],
             'locale' => app()->getLocale(),
+            'merchantAvailable' => fn () => $request->user() && app(MerchantAccess::class)->available($request->user()),
             'factionsEnabled' => fn () => app(GameModules::class)->enabled('factions', $request->user()?->universe_id),
+            'enabledExtensions' => fn () => collect(GameModules::EXTENSIONS)->filter(fn (string $extension): bool => app(GameModules::class)->extensionEnabled($extension, $request->user()?->universe_id))->values()->all(),
             'factionSettings' => fn () => $request->user() ? app(FactionCatalog::class)->settings($request->user()) : [],
             'gameVersion' => fn () => $request->user() ? $this->changelog->currentVersion() : null,
             'flash' => [

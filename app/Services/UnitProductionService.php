@@ -121,6 +121,7 @@ class UnitProductionService
         607 => 'officer_stockman_level', 608 => 'officer_defender_level', 609 => 'officer_bunker_level',
         610 => 'officer_spy_level', 611 => 'officer_commander_level', 612 => 'officer_destroyer_level',
         613 => 'officer_general_level', 614 => 'officer_raider_level', 615 => 'officer_emperor_level',
+        616 => 'officer_merchant_level',
     ];
 
     private const OFFICERS = [
@@ -139,6 +140,7 @@ class UnitProductionService
         613 => ['key' => 'general', 'name' => 'Général', 'rarity' => 'legendary', 'max' => 3, 'requirements' => [611 => 1]],
         614 => ['key' => 'raider', 'name' => 'Raideur', 'rarity' => 'mythic', 'max' => 1, 'requirements' => [602 => 20, 604 => 10, 610 => 2, 611 => 2, 612 => 1, 613 => 3]],
         615 => ['key' => 'emperor', 'name' => 'Empereur', 'rarity' => 'signature', 'max' => 1, 'requirements' => [614 => 1, 609 => 1]],
+        616 => ['key' => 'merchant', 'identifier' => 'officer:merchant', 'name' => 'Axiom Le Collectionneur', 'rarity' => 'exceptional', 'max' => 1, 'requirements' => []],
     ];
 
     /**
@@ -156,6 +158,9 @@ class UnitProductionService
         $factionSettings = app(FactionCatalog::class)->settings($user)[$type] ?? [];
 
         foreach ($definitions as $code => $definition) {
+            if (! app(GameModules::class)->elementEnabled($code, $user->universe_id)) {
+                continue;
+            }
             $factionElement = $factionSettings[$code] ?? [];
             if (($factionElement['available'] ?? true) === false) {
                 continue;
@@ -252,6 +257,9 @@ class UnitProductionService
 
         DB::transaction(function () use ($user, $planet, $type, $code, $quantity, $definitions): void {
             $lockedUser = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            if (! app(GameModules::class)->elementEnabled($code, $lockedUser->universe_id)) {
+                throw ValidationException::withMessages(['unit' => 'Cette extension est désactivée.']);
+            }
             if (! app(FactionCatalog::class)->available($lockedUser, $type, $code)) {
                 throw ValidationException::withMessages(['unit' => 'Cette unité n’est pas disponible pour votre faction.']);
             }
@@ -314,7 +322,7 @@ class UnitProductionService
             }
 
             $queue = $lockedPlanet->unitQueue()->orderBy('position')->get();
-            $startsAt = $queue->last()?->completes_at ?? now();
+            $startsAt = max($queue->last()?->completes_at ?? now(), now());
             $completesAt = $startsAt->copy()->addSeconds($this->duration($unitCost, $lockedPlanet, $lockedUser, $type) * $quantity);
             $lockedPlanet->metal -= $cost['metal'];
             $lockedPlanet->crystal -= $cost['crystal'];
@@ -357,6 +365,9 @@ class UnitProductionService
             }
 
             foreach ($ready as $entry) {
+                if ($entry->unit_type !== 'officers' && ! app(GameModules::class)->elementEnabled((int) $entry->unit_code, $lockedUser->universe_id)) {
+                    continue;
+                }
                 if ($entry->unit_type === 'officers') {
                     $this->completeOfficerQueueEntry($lockedPlanet, $entry);
                 } else {
@@ -435,6 +446,7 @@ class UnitProductionService
             $level = (int) $user->{$column};
             $officers[] = [
                 'code' => $code, 'key' => $officer['key'], 'name' => $officer['name'],
+                ...(isset($officer['identifier']) ? ['identifier' => $officer['identifier']] : []),
                 'rarity' => $officer['rarity'],
                 'level' => $level, 'max' => $officer['max'], 'requirements' => $requirements,
                 'requirementsMet' => $requirementsMet, 'canRecruit' => $requirementsMet && $level < $officer['max'],
@@ -490,7 +502,7 @@ class UnitProductionService
             }
 
             $queue = $lockedPlanet->unitQueue()->orderBy('position')->get();
-            $startsAt = $queue->last()?->completes_at ?? now();
+            $startsAt = max($queue->last()?->completes_at ?? now(), now());
             $completesAt = $startsAt->copy()->addSecond();
             $lockedUser->officer_points--;
             $lockedUser->save();

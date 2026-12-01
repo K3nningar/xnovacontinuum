@@ -61,6 +61,11 @@ class ExplorationMissions
 
         return DB::transaction(function () use ($user, $planet, $mission, $galaxy, $system, $position, $ships, $options): Fleet {
             $user = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            foreach ($ships as $code => $count) {
+                if ($count > 0 && ! app(GameModules::class)->elementEnabled((int) $code, $user->universe_id)) {
+                    throw ValidationException::withMessages(['ships' => 'Cette extension est désactivée.']);
+                }
+            }
             $targetId = Planet::query()->where('universe_id', $user->universe_id)
                 ->where('galaxy', $galaxy)->where('system', $system)->where('position', $position)
                 ->whereNull('destroyed_at')->value('id');
@@ -504,6 +509,15 @@ class ExplorationMissions
      */
     private function arrive(Fleet $fleet): void
     {
+        foreach ($fleet->ships as $code => $count) {
+            if ($count > 0 && ! app(GameModules::class)->elementEnabled((int) $code, $fleet->universe_id)) {
+                $fleet->status = 'returning';
+                $fleet->outcome = 'extension_disabled';
+                $fleet->save();
+
+                return;
+            }
+        }
         if (in_array($fleet->mission, ['moon_deposit', 'moon_withdraw'], true)) {
             $this->arriveMoon($fleet);
 
@@ -696,7 +710,8 @@ class ExplorationMissions
         }
         $technology = $this->technologies($fleet->user);
         $defenderTechnology = $this->technologies($target->user);
-        $simulatorDefender = $this->limitFleet($defender, (int) config('combat.max_units_per_side'));
+        $activeDefender = array_filter($defender, fn ($count, $code): bool => app(GameModules::class)->elementEnabled((int) $code, $fleet->universe_id), ARRAY_FILTER_USE_BOTH);
+        $simulatorDefender = $this->limitFleet($activeDefender, (int) config('combat.max_units_per_side'));
         $profiles = config('combat.special_profiles', []);
         $result = $this->combat->simulate(
             ['fleet' => $attacker, 'technologies' => $technology, 'factionStats' => app(FactionCatalog::class)->settings($fleet->user)['statistics'] ?? []],
@@ -778,14 +793,14 @@ class ExplorationMissions
         $difference = (int) $fleet->user->spy_technology_level - (int) $targetUser->spy_technology_level;
         $level = max(0, $probeCount + $difference);
         $moonResources = $moonTarget ? $this->moonEconomy()->resources($target, (int) $fleet->target_orbit) : null;
-        $moonShips = $moonTarget && $level >= 2 ? $this->moonEconomy()->ships($target, (int) $fleet->target_orbit) : [];
+        $moonShips = $moonTarget && $level >= 2 ? array_filter($this->moonEconomy()->ships($target, (int) $fleet->target_orbit), fn ($count, $code): bool => app(GameModules::class)->elementEnabled((int) $code, $fleet->universe_id), ARRAY_FILTER_USE_BOTH) : [];
         $details = ['resources' => $moonResources ?? ['metal' => (int) $target->metal, 'crystal' => (int) $target->crystal, 'deuterium' => (int) $target->deuterium]];
         if ($level >= 2) {
-            $details['fleet'] = $moonTarget ? $moonShips : collect(config('combat.units'))->filter(fn (array $unit): bool => $unit['type'] === 'ships')
+            $details['fleet'] = $moonTarget ? $moonShips : collect(config('combat.units'))->filter(fn (array $unit, int $code): bool => $unit['type'] === 'ships' && app(GameModules::class)->elementEnabled($code, $fleet->universe_id))
                 ->mapWithKeys(fn (array $unit, int $code): array => [$code => (int) $target->{'unit_'.$code}])->all();
         }
         if ($level >= 3) {
-            $details['defences'] = $moonTarget ? [] : collect(config('combat.units'))->filter(fn (array $unit): bool => $unit['type'] === 'defences')
+            $details['defences'] = $moonTarget ? [] : collect(config('combat.units'))->filter(fn (array $unit, int $code): bool => $unit['type'] === 'defences' && app(GameModules::class)->elementEnabled($code, $fleet->universe_id))
                 ->mapWithKeys(fn (array $unit, int $code): array => [$code => (int) $target->{'unit_'.$code}])->all();
         }
         if ($level >= 4) {
@@ -859,6 +874,19 @@ class ExplorationMissions
         $chance = max(1, min(20, (int) floor($deathStars * 100 / 1000)));
         $destroyed = $result['winner'] === 'attacker' && $this->random(1, 100) <= $chance;
         if ($destroyed) {
+            if ($moon) {
+                $target = Planet::query()->whereKey($fleet->target_planet_id)->lockForUpdate()->firstOrFail();
+                foreach ($this->moonEconomy()->ships($target, $moonOrbit) as $code => $count) {
+                    if (! app(GameModules::class)->elementEnabled((int) $code, $fleet->universe_id)) {
+                        $column = 'unit_'.$code;
+                        if ((int) $target->{$column} > PHP_INT_MAX - $count) {
+                            throw new \OverflowException('Le stock de la planète dépasse la limite des vaisseaux.');
+                        }
+                        $target->{$column} += $count;
+                    }
+                }
+                $target->save();
+            }
             $coordinates = ['universe_id' => $fleet->universe_id, 'galaxy' => $fleet->target_galaxy, 'system' => $fleet->target_system, 'position' => $fleet->target_position, 'orbit' => $moonOrbit];
             if ($moon) {
                 DB::table('destroyed_moons')->insertOrIgnore([...$coordinates, 'diameter' => $moon['diameter'], 'created_at' => now(), 'updated_at' => now()]);
@@ -918,7 +946,8 @@ class ExplorationMissions
                 }
             }
         }
-        $limited = $this->limitFleet($defender, (int) config('combat.max_units_per_side'));
+        $activeDefender = array_filter($defender, fn ($count, $code): bool => app(GameModules::class)->elementEnabled((int) $code, $fleet->universe_id), ARRAY_FILTER_USE_BOTH);
+        $limited = $this->limitFleet($activeDefender, (int) config('combat.max_units_per_side'));
         if (array_sum($fleet->ships) > (int) config('combat.max_units_per_side')) {
             throw ValidationException::withMessages(['ships' => 'La flotte dépasse la limite de combat de cet univers.']);
         }
@@ -1125,6 +1154,29 @@ class ExplorationMissions
             $fleet->save();
 
             return;
+        }
+        if ($fleet->outcome === 'extension_disabled' && $fleet->origin_orbit) {
+            $origin = Planet::query()->whereKey($fleet->origin_planet_id)->where('user_id', $fleet->user_id)->where('universe_id', $fleet->universe_id)->lockForUpdate()->firstOrFail();
+            $orbit = (int) $fleet->origin_orbit;
+            $moon = collect($this->map->system($fleet->universe, $fleet->user, $origin->galaxy, $origin->system, $origin->position)['slots'][$origin->position - 2]['naturalMoons'] ?? [])->firstWhere('orbit', $orbit);
+            if ($moon) {
+                $this->moonEconomy()->addShips($origin, $orbit, $fleet->ships);
+                $resources = $this->moonEconomy()->resources($origin, $orbit);
+                foreach ($fleet->cargo as $resource => $amount) {
+                    if ($resources[$resource] > PHP_INT_MAX - $amount) {
+                        throw new \OverflowException('Le stock lunaire dépasse la limite des ressources.');
+                    }
+                    $resources[$resource] += $amount;
+                }
+                $this->moonEconomy()->setResources($origin, $orbit, $resources);
+                $fleet->ships = [];
+                $fleet->cargo = ['metal' => 0, 'crystal' => 0, 'deuterium' => 0];
+                $fleet->status = 'completed';
+                $fleet->save();
+
+                return;
+            }
+            $fleet->origin_orbit = null;
         }
         if ($fleet->origin_orbit && in_array($fleet->mission, ['transport', 'attack', 'spy', 'station', 'destroy_moon', 'destroy_planet'], true)) {
             $origin = Planet::query()->whereKey($fleet->origin_planet_id)->where('user_id', $fleet->user_id)->where('universe_id', $fleet->universe_id)->lockForUpdate()->firstOrFail();

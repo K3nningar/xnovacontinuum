@@ -31,6 +31,9 @@ class ModuleAdminController extends Controller
             'factionsEnabled' => $modules->enabled('factions', $universeId),
             'officersEnabled' => $modules->enabled('officers', $universeId),
             'officers' => $officers,
+            'extensions' => collect(GameModules::EXTENSIONS)->map(fn (string $code): array => [
+                'code' => $code, 'enabled' => $modules->extensionEnabled($code, $universeId),
+            ])->all(),
         ]);
     }
 
@@ -43,13 +46,16 @@ class ModuleAdminController extends Controller
             'officers_enabled' => ['required', 'boolean'],
             'enabled_officers' => ['present', 'array', 'list'],
             'enabled_officers.*' => ['required', 'integer', 'distinct', Rule::in($codes)],
+            'enabled_extensions' => ['sometimes', 'array', 'list'],
+            'enabled_extensions.*' => ['required', 'string', 'distinct', Rule::in(GameModules::EXTENSIONS)],
         ]);
 
         $enabledCodes = array_map('intval', $data['enabled_officers']);
         $universeId = isset($data['universe_id']) ? (int) $data['universe_id'] : null;
         $factionsEnabled = (bool) ($data['factions_enabled'] ?? $modules->enabled('factions', $universeId));
         $moduleEnabled = (bool) $data['officers_enabled'];
-        DB::transaction(function () use ($request, $codes, $enabledCodes, $moduleEnabled, $factionsEnabled, $universeId): void {
+        $enabledExtensions = $data['enabled_extensions'] ?? null;
+        DB::transaction(function () use ($request, $codes, $enabledCodes, $moduleEnabled, $factionsEnabled, $universeId, $enabledExtensions): void {
             $now = now();
             $settings = [
                 ['key' => 'module.officers', 'enabled' => $moduleEnabled, 'created_at' => $now, 'updated_at' => $now],
@@ -57,6 +63,11 @@ class ModuleAdminController extends Controller
             ];
             foreach ($codes as $code) {
                 $settings[] = ['key' => "officer.$code", 'enabled' => in_array($code, $enabledCodes, true), 'created_at' => $now, 'updated_at' => $now];
+            }
+            if ($enabledExtensions !== null) {
+                foreach (GameModules::EXTENSIONS as $extension) {
+                    $settings[] = ['key' => "extension.$extension", 'enabled' => in_array($extension, $enabledExtensions, true), 'created_at' => $now, 'updated_at' => $now];
+                }
             }
             if ($universeId === null) {
                 DB::table('game_module_settings')->upsert($settings, ['key'], ['enabled', 'updated_at']);
@@ -68,7 +79,7 @@ class ModuleAdminController extends Controller
                 'actor_id' => $request->user()->id,
                 'actor_level' => app(AdminAccess::class)->globalLevel($request->user()),
                 'action' => 'modules_updated',
-                'details' => json_encode(['universe_id' => $universeId, 'officers_enabled' => $moduleEnabled, 'enabled_officers' => $enabledCodes, 'factions_enabled' => $factionsEnabled], JSON_THROW_ON_ERROR),
+                'details' => json_encode(['universe_id' => $universeId, 'officers_enabled' => $moduleEnabled, 'enabled_officers' => $enabledCodes, 'factions_enabled' => $factionsEnabled, 'enabled_extensions' => $enabledExtensions], JSON_THROW_ON_ERROR),
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);

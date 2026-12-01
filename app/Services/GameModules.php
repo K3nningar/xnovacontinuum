@@ -6,6 +6,27 @@ use Illuminate\Support\Facades\DB;
 
 class GameModules
 {
+    public const EXTENSIONS = ['ground_command', 'world_of_wonders', 'trading_aces', 'imperial_fleet'];
+
+    private const EXTENSION_ELEMENTS = [
+        216 => 'imperial_fleet', 217 => 'imperial_fleet', 409 => 'imperial_fleet',
+        609 => 'imperial_fleet', 614 => 'imperial_fleet', 615 => 'imperial_fleet',
+        616 => 'trading_aces',
+    ];
+
+    public function extensionEnabled(string $extension, ?int $universeId = null): bool
+    {
+        return in_array($extension, self::EXTENSIONS, true)
+            && ($this->overrides($universeId)["extension.$extension"] ?? true);
+    }
+
+    public function elementEnabled(int $code, ?int $universeId = null): bool
+    {
+        $extension = self::EXTENSION_ELEMENTS[$code] ?? null;
+
+        return $extension === null || $this->extensionEnabled($extension, $universeId);
+    }
+
     public function enabled(string $module, ?int $universeId = null): bool
     {
         if (! is_bool(config("modules.$module.enabled"))) {
@@ -17,7 +38,8 @@ class GameModules
 
     public function officerEnabled(int $code, ?int $universeId = null): bool
     {
-        return $this->enabled('officers', $universeId) && $this->officerConfigured($code, $universeId);
+        return $this->enabled('officers', $universeId) && $this->officerConfigured($code, $universeId)
+            && $this->elementEnabled($code, $universeId);
     }
 
     public function officerConfigured(int $code, ?int $universeId = null): bool

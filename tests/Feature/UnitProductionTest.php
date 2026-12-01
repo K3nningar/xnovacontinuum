@@ -14,6 +14,7 @@ use App\Models\ResearchQueue;
 use App\Models\Universe;
 use App\Models\User;
 use App\Services\ResearchService;
+use App\Services\GameModules;
 use App\Services\UnitProductionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +24,54 @@ use Tests\TestCase;
 class UnitProductionTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_disabled_extension_blocks_production_and_preserves_pending_units_until_reenabled(): void
+    {
+        $planet = $this->createPlanet(['unit_216' => 2]);
+        $user = $planet->user;
+        $planet->unitQueue()->create([
+            'universe_id' => $planet->universe_id, 'unit_code' => 216, 'unit_type' => 'ships',
+            'quantity' => 3, 'quantity_completed' => 0, 'position' => 1,
+            'starts_at' => now()->subMinutes(2), 'completes_at' => now()->subMinute(),
+        ]);
+        DB::table('universe_module_settings')->insert(['universe_id' => $planet->universe_id, 'key' => 'extension.imperial_fleet', 'enabled' => false]);
+        app(GameModules::class)->forgetOverrides();
+        $production = app(UnitProductionService::class);
+        $this->assertNotContains(216, array_column($production->catalog($planet, $user, 'ships')['units'], 'code'));
+        $this->assertNotContains(409, array_column($production->catalog($planet, $user, 'defences')['units'], 'code'));
+        $this->assertNotContains(609, array_column($production->officerCatalog($user)['officers'], 'code'));
+        try {
+            $production->build($user, $planet, 'ships', 216, 1);
+            $this->fail('Disabled extension unit was accepted.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('unit', $exception->errors());
+        }
+        $production->complete($planet);
+        $this->assertSame(2, (int) $planet->fresh()->unit_216);
+        $this->assertSame(1, $planet->unitQueue()->count());
+        DB::table('universe_module_settings')->where('universe_id', $planet->universe_id)->where('key', 'extension.imperial_fleet')->update(['enabled' => true]);
+        app(GameModules::class)->forgetOverrides();
+        $production->complete($planet);
+        $this->assertSame(5, (int) $planet->fresh()->unit_216);
+        $this->assertSame(0, $planet->unitQueue()->count());
+    }
+
+    public function test_disabled_extension_refunds_pending_officer_recruitment(): void
+    {
+        $planet = $this->createPlanet();
+        $planet->user->forceFill(['officer_points' => 0])->save();
+        $planet->unitQueue()->create([
+            'universe_id' => $planet->universe_id, 'unit_code' => 609, 'unit_type' => 'officers',
+            'quantity' => 1, 'quantity_completed' => 0, 'position' => 1,
+            'starts_at' => now()->subMinutes(2), 'completes_at' => now()->subMinute(),
+        ]);
+        DB::table('universe_module_settings')->insert(['universe_id' => $planet->universe_id, 'key' => 'extension.imperial_fleet', 'enabled' => false]);
+        app(GameModules::class)->forgetOverrides();
+        app(UnitProductionService::class)->complete($planet);
+        $this->assertSame(1, (int) $planet->user->fresh()->officer_points);
+        $this->assertSame(0, (int) $planet->user->fresh()->officer_bunker_level);
+        $this->assertSame(0, $planet->unitQueue()->count());
+    }
 
     public function test_unit_completion_acquires_the_user_before_the_planet(): void
     {
@@ -357,8 +406,9 @@ class UnitProductionTest extends TestCase
 
         $this->actingAs($planet->user)->get(route('officers.index'))
             ->assertInertia(fn (Assert $page) => $page->component('Officers/Index')
-                ->where('officersEnabled', true)->where('points', 7)->has('officers', 15)->where('officers.0.code', 601)
-                ->where('officers.0.rarity', 'remarkable')->where('officers.14.rarity', 'signature'));
+                ->where('officersEnabled', true)->where('points', 7)->has('officers', 16)->where('officers.0.code', 601)
+                ->where('officers.0.rarity', 'remarkable')->where('officers.14.rarity', 'signature')
+                ->where('officers.15.code', 616)->where('officers.15.identifier', 'officer:merchant'));
     }
 
     public function test_officer_page_reflects_the_saved_module_setting(): void
@@ -374,7 +424,132 @@ class UnitProductionTest extends TestCase
         DB::table('game_module_settings')->where('key', 'module.officers')->update(['enabled' => true]);
         $this->get(route('officers.index'))
             ->assertOk()->assertInertia(fn (Assert $page) => $page->component('Officers/Index')
-            ->where('officersEnabled', true)->has('officers', 15));
+            ->where('officersEnabled', true)->has('officers', 16));
+    }
+
+    public function test_merchant_officer_can_be_recruited_once_and_extension_disabling_refunds_queue(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-05 12:00:00', 'UTC'));
+        $planet = $this->createPlanet();
+        $user = $planet->user;
+        $user->forceFill(['officer_points' => 2])->save();
+        $this->actingAs($user)->post(route('officers.store'), ['code' => 616])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('planet_unit_queues', ['planet_id' => $planet->id, 'unit_code' => 616]);
+        DB::table('planet_unit_queues')->where('planet_id', $planet->id)->where('unit_code', 616)->update(['completes_at' => now()->subSecond()]);
+        $this->actingAs($user->fresh())->get(route('officers.index'))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('merchantAvailable', true)->where('officers.15.level', 1));
+        $this->assertSame(1, (int) $user->fresh()->officer_merchant_level);
+        $this->assertSame(1, (int) $user->fresh()->officer_points);
+        $this->actingAs($user->fresh())->post(route('officers.store'), ['code' => 616])->assertSessionHasErrors('officer');
+
+        $user->forceFill(['officer_merchant_level' => 0])->save();
+        app(UnitProductionService::class)->recruit($user->fresh(), $planet, 616);
+        DB::table('universe_module_settings')->insert(['universe_id' => $planet->universe_id, 'key' => 'extension.trading_aces', 'enabled' => false]);
+        app(GameModules::class)->forgetOverrides();
+        DB::table('planet_unit_queues')->where('planet_id', $planet->id)->where('unit_code', 616)->update(['completes_at' => now()->subSecond()]);
+        app(UnitProductionService::class)->complete($planet);
+        $this->assertSame(0, (int) $user->fresh()->officer_merchant_level);
+        $this->assertSame(1, (int) $user->fresh()->officer_points);
+        $this->actingAs($user->fresh())->post(route('officers.store'), ['code' => 616])->assertSessionHasErrors('officer');
+    }
+
+    public function test_merchant_access_requires_the_officer_and_enabled_modules(): void
+    {
+        config()->set('app.timezone', 'Europe/Paris');
+        $planet = $this->createPlanet();
+        $user = $planet->user;
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-05 00:00:00', 'Europe/Paris'));
+        $this->get(route('merchant.index'))->assertRedirect(route('login'));
+        $this->actingAs($user)->get(route('merchant.index'))->assertForbidden();
+        $this->get(route('officers.index'))->assertInertia(fn (Assert $page) => $page->where('merchantAvailable', false));
+        $user->forceFill(['officer_merchant_level' => 1])->save();
+
+        foreach (['2026-12-05 00:00:00', '2026-12-07 02:59:59'] as $date) {
+            $this->travelTo(\Illuminate\Support\Carbon::parse($date, 'Europe/Paris'));
+            $this->actingAs($user->fresh())->get(route('merchant.index'))->assertOk()
+                ->assertInertia(fn (Assert $page) => $page->component('Merchant/Index')->where('merchantAvailable', true));
+        }
+        foreach (['2026-12-04 18:59:59', '2026-12-07 03:00:00'] as $date) {
+            $this->travelTo(\Illuminate\Support\Carbon::parse($date, 'Europe/Paris'));
+            $this->actingAs($user->fresh())->get(route('merchant.index'))->assertForbidden();
+            $this->get(route('officers.index'))->assertInertia(fn (Assert $page) => $page->where('merchantAvailable', false));
+        }
+
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-05 12:00:00', 'Europe/Paris'));
+        foreach (['extension.trading_aces', 'module.officers', 'officer.616'] as $key) {
+            DB::table('universe_module_settings')->insert(['universe_id' => $planet->universe_id, 'key' => $key, 'enabled' => false]);
+            app(GameModules::class)->forgetOverrides();
+            $this->actingAs($user->fresh())->get(route('merchant.index'))->assertForbidden();
+            DB::table('universe_module_settings')->where('universe_id', $planet->universe_id)->where('key', $key)->delete();
+            app(GameModules::class)->forgetOverrides();
+        }
+        $this->assertSame(1, (int) $user->fresh()->officer_merchant_level);
+        $this->actingAs($user->fresh())->get(route('merchant.index'))->assertOk();
+    }
+
+    public function test_administrators_can_view_merchant_at_any_time_without_officer_or_enabled_modules(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-08 12:00:00', 'UTC'));
+        $planet = $this->createPlanet();
+        $user = $planet->user;
+        $account = User::factory()->create(['commander_id' => $user->commander_id]);
+        config()->set('modules.officers.enabled', false);
+        DB::table('universe_module_settings')->insert([
+            'universe_id' => $planet->universe_id, 'key' => 'extension.trading_aces', 'enabled' => false,
+        ]);
+
+        $this->actingAs($user)->get(route('merchant.index'))->assertForbidden();
+
+        foreach ([1, 2] as $level) {
+            DB::table('universe_staff')->updateOrInsert(
+                ['commander_id' => $user->commander_id, 'universe_id' => $planet->universe_id],
+                ['level' => $level],
+            );
+            $this->actingAs($user->fresh())->get(route('merchant.index'))->assertOk()
+                ->assertInertia(fn (Assert $page) => $page->component('Merchant/Index')->where('merchantAvailable', true));
+            $this->get(route('officers.index'))->assertInertia(fn (Assert $page) => $page->where('merchantAvailable', true));
+        }
+
+        DB::table('universe_staff')->where('commander_id', $user->commander_id)->delete();
+        foreach ([3, 4] as $level) {
+            $account->forceFill(['admin_level' => $level])->save();
+            $this->actingAs($user->fresh())->get(route('merchant.index'))->assertOk()
+                ->assertInertia(fn (Assert $page) => $page->component('Merchant/Index')->where('merchantAvailable', true));
+            $this->get(route('officers.index'))->assertInertia(fn (Assert $page) => $page->where('merchantAvailable', true));
+        }
+
+        $account->forceFill(['admin_level' => 0])->save();
+        $this->actingAs($user->fresh())->get(route('merchant.index'))->assertForbidden();
+        $this->get(route('officers.index'))->assertInertia(fn (Assert $page) => $page->where('merchantAvailable', false));
+    }
+
+    public function test_merchant_schedule_uses_zurich_time_including_daylight_saving_changes(): void
+    {
+        config()->set('app.timezone', 'UTC');
+        $planet = $this->createPlanet();
+        $user = $planet->user;
+        $user->forceFill(['officer_merchant_level' => 1])->save();
+
+        foreach ([
+            ['2026-12-04 17:59:59', false], ['2026-12-04 18:00:00', true],
+            ['2026-12-07 01:59:59', true], ['2026-12-07 02:00:00', false],
+            ['2026-06-05 16:59:59', false], ['2026-06-05 17:00:00', true],
+            ['2026-06-08 00:59:59', true], ['2026-06-08 01:00:00', false],
+            ['2026-03-27 17:59:59', false], ['2026-03-27 18:00:00', true],
+            ['2026-03-30 00:59:59', true], ['2026-03-30 01:00:00', false],
+            ['2026-10-23 16:59:59', false], ['2026-10-23 17:00:00', true],
+            ['2026-10-26 01:59:59', true], ['2026-10-26 02:00:00', false],
+            ['2026-12-08 12:00:00', false],
+        ] as [$date, $available]) {
+            $this->travelTo(\Illuminate\Support\Carbon::parse($date, 'UTC'));
+            $response = $this->actingAs($user->fresh())->get(route('merchant.index'));
+            if ($available) {
+                $response->assertOk()->assertInertia(fn (Assert $page) => $page->where('merchantAvailable', true));
+            } else {
+                $response->assertForbidden();
+                $this->get(route('officers.index'))->assertInertia(fn (Assert $page) => $page->where('merchantAvailable', false));
+            }
+        }
     }
 
     public function test_disabled_officer_is_not_recruitable_or_required_by_another_officer(): void

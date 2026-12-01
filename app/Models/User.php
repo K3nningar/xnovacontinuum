@@ -68,6 +68,7 @@ use Illuminate\Support\Str;
  * @property int $officer_general_level
  * @property int $officer_raider_level
  * @property int $officer_emperor_level
+ * @property int $officer_merchant_level
  * @property int $planetary_destroyer_losses
  * @property int $admin_level
  * @property Carbon|null $suspended_until
@@ -79,7 +80,7 @@ use Illuminate\Support\Str;
  * @property-read Collection<int, Fleet> $fleets
  * @property-read Collection<int, ResearchQueue> $researchQueues
  */
-#[Fillable(['name', 'email', 'password', 'registered_ip', 'registered_country', 'registered_vpn', 'officer_points', 'officer_geologist_level', 'officer_admiral_level', 'officer_engineer_level', 'officer_technocrat_level', 'officer_constructor_level', 'officer_scientist_level', 'officer_stockman_level', 'officer_defender_level', 'officer_bunker_level', 'officer_spy_level', 'officer_commander_level', 'officer_destroyer_level', 'officer_general_level', 'officer_raider_level', 'officer_emperor_level', 'planetary_destroyer_losses'])]
+#[Fillable(['name', 'email', 'password', 'registered_ip', 'registered_country', 'registered_vpn', 'officer_points', 'officer_geologist_level', 'officer_admiral_level', 'officer_engineer_level', 'officer_technocrat_level', 'officer_constructor_level', 'officer_scientist_level', 'officer_stockman_level', 'officer_defender_level', 'officer_bunker_level', 'officer_spy_level', 'officer_commander_level', 'officer_destroyer_level', 'officer_general_level', 'officer_raider_level', 'officer_emperor_level', 'officer_merchant_level', 'planetary_destroyer_losses'])]
 #[Hidden(['password', 'remember_token'])]
 
 class User extends Authenticatable implements MustVerifyEmail

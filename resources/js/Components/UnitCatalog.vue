@@ -13,12 +13,13 @@ import { route as ziggyRoute } from 'ziggy-js';
 import infosFr from '../i18n/infos-fr.json';
 import ElementInfoButton from './ElementInfoButton.vue';
 import RarityBadge from './RarityBadge.vue';
-import ExtensionBadge from './ExtensionBadge.vue';
+import ExpansionBadge from './ExpansionBadge.vue';
 import CatalogGrid from './CatalogGrid.vue';
 import CatalogLegend from './CatalogLegend.vue';
-import ExtensionReferenceCatalog from './ExtensionReferenceCatalog.vue';
+import ExpansionReferenceCatalog from './ExpansionReferenceCatalog.vue';
+import CatalogReferenceCard from './CatalogReferenceCard.vue';
 import { catalogCategories, defenceFilters, matchesCatalogCategory, shipFilters } from '../catalogFilters.js';
-import { extensionForItem, shipExtensionItems } from '../extensionCatalog.js';
+import { extensionForItem, shipExtensionItems, shipNativeItems } from '../expansionCatalog.js';
 
 const props = defineProps({ units: Array, queue: Array, planet: Object, unitType: String, title: String });
 const page = usePage();
@@ -26,8 +27,10 @@ const { t, n, locale } = useI18n();
 // Keep the selected category across reactive catalog updates while deriving counts from current props.
 const selectedCategory = ref('all');
 const groups = computed(() => props.unitType === 'ships' ? shipFilters : defenceFilters);
-const categories = computed(() => catalogCategories(props.units, groups.value));
-const visibleCount = computed(() => props.units.filter((unit) => matchesCatalogCategory(unit, selectedCategory.value, categories.value)).length);
+const nativeItems = computed(() => props.unitType === 'ships' ? shipNativeItems : []);
+const catalogItems = computed(() => [...props.units, ...nativeItems.value]);
+const categories = computed(() => catalogCategories(catalogItems.value, groups.value));
+const visibleCount = computed(() => catalogItems.value.filter((unit) => matchesCatalogCategory(unit, selectedCategory.value, categories.value)).length);
 const route = (name, params) => ziggyRoute(name, params, true, page.props.ziggy);
 const researchKeys = { 106: 'spy_technology_level', 109: 'military_technology_level', 110: 'defence_technology_level', 111: 'shield_technology_level', 113: 'energy_technology_level', 114: 'hyperspace_technology_level', 115: 'combustion_technology_level', 117: 'impulse_technology_level', 118: 'hyperspace_drive_level', 120: 'laser_technology_level', 121: 'ion_technology_level', 122: 'plasma_technology_level', 199: 'graviton_technology_level' };
 const buildingKeys = { 14: 'robot_factory', 15: 'nano_factory', 20: 'defence_center', 21: 'hangar', 31: 'laboratory', 44: 'missile_silo' };
@@ -51,15 +54,15 @@ function build(unit, event) {
 
 <template>
     <section class="data-panel unit-catalog">
-        <div class="panel-heading"><div><span class="panel-kicker">{{ t('production.installations') }}</span><h2>{{ title }}</h2></div><span class="panel-count">{{ visibleCount }} / {{ units.length }}</span></div>
-        <CatalogGrid v-model="selectedCategory" :items="units" :groups="groups" class="catalog-pos-wrap">
+        <div class="panel-heading"><div><span class="panel-kicker">{{ t('production.installations') }}</span><h2>{{ title }}</h2></div><span class="panel-count">{{ visibleCount }} / {{ catalogItems.length }}</span></div>
+        <CatalogGrid v-model="selectedCategory" :items="catalogItems" :groups="groups" class="catalog-pos-wrap">
             <article v-for="unit in units" v-show="matchesCatalogCategory(unit, selectedCategory, categories)" :key="unit.code" class="card building-pos-card" :class="`rarity-${unit.rarity}`">
                 <div class="pos-product">
                     <div class="img building-pos-image">
                         <slot name="image" :unit="unit" :label="unitName(unit)" />
                         <span class="building-image-fallback" aria-hidden="true">{{ unit.code }}</span>
                         <RarityBadge class="building-rarity" :rarity="unit.rarity" />
-                        <ExtensionBadge v-if="extensionForItem(props.unitType, unit.code)" class="building-extension" :pack="extensionForItem(props.unitType, unit.code)" />
+                        <ExpansionBadge v-if="extensionForItem(props.unitType, unit.code)" class="building-extension" :pack="extensionForItem(props.unitType, unit.code)" />
                         <span class="building-level" :aria-label="`${format(unit.count)} ${t('production.inService')}`">{{ format(unit.count) }}</span>
                     </div>
                     <div class="building-pos-body">
@@ -75,9 +78,10 @@ function build(unit, event) {
                     </div>
                 </div>
             </article>
+            <CatalogReferenceCard v-for="item in nativeItems" v-show="matchesCatalogCategory(item, selectedCategory, categories)" :key="item.code" :item="item" />
         </CatalogGrid>
         <CatalogLegend />
-        <ExtensionReferenceCatalog v-if="unitType === 'ships'" :items="shipExtensionItems" :groups="shipFilters" :title="t('extensionCatalog.shipsHeading')" />
+        <ExpansionReferenceCatalog v-if="unitType === 'ships'" :items="shipExtensionItems" :groups="shipFilters" :title="t('extensionCatalog.shipsHeading')" />
     </section>
     <section class="data-panel production-queue">
         <div class="panel-heading"><div><span class="panel-kicker">{{ t('production.planetarySite') }}</span><h2>{{ t('production.queue') }}</h2></div><span class="panel-count">{{ queue.length }} / 5</span></div>

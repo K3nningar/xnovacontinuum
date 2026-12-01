@@ -160,7 +160,7 @@ class DashboardController extends Controller
                 'shields' => [
                     'small' => (int) $planet->unit_407 > 0,
                     'large' => (int) $planet->unit_408 > 0,
-                    'planetary' => (int) $planet->unit_409 > 0,
+                    'planetary' => app(GameModules::class)->elementEnabled(409, $user->universe_id) && (int) $planet->unit_409 > 0,
                 ],
                 'usedFields' => collect($economy->administrativeBuildings())
                     ->sum(fn (array $building): int => (int) $planet->{$building['level']}),

@@ -14,6 +14,30 @@ class ModuleAdminTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_extensions_are_validated_scoped_and_preserve_officer_choices(): void
+    {
+        $first = Universe::create(['name' => 'First', 'slug' => 'first']);
+        $second = Universe::create(['name' => 'Second', 'slug' => 'second']);
+        $founder = User::factory()->create(['admin_level' => 4]);
+        $payload = ['universe_id' => $first->id, 'officers_enabled' => true, 'enabled_officers' => [609, 614, 615], 'enabled_extensions' => ['ground_command']];
+
+        $this->actingAs($founder)->patch(route('admin.modules.update'), $payload)->assertSessionHasNoErrors();
+        $modules = app(GameModules::class);
+        $this->assertFalse($modules->extensionEnabled('imperial_fleet', $first->id));
+        $this->assertTrue($modules->extensionEnabled('imperial_fleet', $second->id));
+        $this->assertTrue($modules->officerConfigured(609, $first->id));
+        $this->assertFalse($modules->officerEnabled(609, $first->id));
+        $this->get(route('admin.modules', ['universe_id' => $first->id]))->assertInertia(fn (Assert $page) => $page
+            ->where('extensions.0.enabled', true)->where('extensions.3.enabled', false));
+
+        $this->patch(route('admin.modules.update'), [...$payload, 'enabled_extensions' => ['invalid']])->assertSessionHasErrors('enabled_extensions.0');
+        $this->patch(route('admin.modules.update'), [...$payload, 'enabled_extensions' => ['imperial_fleet', 'imperial_fleet']])->assertSessionHasErrors('enabled_extensions.0');
+        $this->patch(route('admin.modules.update'), ['universe_id' => $first->id, 'officers_enabled' => true, 'enabled_officers' => [609, 614, 615]])->assertSessionHasNoErrors();
+        $this->assertFalse($modules->extensionEnabled('imperial_fleet', $first->id));
+        $this->patch(route('admin.modules.update'), [...$payload, 'enabled_extensions' => GameModules::EXTENSIONS])->assertSessionHasNoErrors();
+        $this->assertTrue($modules->officerEnabled(609, $first->id));
+    }
+
     public function test_universe_module_settings_are_isolated_and_inherit_global_defaults(): void
     {
         $first = Universe::create(['name' => 'Andromède', 'slug' => 'andromeda']);
@@ -96,7 +120,7 @@ class ModuleAdminTest extends TestCase
         $founder = User::factory()->create(['admin_level' => 4]);
 
         $this->actingAs($founder)->get(route('admin.modules'))->assertInertia(fn (Assert $page) => $page
-            ->component('Admin/Modules')->where('officersEnabled', false)->has('officers', 15)
+            ->component('Admin/Modules')->where('officersEnabled', false)->has('officers', 16)
             ->where('officers.0.code', 601)->where('officers.0.enabled', false)
             ->where('officers.1.code', 602)->where('officers.1.enabled', true));
     }

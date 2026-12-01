@@ -15,6 +15,7 @@ use App\Models\Universe;
 use App\Models\User;
 use App\Services\ExplorationMissions;
 use App\Services\GalaxyMap;
+use App\Services\GameModules;
 use App\Services\MoonEconomy;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,48 @@ use Tests\TestCase;
 class MoonLogisticsTest extends TestCase
 {
     use LazilyRefreshDatabase;
+
+    public function test_disabled_extension_blocks_lunar_gate_and_hides_lunar_units_without_deleting_them(): void
+    {
+        [$user, $planet] = $this->playerWithMoons();
+        $economy = app(MoonEconomy::class);
+        $economy->stock($planet, ['orbit' => 1]);
+        $economy->stock($planet, ['orbit' => 2]);
+        DB::table('moon_stocks')->where('planet_id', $planet->id)->update(['jump_gate_level' => 1]);
+        $economy->setShips($planet, 1, [216 => 1, 202 => 2]);
+        DB::table('universe_module_settings')->insert(['universe_id' => $user->universe_id, 'key' => 'extension.imperial_fleet', 'enabled' => false]);
+        app(GameModules::class)->forgetOverrides();
+        $this->actingAs($user)->get(route('moon.show', ['planet' => $planet->id, 'orbit' => 1]))
+            ->assertInertia(fn (Assert $page) => $page->missing('moonFleet.216')->where('moonFleet.202', 2));
+        try {
+            $economy->moveShips($user, $planet, 1, 2, [216 => 1]);
+            $this->fail('Disabled extension unit passed the jump gate.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('ships', $exception->errors());
+        }
+        $this->assertSame(1, $economy->ships($planet, 1)[216]);
+    }
+
+    public function test_cancelled_extension_fleet_returns_ships_and_cargo_to_the_origin_moon(): void
+    {
+        [$user, $planet] = $this->playerWithMoons();
+        $colony = new Planet(['name' => 'Colony']);
+        $colony->forceFill(['universe_id' => $user->universe_id, 'user_id' => $user->id, 'galaxy' => 1,
+            'system' => $planet->system, 'position' => 9, 'resources_updated_at' => now()])->save();
+        $economy = app(MoonEconomy::class);
+        $economy->stock($planet, ['orbit' => 1]);
+        $economy->setShips($planet, 1, [202 => 1, 216 => 1]);
+        $economy->setResources($planet, 1, ['metal' => 500, 'crystal' => 0, 'deuterium' => 10000]);
+        $fleet = app(ExplorationMissions::class)->send($user, $planet, 'transport', 1, $planet->system, 9,
+            [202 => 1, 216 => 1], ['origin_target_type' => 'moon', 'origin_moon_orbit' => 1, 'cargo' => ['metal' => 100]]);
+        DB::table('universe_module_settings')->insert(['universe_id' => $user->universe_id, 'key' => 'extension.imperial_fleet', 'enabled' => false]);
+        app(GameModules::class)->forgetOverrides();
+        $this->travelTo($fleet->returns_at->addSecond());
+        app(ExplorationMissions::class)->processDue();
+        $this->assertSame('completed', $fleet->fresh()->status);
+        $this->assertSame([202 => 1, 216 => 1], $economy->ships($planet, 1));
+        $this->assertSame(500, $economy->resources($planet, 1)['metal']);
+    }
 
     public function test_natural_moons_are_individually_accessible_only_to_the_planet_owner(): void
     {

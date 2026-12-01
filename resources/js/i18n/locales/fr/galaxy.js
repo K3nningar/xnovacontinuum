@@ -68,6 +68,7 @@ export default {
     "reports": "Rapports de mission",
     "recycled": "Recyclage terminé",
     "field_unavailable": "Champ indisponible",
+    "extension_disabled": "Mission annulée : extension désactivée",
     "resources": "Ressources découvertes",
     "nothing": "Aucune découverte",
     "delay": "Retour retardé",

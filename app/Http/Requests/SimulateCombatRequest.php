@@ -9,6 +9,7 @@
 
 namespace App\Http\Requests;
 
+use App\Services\GameModules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -32,8 +33,10 @@ class SimulateCombatRequest extends FormRequest
      */
     public function rules(): array
     {
-        $unitCodes = implode(',', array_keys(config('combat.units')));
-        $shipCodes = collect(config('combat.units'))
+        $availableUnits = collect(config('combat.units'))
+            ->filter(fn (array $unit, int $code): bool => app(GameModules::class)->elementEnabled($code, $this->user()?->universe_id));
+        $unitCodes = $availableUnits->keys()->implode(',');
+        $shipCodes = $availableUnits
             ->filter(fn (array $unit): bool => $unit['type'] === 'ships')
             ->keys()->implode(',');
 
@@ -55,7 +58,7 @@ class SimulateCombatRequest extends FormRequest
             'seed' => ['nullable', 'integer', 'between:0,2147483647'],
         ];
 
-        $specialCodes = collect(config('combat.units'))
+        $specialCodes = $availableUnits
             ->filter(fn (array $unit): bool => $unit['custom_profile'] ?? false)
             ->keys();
         $rules['special_profiles'] = ['sometimes', 'array:'.$specialCodes->implode(',')];

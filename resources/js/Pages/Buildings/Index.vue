@@ -15,10 +15,10 @@ import LocaleSwitcher from '../../Components/LocaleSwitcher.vue';
 import ElementInfoButton from '../../Components/ElementInfoButton.vue';
 import RarityBadge from '../../Components/RarityBadge.vue';
 import CatalogLegend from '../../Components/CatalogLegend.vue';
-import ExtensionReferenceCatalog from '../../Components/ExtensionReferenceCatalog.vue';
+import ExpansionReferenceCatalog from '../../Components/ExpansionReferenceCatalog.vue';
 import infosFr from '../../i18n/infos-fr.json';
 import { buildingCatalog, buildingCategories, buildingsInCategory } from '../../buildingCatalog.js';
-import { artifactExtensionFilters, artifactExtensionItems, buildingExtensionFilters, buildingExtensionItems } from '../../extensionCatalog.js';
+import { buildingExtensionFilters, buildingExtensionItems } from '../../expansionCatalog.js';
 
 const page = usePage();
 const { t, n, locale } = useI18n();
@@ -251,8 +251,7 @@ function upgrade(building) {
                     </div>
                 </section>
                 <CatalogLegend />
-                <ExtensionReferenceCatalog :items="buildingExtensionItems" :groups="buildingExtensionFilters" :title="t('extensionCatalog.buildingsHeading')" filter-namespace="buildingFilters" />
-                <ExtensionReferenceCatalog :items="artifactExtensionItems" :groups="artifactExtensionFilters" :title="t('extensionCatalog.artifactsHeading')" filter-namespace="extensionCatalog.categories" />
+                <ExpansionReferenceCatalog :items="buildingExtensionItems" :groups="buildingExtensionFilters" :title="t('extensionCatalog.buildingsHeading')" filter-namespace="buildingFilters" />
             </section>
         </main>
     </GameLayout>

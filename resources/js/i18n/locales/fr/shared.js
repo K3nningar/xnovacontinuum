@@ -6,6 +6,10 @@
  */
 
 export default {
+  "merchant": { "comingSoon": "Cette fonctionnalité est en cours de développement et sera disponible plus tard." },
+  "officers": { "merchant": "Donne accès au menu Marchand du vendredi à 19 h au lundi à 3 h, heure de Zurich." },
+  "officerNames": { "merchant": "Axiom Le Collectionneur" },
+  "elementDescriptions": { "officer_616": "Donne accès au menu Marchand du vendredi à 19 h au lundi à 3 h, heure de Zurich." },
   "factionEditor": { "imageUpload": "Envoyer un fichier image", "imageChoose": "Choisir un fichier", "imageNone": "Aucun fichier sélectionné", "elements": "Éléments disponibles", "elementsHelp": "Décochez les éléments interdits à cette faction. Ouvrez une catégorie pour modifier les noms et les visuels.", "buildings": "Bâtiments", "ships": "Vaisseaux", "defences": "Défenses", "available": "Disponible", "unavailable": "Indisponible", "customize": "Personnaliser", "customName": "Nom personnalisé (facultatif)", "customImage": "Image personnalisée (chemin local facultatif)", "statistics": "Multiplicateurs de combat", "statisticsHelp": "De 0,1 à 10 ; 1 conserve les valeurs normales.", "attack": "Attaque", "shield": "Bouclier", "hull": "Coque" },
   "factions": { "moduleDisabled": "Le module des factions est actuellement désactivé.", "title": "Factions", "faction": "Faction", "historical": "La faction 0 conserve les règles historiques.", "universes": "Univers", "create": "Créer une faction", "key": "Identifiant", "name": "Nom", "description": "Description", "image": "Image (chemin local)", "diplomacy": "Diplomatie", "hint": "Les factions sans relation définie sont neutres. Les membres d’une même faction sont alliés, sauf ceux de la faction 0.", "other": "Autre faction", "choose": "Choisir", "relation": "Relation", "war": "En guerre", "neutral": "Neutre", "allied": "Allié", "save": "Enregistrer", "roster": "Effectifs et configuration", "configure": "Configurer", "elements": "Éléments (JSON)", "settingsHelp": "Catégories buildings, ships et defences : available, name, image. Multiplicateurs statistics : attack, shield, hull, de 0,1 à 10.", "opening": "Ouverture", "openNow": "Ouvrir immédiatement", "configureBefore": "Configurer avant ouverture", "membersPlanets": "{members} membres · {planets} planètes", "directoryTitle": "Codex des factions", "directoryEyebrow": "ARCHIVES DE L’EMPIRE", "directorySubtitle": "Découvrez les factions disponibles dans cet univers.", "current": "Votre faction", "directoryDescription": "Consultez la bannière, les bonus et les éléments propres à chaque faction.", "viewDirectory": "Voir toutes les factions", "noDescription": "Aucun descriptif n’a encore été publié.", "exclusiveElements": "Éléments exclusifs et personnalisés", "noExclusiveElements": "Aucun élément exclusif configuré.", "adminHint": "Les administrateurs peuvent modifier les fiches, bonus et éléments exclusifs.", "manage": "Gérer les factions" },
   "rarities": {
@@ -34,7 +38,6 @@ export default {
       "special": "Spécial"
     },
     "packs": {
-      "vanilla": "Vanilla",
       "ground_command": "Ground Command",
       "world_of_wonders": "World of Wonders",
       "trading_aces": "Trading Aces",
@@ -50,7 +53,7 @@ export default {
       "drill": { "name": "Foreuse" },
       "scout": { "name": "Éclaireur" },
       "reaper": { "name": "Faucheur" },
-      "collector": { "name": "Axiom Le Collectionneur", "effect": "Donne accès au menu « Marchand » du vendredi à 19 h au lundi à 2 h." },
+      "collector": { "name": "Axiom Le Collectionneur", "effect": "Donne accès au menu « Marchand » du vendredi à 19 h au lundi à 3 h, heure de Zurich." },
       "pioneer": { "name": "IA de classe Pioneer Vesper-12 (Explorateur)", "effect": "Donne accès à l'Éclaireur." },
       "prospector": { "name": "Prospectrice Juno Karst (Collecteur)", "effect": "Donne accès à la Foreuse." },
       "synchronous_metaflux": { "name": "Métaflux Synchronique", "effect": "Permet à une flotte de se déplacer immédiatement vers la destination choisie, une fois." },
@@ -104,6 +107,7 @@ export default {
     "shipyard": "Chantier spatial",
     "defences": "Centre de défense",
     "officers": "État-major",
+    "merchant": "Marchand",
     "multiAccounts": "Déclaration de multi-compte",
     "licenseKeys": "Clés de licence",
     "online": "UNIVERS EN LIGNE",

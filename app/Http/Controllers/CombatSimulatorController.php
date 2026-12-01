@@ -12,6 +12,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SimulateCombatRequest;
 use App\Models\User;
 use App\Services\CombatSimulatorService;
+use App\Services\GameModules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Response;
@@ -34,10 +35,12 @@ class CombatSimulatorController extends Controller
             ->orderBy('position')
             ->first();
 
-        $unitColumns = collect(config('combat.units'))
+        $availableUnits = collect(config('combat.units'))
+            ->filter(fn (array $unit, int $code): bool => app(GameModules::class)->elementEnabled($code, $user->universe_id));
+        $unitColumns = $availableUnits
             ->filter(fn (array $unit): bool => $unit['type'] === 'ships')
             ->mapWithKeys(fn (array $unit, int $code): array => [$code => 'unit_'.$code]);
-        $units = collect(config('combat.units'))
+        $units = $availableUnits
             ->map(fn (array $unit, int $code): array => [
                 'code' => $code,
                 'key' => $unit['key'],

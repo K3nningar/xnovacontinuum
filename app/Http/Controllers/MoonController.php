@@ -12,6 +12,7 @@ namespace App\Http\Controllers;
 use App\Models\Planet;
 use App\Services\ExplorationMissions;
 use App\Services\GalaxyMap;
+use App\Services\GameModules;
 use App\Services\MoonEconomy;
 use App\Services\PlanetEconomy;
 use App\Services\UnitProductionService;
@@ -60,7 +61,7 @@ class MoonController extends Controller
                 'deuterium' => (int) ($stock?->deuterium ?? 0),
             ],
             'moonEconomy' => $moonEconomy->snapshot($request->user(), $planet, $moon, $stock),
-            'moonFleet' => $moonEconomy->ships($planet, $orbit),
+            'moonFleet' => array_filter($moonEconomy->ships($planet, $orbit), fn ($count, $code): bool => app(GameModules::class)->elementEnabled((int) $code, $request->user()->universe_id), ARRAY_FILTER_USE_BOTH),
             'jumpGateDestinations' => $moonEconomy->jumpGateDestinations($request->user(), $planet, $orbit),
             'ships' => collect([202, 203, 209])->map(fn (int $code): array => ['code' => $code, 'count' => (int) $planet->{'unit_'.$code}])->values(),
             'fleetSpeed' => (float) $planet->universe->fleet_speed,

@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { route as ziggyRoute } from 'ziggy-js';
 import GameLayout from '../../Layouts/GameLayout.vue';
 
-const props = defineProps({ factionsEnabled: Boolean, officersEnabled: Boolean, officers: { type: Array, required: true }, universes: { type: Array, default: () => [] }, selectedUniverseId: { type: Number, default: null } });
+const props = defineProps({ factionsEnabled: Boolean, officersEnabled: Boolean, officers: { type: Array, required: true }, extensions: { type: Array, default: () => [] }, universes: { type: Array, default: () => [] }, selectedUniverseId: { type: Number, default: null } });
 const page = usePage();
 const { t } = useI18n();
 const route = (name) => ziggyRoute(name, undefined, true, page.props.ziggy);
@@ -13,6 +13,7 @@ const form = useForm({
     factions_enabled: props.factionsEnabled,
     officers_enabled: props.officersEnabled,
     enabled_officers: props.officers.filter((officer) => officer.enabled).map((officer) => officer.code),
+    enabled_extensions: props.extensions.filter((extension) => extension.enabled).map((extension) => extension.code),
 });
 
 function save() {
@@ -54,6 +55,16 @@ function selectUniverse(event) {
                         <p class="module-help">{{ t('adminModules.help') }}</p>
                     </div>
                     <p class="module-warning"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>{{ t('adminModules.warning') }}</span></p>
+                    <fieldset class="officer-settings">
+                        <legend>{{ t('extensionSettings.title') }}</legend>
+                        <p class="module-help">{{ t('extensionSettings.help') }}</p>
+                        <div class="officer-grid">
+                            <label v-for="extension in extensions" :key="extension.code" class="officer-option" :class="{ 'is-selected': form.enabled_extensions.includes(extension.code) }">
+                                <input v-model="form.enabled_extensions" type="checkbox" :value="extension.code">
+                                <span class="officer-name">{{ t(`extensionCatalog.packs.${extension.code}`) }}</span>
+                            </label>
+                        </div>
+                    </fieldset>
                     <fieldset class="officer-settings">
                         <legend>{{ t('adminModules.individual') }}</legend>
                         <div class="officer-grid">

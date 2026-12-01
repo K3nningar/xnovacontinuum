@@ -32,7 +32,7 @@ export const officerFilters = [
     { key: 'production_specialists', icon: 'bi-bar-chart', codes: [601, 603, 605, 607, 'officer:prospector'] },
     { key: 'military_specialists', icon: 'bi-crosshair', codes: [602] },
     { key: 'fleet_specialists', icon: 'bi-rocket-takeoff', codes: [604, 610, 611, 612, 613] },
-    { key: 'commerce_specialists', icon: 'bi-currency-exchange', codes: ['officer:collector'] },
+    { key: 'commerce_specialists', icon: 'bi-currency-exchange', codes: [616, 'officer:merchant'] },
     { key: 'scientific_specialists', icon: 'bi-cpu', codes: [606, 'officer:pioneer'] },
     { key: 'defence_specialists', icon: 'bi-shield', codes: [608] },
     { key: 'special_officers', icon: 'bi-stars', codes: [609, 614, 615] },

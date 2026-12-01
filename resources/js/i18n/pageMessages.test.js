@@ -60,6 +60,7 @@ test('extension legends, item effects, and category labels are localized for eve
 
         const catalog = getPageTranslations(translations, 'buildings').extensionCatalog;
         assert.ok(catalog.referenceOnly, `${locale} is missing the reference-only note`);
+        assert.ok(catalog.categories.special, `${locale} is missing the special category label`);
         assert.ok(catalog.packs.world_of_wonders, `${locale} is missing the World of Wonders label`);
         for (const key of itemKeys) {
             assert.ok(catalog.items[key].name, `${locale} is missing the name for ${key}`);
@@ -103,7 +104,11 @@ test('the homepage event banner has localized title and alternative text', () =>
 test('officer information descriptions are localized for every officer', () => {
     for (const [locale, translations] of Object.entries(locales)) {
         assert.ok(getPageTranslations(translations, 'officers').officers.moduleDisabled, `${locale} is missing the disabled-module message`);
-        for (let code = 601; code <= 615; code++) {
+        assert.ok(getPageTranslations(translations, 'merchant').merchant.comingSoon);
+        assert.ok(getPageTranslations(translations, 'shared').nav.merchant);
+        assert.ok(translations.officerNames.merchant);
+        assert.ok(translations.officers.merchant);
+        for (let code = 601; code <= 616; code++) {
             assert.ok(
                 translations.elementDescriptions[`officer_${code}`],
                 `${locale} is missing the information text for officer ${code}`,
@@ -119,6 +124,8 @@ test('the administration scope includes module settings and officer names', () =
         const messages = getPageTranslations(translations, 'admin');
 
         assert.ok(messages.adminModules.title, `${locale} is missing the module title`);
+        assert.ok(messages.extensionSettings.help, `${locale} is missing extension settings help`);
+        assert.ok(messages.extensionCatalog.packs.imperial_fleet, `${locale} is missing extension names`);
         assert.deepEqual(messages.officerNames, translations.officerNames);
     }
 });

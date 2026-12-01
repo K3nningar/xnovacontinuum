@@ -16,5 +16,5 @@ const { t } = useI18n();
 </script>
 
 <template>
-    <span class="rarity-badge" :class="`rarity-${rarity}`">{{ t(`rarities.${rarity}`) }}</span>
+    <span class="rarity-badge" :class="`rarity-${rarity}`"><span>{{ t(`rarities.${rarity}`) }}</span></span>
 </template>

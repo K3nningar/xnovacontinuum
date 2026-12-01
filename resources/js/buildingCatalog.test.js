@@ -6,7 +6,9 @@
  */
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { parse } from '@vue/compiler-sfc';
 import { buildingCatalog, buildingCategories, buildingsInCategory } from './buildingCatalog.js';
 
 test('filters the catalog into its real facility categories', () => {
@@ -26,4 +28,22 @@ test('every facility belongs to one available nonempty category', () => {
     assert.equal(new Set(buildingCatalog.map((building) => building.key)).size, buildingCatalog.length);
     assert.equal(categories.reduce((count, category) => count + buildingsInCategory(buildingCatalog, category.key).length, 0), buildingCatalog.length);
     assert.ok(categories.every((category) => buildingsInCategory(buildingCatalog, category.key).length > 0));
+});
+
+test('the installations page does not display secret artifact references', () => {
+    const source = readFileSync(new URL('./Pages/Buildings/Index.vue', import.meta.url), 'utf8');
+    const { descriptor } = parse(source);
+
+    assert.doesNotMatch(descriptor.scriptSetup.content, /artifactExtensionItems|artifactExtensionFilters/);
+    assert.doesNotMatch(descriptor.template.content, /artifactExtensionItems|artifactsHeading/);
+    assert.match(descriptor.template.content, /buildingExtensionItems/);
+});
+
+test('catalog images stay inside their image frame', () => {
+    const css = readFileSync(new URL('../css/app.css', import.meta.url), 'utf8');
+    const imageRule = css.match(/\.building-pos-image img\s*\{([^}]*)\}/)?.[1];
+
+    assert.match(imageRule, /width:\s*100%/);
+    assert.match(imageRule, /height:\s*100%/);
+    assert.match(imageRule, /object-fit:\s*cover/);
 });

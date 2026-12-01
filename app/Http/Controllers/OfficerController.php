@@ -27,6 +27,7 @@ class OfficerController extends Controller
         $planet = $user->planets()->where('universe_id', $user->universe_id)->first();
         if ($planet) {
             $production->complete($planet);
+            $user->refresh();
         }
         $queue = $planet ? $production->officersQueueSnapshot($planet) : [];
 
@@ -44,7 +45,7 @@ class OfficerController extends Controller
     public function store(Request $request, UnitProductionService $production): RedirectResponse
     {
         $attributes = $request->validate([
-            'code' => ['required', 'integer', Rule::in(range(601, 615))],
+            'code' => ['required', 'integer', Rule::in(array_keys($production->administrativeOfficers()))],
         ]);
         $planet = $request->user()->planets()->where('universe_id', $request->user()->universe_id)->firstOrFail();
         $production->recruit($request->user(), $planet, (int) $attributes['code']);

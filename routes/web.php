@@ -25,6 +25,7 @@ use App\Http\Controllers\FactionAdminController;
 use App\Http\Controllers\FactionController;
 use App\Http\Controllers\GalaxyController;
 use App\Http\Controllers\ModuleAdminController;
+use App\Http\Controllers\MerchantController;
 use App\Http\Controllers\MoonController;
 use App\Http\Controllers\MultiAccountDeclarationController;
 use App\Http\Controllers\OfficerController;
@@ -136,6 +137,7 @@ Route::middleware(['auth', 'verified', EnsureAccountIsActive::class, ProcessExpl
     Route::post('/planets/{planet}/shipyard/defences', [UnitProductionController::class, 'storeDefence'])
         ->middleware('throttle:game-action')->name('planet.defences.store');
     Route::get('/officers', [OfficerController::class, 'index'])->name('officers.index');
+    Route::get('/merchant', MerchantController::class)->name('merchant.index');
     Route::post('/officers/recruit', [OfficerController::class, 'store'])
         ->middleware('throttle:game-action')->name('officers.store');
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');

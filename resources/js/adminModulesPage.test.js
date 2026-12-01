@@ -12,8 +12,9 @@ async function renderModulesPage(officersEnabled) {
     const app = createSSRApp({
         template,
         setup: () => ({
-            form: { factions_enabled: true, officers_enabled: officersEnabled, enabled_officers: [601], errors: {}, processing: false },
+            form: { factions_enabled: true, officers_enabled: officersEnabled, enabled_officers: [601], enabled_extensions: ['imperial_fleet'], errors: {}, processing: false },
             officers: [{ code: 601, key: 'geologist' }, { code: 602, key: 'admiral' }],
+            extensions: [{ code: 'imperial_fleet' }, { code: 'world_of_wonders' }],
             universes: [{ id: 1, name: 'Andromède' }, { id: 2, name: 'Pégase' }], selectedUniverseId: 1,
             t: (key) => key,
             route: () => '/admin',
@@ -36,6 +37,8 @@ test('module settings keep the legend outside the officer grid and do not duplic
     assert.match(html, /officerNames\.geologist/);
     assert.match(html, /officerNames\.admiral/);
     assert.match(html, /adminModules\.enableFactions/);
+    assert.match(html, /extensionCatalog\.packs\.imperial_fleet/);
+    assert.match(html, /value="imperial_fleet" checked/);
     assert.match(html, /Pégase/);
 });
 

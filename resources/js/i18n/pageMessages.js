@@ -37,7 +37,7 @@ export const pageTranslationPaths = {
     profile: ['profile'],
     changelog: ['changelog', 'admin.previous', 'admin.next'],
     dashboard: ['dashboard', 'overviewClock', 'overviewIncoming', 'overviewView', 'overviewDefences', 'overview', 'galaxyMoon', 'factions'],
-    admin: ['admin', 'adminModules', 'adminFlights', 'adminStats', 'adminLevels', 'adminPlayerDetails', 'adminAudit', 'adminModeration', 'adminUniverses', 'licenseKeys', 'changelogManual', 'changelogPublication', 'factions', 'factionEditor', 'buildingCatalog', 'unitNames', 'officerNames'],
+    admin: ['admin', 'adminModules', 'extensionSettings', 'extensionCatalog.packs', 'adminFlights', 'adminStats', 'adminLevels', 'adminPlayerDetails', 'adminAudit', 'adminModeration', 'adminUniverses', 'licenseKeys', 'changelogManual', 'changelogPublication', 'factions', 'factionEditor', 'buildingCatalog', 'unitNames', 'officerNames'],
     announcements: ['announcements', 'admin.previous', 'admin.next'],
     declarations: ['multiAccounts', 'admin.previous', 'admin.next'],
     galaxy: ['galaxyLegacySensors', 'galaxyMap', 'galaxyCombatLimit', 'galaxyEncounter', 'galaxyEarlyReturn', 'galaxyMoon', 'galaxyShipsFound', 'galaxyMissions', 'galaxyConcentrationNote', 'galaxy', 'unitNames', 'fleet.ship', 'common.select', 'factions'],
@@ -112,6 +112,7 @@ export const pageTranslationPaths = {
         'production.officerRequirement',
         'production.officerRecruitSuccess',
     ],
+    merchant: ['merchant'],
     shared: ['common', 'nav', 'hud', 'rarities'],
 };
 
