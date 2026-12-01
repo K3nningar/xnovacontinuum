@@ -2,7 +2,7 @@
 
 # XNova Continuum
 
-[![SemVer](https://img.shields.io/badge/SemVer-0.2.0--alpha-blue)](https://semver.org/)
+[![SemVer](https://img.shields.io/badge/SemVer-0.3.0--alpha-blue)](https://semver.org/)
 ![PHP](https://img.shields.io/badge/PHP-8.5-777BB4?logo=php&logoColor=white)
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![Vue.js](https://img.shields.io/badge/Vue.js-3-4FC08D?logo=vuedotjs&logoColor=white)
@@ -10,7 +10,7 @@
 
 XNova Continuum is an in-development browser-based space strategy game forked from XNova Legacies project, ported using Laravel and PHP 8.5. It is built with Laravel 13, Inertia.js 3, Vue 3, and Vite. Players develop planets, research technologies, build fleets, and explore a shared universe.
 
-> **Status:** `0.2.0-alpha` is a pre-release. Features, balance, and database schema may change between versions. Back up your database before upgrading; do not deploy this version as a production game without reviewing its operational and security requirements.
+> **Status:** `0.3.0-alpha` is a pre-release. Features, balance, and database schema may change between versions. Back up your database before upgrading; do not deploy this version as a production game without reviewing its operational and security requirements.
 
 ## Contents
 
@@ -95,6 +95,8 @@ The default `.env.example` configures SQLite, database-backed sessions and cache
 7. Clear or rebuild Laravel caches as appropriate for the deployment.
 
 The 0.2.0-alpha migrations add factions, universe-scoped staff roles, and the defence center. Existing planets start with a level-0 defence center, so players must build it before starting new defence production. Existing profiles remain in faction `0`. Review operator and moderator assignments after migration: legacy account-level roles are assigned automatically only when the account has exactly one universe profile. The role-normalization migration cannot be rolled back automatically; restore a backup if a rollback is required.
+
+The 0.3.0-alpha upgrade adds module settings, registration and session metadata, license keys, and the merchant officer column. New registrations require a license key and email verification; configure mail delivery and generate keys in administration before inviting players. The planet and moon construction queue creation migrations were also changed after 0.2.0-alpha: existing databases do not automatically receive those changes, so compare their date columns and indexes with a fresh installation before upgrading and plan any reconciliation separately.
 
 Do **not** run `php artisan key:generate` on an existing installation. Changing `APP_KEY` can make existing encrypted data unreadable and invalidate encrypted cookies or sessions.
 
@@ -322,7 +324,7 @@ php artisan config:show database
 
 ## Version and changelog
 
-The current pre-release version is **0.2.0-alpha**. Built-in releases are listed newest-first in `resources/js/changelog.json`; translated text is stored in the locale changelog modules. Keep the SemVer badge above and the current version in the code-file metadata headers in sync when preparing a release. The in-game changelog controls visibility separately from the version shown in the game UI.
+The current pre-release version is **0.3.0-alpha**. Built-in releases are listed newest-first in `resources/js/changelog.json`; translated text is stored in the locale changelog modules. Keep the SemVer badge above and the current version in the code-file metadata headers in sync when preparing a release. The in-game changelog controls visibility separately from the version shown in the game UI.
 
 ## License
 
