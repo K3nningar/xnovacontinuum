@@ -69,6 +69,16 @@ const canManagePlayer = computed(() => props.selectedPlayer
 const isSuspended = computed(() => props.selectedPlayer?.suspended_until
     && new Date(props.selectedPlayer.suspended_until).getTime() > Date.now());
 const availableElements = computed(() => props.catalog.filter((item) => item.category === elementForm.category));
+const selectedPlanet = computed(() => props.selectedPlayer?.planets?.find((planet) => planet.id === props.selectedPlanetId) ?? null);
+const selectedProfile = computed(() => {
+    const profileId = selectedPlanet.value?.user_id ?? null;
+    if (profileId === null) {
+        return null;
+    }
+
+    return props.selectedPlayer?.profiles?.find((profile) => profile.id === profileId) ?? null;
+});
+const playerSession = computed(() => props.selectedPlayer?.session ?? null);
 
 watch(() => page.url, (url) => {
     search.value = new URL(url, 'http://localhost').searchParams.get('search') ?? '';
@@ -157,6 +167,27 @@ function categoryLabel(category) {
     const singular = { buildings: 'building', technologies: 'research', ships: 'ship', fleet: 'ship', defences: 'defence', defense: 'defence', defenses: 'defence', officers: 'officer', technology: 'research' }[category.toLowerCase()] ?? category.toLowerCase();
     const key = `technologyTree.kinds.${singular}`;
     return te(key, locale.value) ? t(key) : category;
+}
+
+function formatYesNo(value) {
+    if (value === null || value === undefined) {
+        return t('adminPlayerDetails.unknown');
+    }
+
+    return value ? t('adminPlayerDetails.yes') : t('adminPlayerDetails.no');
+}
+
+function formatDuration(totalSeconds) {
+    if (totalSeconds === null || totalSeconds === undefined) {
+        return '—';
+    }
+
+    const seconds = Math.max(0, Math.floor(Number(totalSeconds)));
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const remaining = seconds % 60;
+
+    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${remaining.toString().padStart(2, '0')}`;
 }
 </script>
 
@@ -294,6 +325,49 @@ function categoryLabel(category) {
                             </select>
                         </label>
                         <p v-if="!selectedPlayer.planets.length" class="mt-2 text-slate-400">{{ t('admin.noPlanets') }}</p>
+
+                        <dl class="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+                            <div>
+                                <dt class="text-slate-400">{{ t('adminPlayerDetails.faction') }}</dt>
+                                <dd class="text-slate-200">{{ selectedProfile?.faction_name ?? (selectedProfile?.faction_key ?? '—') }}</dd>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <dt class="text-slate-400">{{ t('adminPlayerDetails.registrationEmail') }}</dt>
+                                <dd class="break-all text-slate-200">{{ selectedPlayer.email ?? '—' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-slate-400">{{ t('adminPlayerDetails.lastIp') }}</dt>
+                                <dd class="text-slate-200">{{ playerSession?.ip_address ?? '—' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-slate-400">{{ t('adminPlayerDetails.registeredCountry') }}</dt>
+                                <dd class="text-slate-200">{{ selectedPlayer.registered_country ?? '—' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-slate-400">{{ t('adminPlayerDetails.currentCountry') }}</dt>
+                                <dd class="text-slate-200">{{ playerSession?.country ?? '—' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-slate-400">{{ t('adminPlayerDetails.vpnDetected') }}</dt>
+                                <dd class="text-slate-200">{{ formatYesNo(playerSession?.vpn ?? selectedPlayer.registered_vpn) }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-slate-400">{{ t('adminPlayerDetails.connectionStatus') }}</dt>
+                                <dd class="text-slate-200">{{ playerSession?.is_online == null ? t('adminPlayerDetails.unknown') : t(playerSession.is_online ? 'adminPlayerDetails.online' : 'adminPlayerDetails.offline') }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-slate-400">{{ t('adminPlayerDetails.sessionDuration') }}</dt>
+                                <dd class="text-slate-200">{{ formatDuration(playerSession?.duration_seconds) }}</dd>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <dt class="text-slate-400">{{ t('adminPlayerDetails.lastUserAgent') }}</dt>
+                                <dd class="break-words text-slate-200">{{ playerSession?.user_agent ?? '—' }}</dd>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <dt class="text-slate-400">{{ t('adminPlayerDetails.lastPage') }}</dt>
+                                <dd class="break-all text-slate-200">{{ playerSession?.last_page ?? '—' }}</dd>
+                            </div>
+                        </dl>
                     </template>
                 </section>
 

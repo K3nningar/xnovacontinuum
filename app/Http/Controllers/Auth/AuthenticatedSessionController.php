@@ -128,6 +128,7 @@ class AuthenticatedSessionController extends Controller
         Auth::login($user, $remember);
         $request->session()->regenerate();
         $request->session()->put('auth.remember', $remember);
+        $request->session()->put('auth.logged_in_at', now()->timestamp);
         $request->session()->put('activeCommanderUserId', $user->id);
         $request->session()->forget([
             'auth.two_factor_user_id', 'auth.two_factor_started_at', 'auth.two_factor_challenge', 'auth.two_factor_remember',

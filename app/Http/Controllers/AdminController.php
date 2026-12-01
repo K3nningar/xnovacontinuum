@@ -10,18 +10,22 @@
 namespace App\Http\Controllers;
 
 use App\Models\Fleet;
+use App\Models\Faction;
 use App\Models\Planet;
 use App\Models\Universe;
 use App\Models\User;
 use App\Services\AdminAccess;
 use App\Services\CelestialNames;
+use App\Services\IpCountryLookup;
 use App\Services\PlanetEconomy;
 use App\Services\ResearchService;
 use App\Services\UnitProductionService;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -512,8 +516,7 @@ class AdminController extends Controller
         $accounts = User::query()->whereNull('universe_id')
             ->when($allowedUniverses !== null, fn ($query) => $query->whereIn('commander_id', DB::table('commander_profiles')->whereIn('universe_id', $allowedUniverses)->select('commander_id')))
             ->when($data['search'] ?? null, fn ($query, $search) => $query->where('name', 'like', '%'.$search.'%'))
-            ->orderBy('name')->orderBy('id')->get();
-        $accountsById = $accounts->keyBy('id');
+            ->orderBy('name')->orderBy('id')->get(['id', 'commander_id', 'name', 'admin_level']);
         $profilesByAccount = DB::table('commander_profiles')->whereIn('commander_id', $accounts->pluck('commander_id'))
             ->get()->groupBy('commander_id');
         $legacyProfiles = User::query()->whereIn('commander_id', $accounts->pluck('commander_id'))
@@ -536,10 +539,28 @@ class AdminController extends Controller
         );
         $players->withQueryString();
 
+        $selectedPlayer = $this->selectedPlayer($data, $allowedUniverses, $profiles, $profilesByAccount, $legacyProfiles);
+        $selectedPlanetId = isset($data['planet']) && $selectedPlayer?->planets->contains('id', (int) $data['planet'])
+            ? (int) $data['planet']
+            : null;
+
+        return [
+            'players' => $players,
+            'selectedPlayer' => $selectedPlayer,
+            'selectedPlanetId' => $selectedPlanetId,
+        ];
+    }
+
+    private function selectedPlayer(array $data, ?Collection $allowedUniverses, Collection $profiles, Collection $profilesByAccount, Collection $legacyProfiles): ?User
+    {
         $selectedPlayer = isset($data['player'])
-            ? $accountsById->get((int) $data['player']) ?? User::query()->whereNull('universe_id')
+            ? User::query()->whereNull('universe_id')
                 ->when($allowedUniverses !== null, fn ($query) => $query->whereIn('commander_id', DB::table('commander_profiles')->whereIn('universe_id', $allowedUniverses)->select('commander_id')))
-                ->findOrFail($data['player'])
+                ->whereKey((int) $data['player'])
+                ->firstOrFail([
+                    'id', 'commander_id', 'name', 'email', 'admin_level', 'suspended_until', 'suspension_reason',
+                    'registered_country', 'registered_vpn',
+                ])
             : null;
         if ($selectedPlayer && $allowedUniverses === null) {
             $selectedPlayer->setAttribute('staff_roles', DB::table('universe_staff')
@@ -550,15 +571,12 @@ class AdminController extends Controller
         if ($selectedPlayer && ! $selectedPlayer->hasAttribute('planets')) {
             $this->attachPlayerProfiles($selectedPlayer, $profiles, $profilesByAccount, $legacyProfiles, $allowedUniverses);
         }
-        $selectedPlanetId = isset($data['planet']) && $selectedPlayer?->planets->contains('id', (int) $data['planet'])
-            ? (int) $data['planet']
-            : null;
 
-        return [
-            'players' => $players,
-            'selectedPlayer' => $selectedPlayer,
-            'selectedPlanetId' => $selectedPlanetId,
-        ];
+        if ($selectedPlayer) {
+            $this->attachPlayerSessionMetadata($selectedPlayer);
+        }
+
+        return $selectedPlayer;
     }
 
     /**
@@ -573,14 +591,93 @@ class AdminController extends Controller
             ->map(fn ($mapping) => $profiles->get($mapping->profile_user_id));
         $ownedProfiles = $ownedProfiles->merge($legacyProfiles->get($account->commander_id, collect())
             ->map(fn (User $profile) => $profiles->get($profile->id)))->filter();
+
+        $factionLookup = [];
+        $universeIds = $ownedProfiles->pluck('universe_id')->filter()->unique()->values();
+        if ($universeIds->isNotEmpty()) {
+            foreach (Faction::query()->whereIn('universe_id', $universeIds)->get(['universe_id', 'key', 'name']) as $faction) {
+                $factionLookup[(int) $faction->universe_id][(string) $faction->key] = (string) $faction->name;
+            }
+        }
         $account->setAttribute('planets', $ownedProfiles->flatMap->planets
             ->filter(fn (Planet $planet) => $allowedUniverses === null || $allowedUniverses->contains((int) $planet->universe_id))->values());
         $account->setAttribute('profiles', $ownedProfiles->map(fn (User $profile) => [
             'id' => $profile->id, 'universe_id' => $profile->universe_id,
             'universe_name' => $profile->universe?->name, 'name' => $profile->name,
+            'faction_key' => $profile->faction_key,
+            'faction_name' => $factionLookup[(int) $profile->universe_id][(string) $profile->faction_key] ?? null,
         ])->values());
 
         return $account;
+    }
+
+    private function attachPlayerSessionMetadata(User $account): void
+    {
+        if (config('session.driver') !== 'database') {
+            $account->setAttribute('session', null);
+
+            return;
+        }
+
+        $profileIds = DB::table('commander_profiles')
+            ->where('commander_id', $account->commander_id)->select('profile_user_id');
+        $userIds = User::query()->where('commander_id', $account->commander_id)
+            ->orWhereIn('id', $profileIds)->pluck('id');
+        $record = DB::connection(config('session.connection'))->table(config('session.table', 'sessions'))
+            ->whereIn('user_id', $userIds)
+            ->orderByDesc('last_activity')
+            ->first(['ip_address', 'user_agent', 'payload', 'last_activity']);
+
+        if (! $record) {
+            $account->setAttribute('session', null);
+
+            return;
+        }
+
+        $sessionData = [];
+        $decoded = base64_decode((string) $record->payload, true);
+        if ($decoded !== false) {
+            if (config('session.encrypt')) {
+                try {
+                    $decoded = Crypt::decrypt($decoded);
+                } catch (DecryptException) {
+                    $decoded = false;
+                }
+            }
+
+            if (is_string($decoded)) {
+                $data = config('session.serialization', 'php') === 'json'
+                    ? json_decode($decoded, true)
+                    : @unserialize($decoded, ['allowed_classes' => false]);
+                if (is_array($data)) {
+                    $sessionData = $data;
+                }
+            }
+        }
+
+        $tracking = is_array($sessionData['tracking'] ?? null) ? $sessionData['tracking'] : [];
+        $auth = is_array($sessionData['auth'] ?? null) ? $sessionData['auth'] : [];
+        $loggedInAt = isset($auth['logged_in_at']) ? (int) $auth['logged_in_at'] : null;
+
+        $lifetimeSeconds = (int) config('session.lifetime', 120) * 60;
+        $lastActivity = (int) $record->last_activity;
+        $isOnline = $lastActivity >= now()->subSeconds($lifetimeSeconds)->timestamp;
+
+        $durationSeconds = null;
+        if ($loggedInAt) {
+            $durationSeconds = max(0, ($isOnline ? now()->timestamp : $lastActivity) - $loggedInAt);
+        }
+
+        $account->setAttribute('session', [
+            'ip_address' => $record->ip_address,
+            'user_agent' => $record->user_agent,
+            'last_page' => $tracking['last_url'] ?? null,
+            'is_online' => $isOnline,
+            'duration_seconds' => $durationSeconds,
+            'last_activity' => $lastActivity,
+            'country' => app(IpCountryLookup::class)->countryFor($record->ip_address),
+            'vpn' => $tracking['vpn'] ?? null,
+        ]);
     }
 
     /**

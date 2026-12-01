@@ -79,7 +79,7 @@ use Illuminate\Support\Str;
  * @property-read Collection<int, Fleet> $fleets
  * @property-read Collection<int, ResearchQueue> $researchQueues
  */
-#[Fillable(['name', 'email', 'password', 'officer_points', 'officer_geologist_level', 'officer_admiral_level', 'officer_engineer_level', 'officer_technocrat_level', 'officer_constructor_level', 'officer_scientist_level', 'officer_stockman_level', 'officer_defender_level', 'officer_bunker_level', 'officer_spy_level', 'officer_commander_level', 'officer_destroyer_level', 'officer_general_level', 'officer_raider_level', 'officer_emperor_level', 'planetary_destroyer_losses'])]
+#[Fillable(['name', 'email', 'password', 'registered_ip', 'registered_country', 'registered_vpn', 'officer_points', 'officer_geologist_level', 'officer_admiral_level', 'officer_engineer_level', 'officer_technocrat_level', 'officer_constructor_level', 'officer_scientist_level', 'officer_stockman_level', 'officer_defender_level', 'officer_bunker_level', 'officer_spy_level', 'officer_commander_level', 'officer_destroyer_level', 'officer_general_level', 'officer_raider_level', 'officer_emperor_level', 'planetary_destroyer_losses'])]
 #[Hidden(['password', 'remember_token'])]
 
 class User extends Authenticatable implements MustVerifyEmail
@@ -155,6 +155,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'password' => 'hashed',
             'admin_level' => 'integer',
             'suspended_until' => 'datetime',
+            'registered_vpn' => 'boolean',
             'two_factor_secret' => 'encrypted',
             'two_factor_enabled_at' => 'datetime',
         ];

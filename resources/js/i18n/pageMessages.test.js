@@ -123,6 +123,16 @@ test('the administration scope includes module settings and officer names', () =
     }
 });
 
+test('player details are translated in the administration scope for every locale', () => {
+    const keys = Object.keys(en.adminPlayerDetails);
+    for (const [locale, translations] of Object.entries(locales)) {
+        const details = getPageTranslations(translations, 'admin').adminPlayerDetails;
+        for (const key of keys) {
+            assert.ok(details[key], `${locale} is missing adminPlayerDetails.${key}`);
+        }
+    }
+});
+
 test('faction image controls have translations in the administration scope for every locale', () => {
     for (const [locale, translations] of Object.entries(locales)) {
         const editor = getPageTranslations(translations, 'admin').factionEditor;

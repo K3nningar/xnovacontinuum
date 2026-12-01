@@ -47,6 +47,23 @@ export default {
     "level3": "Amministratore",
     "level4": "Fondatore"
   },
+  "adminPlayerDetails": {
+    "faction": "Fazione attuale",
+    "lastIp": "Ultimo indirizzo IP utilizzato",
+    "registeredCountry": "Paese di registrazione",
+    "currentCountry": "Paese dell’ultima connessione",
+    "vpnDetected": "VPN rilevata",
+    "registrationEmail": "Indirizzo e-mail di registrazione",
+    "lastUserAgent": "Ultimo agente web utilizzato",
+    "lastPage": "Ultima pagina visitata",
+    "connectionStatus": "Stato della connessione attuale",
+    "sessionDuration": "Durata della sessione",
+    "online": "Online",
+    "offline": "Offline",
+    "yes": "Sì",
+    "no": "No",
+    "unknown": "Sconosciuto"
+  },
   "adminAudit": {
     "title": "Ultime 50 azioni",
     "empty": "Nessuna azione registrata.",
