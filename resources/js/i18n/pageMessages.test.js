@@ -47,6 +47,40 @@ test('every page scope is available in every supported locale', () => {
     }
 });
 
+test('extension legends, item effects, and category labels are localized for every catalog page', () => {
+    const catalogPages = ['buildings', 'moonBuildings', 'research', 'shipyard', 'defences', 'officers'];
+    const effectKeys = ['excavator', 'particle_accelerator', 'spatial_dock', 'collector', 'pioneer', 'prospector', 'synchronous_metaflux', 'crystallium_9', 'pyroplasma_nova'];
+    const itemKeys = ['recruitment_center', 'excavator', 'particle_accelerator', 'spatial_dock', 'super_cargo', 'colossal_cargo', 'drill', 'scout', 'reaper', 'collector', 'pioneer', 'prospector', 'synchronous_metaflux', 'crystallium_9', 'pyroplasma_nova'];
+    const catalogFilterKeys = ['advanced', 'basic', 'weapons', 'engines', 'cargo_ships', 'civilian_ships', 'fighters', 'line_ships', 'support', 'siege_ships', 'interceptors', 'flagships', 'military_defence', 'civilian_defence', 'production_specialists', 'military_specialists', 'fleet_specialists', 'commerce_specialists', 'scientific_specialists', 'defence_specialists', 'special_officers'];
+
+    for (const [locale, translations] of Object.entries(locales)) {
+        for (const page of catalogPages) {
+            assert.ok(getPageTranslations(translations, page).extensionCatalog.legendTitle, `${locale} is missing the extension legend on ${page}`);
+        }
+
+        const catalog = getPageTranslations(translations, 'buildings').extensionCatalog;
+        assert.ok(catalog.referenceOnly, `${locale} is missing the reference-only note`);
+        assert.ok(catalog.packs.world_of_wonders, `${locale} is missing the World of Wonders label`);
+        for (const key of itemKeys) {
+            assert.ok(catalog.items[key].name, `${locale} is missing the name for ${key}`);
+        }
+        for (const key of effectKeys) {
+            assert.ok(catalog.items[key].effect, `${locale} is missing the effect for ${key}`);
+        }
+
+        const buildingMessages = getPageTranslations(translations, 'buildings');
+        const buildingFilters = buildingMessages.buildingFilters;
+        assert.ok(buildingMessages.buildingCatalog.alliance_depot.name, `${locale} is missing the alliance depot label`);
+        for (const key of ['industry_production', 'production', 'military', 'storage', 'scientific', 'special']) {
+            assert.ok(buildingFilters[key], `${locale} is missing building category ${key}`);
+        }
+        const catalogFilters = getPageTranslations(translations, 'shipyard').catalogFilters;
+        for (const key of catalogFilterKeys) {
+            assert.ok(catalogFilters[key], `${locale} is missing catalog category ${key}`);
+        }
+    }
+});
+
 test('the faction label is available in the shared game navigation in every locale', () => {
     for (const [locale, translations] of Object.entries(locales)) {
         assert.ok(getPageTranslations(translations, 'shared').nav.faction, `${locale} is missing the faction label`);

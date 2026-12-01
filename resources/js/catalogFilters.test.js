@@ -30,15 +30,16 @@ test('officer filters show the selected specialty and keep unknown officers acce
     const items = [601, 604, 603, 602, 999].map((code) => ({ code }));
     const categories = catalogCategories(items, officerFilters);
 
-    for (const [category, code] of [['economy', 601], ['science', 604], ['defence', 603], ['command', 602], ['other', 999]]) {
-        assert.deepEqual(items.filter((item) => matchesCatalogCategory(item, category, categories)).map((item) => item.code), [code]);
-    }
+    assert.deepEqual(items.filter((item) => matchesCatalogCategory(item, 'production_specialists', categories)).map((item) => item.code), [601, 603]);
+    assert.deepEqual(items.filter((item) => matchesCatalogCategory(item, 'fleet_specialists', categories)).map((item) => item.code), [604]);
+    assert.deepEqual(items.filter((item) => matchesCatalogCategory(item, 'military_specialists', categories)).map((item) => item.code), [602]);
+    assert.deepEqual(items.filter((item) => matchesCatalogCategory(item, 'other', categories)).map((item) => item.code), [999]);
 });
 
 test('unknown items remain accessible in an other category and empty categories are hidden', () => {
     const items = [{ code: 202 }, { code: 999 }];
     const categories = catalogCategories(items, shipFilters);
-    assert.deepEqual(categories.map(({ key, count }) => [key, count]), [['all', 2], ['civilian', 1], ['other', 1]]);
+    assert.deepEqual(categories.map(({ key, count }) => [key, count]), [['all', 2], ['cargo_ships', 1], ['other', 1]]);
     assert.equal(matchesCatalogCategory(items[1], 'other', categories), true);
     assert.equal(matchesCatalogCategory(items[0], 'other', categories), false);
     assert.equal(matchesCatalogCategory(items[0], 'unknown', categories), false);

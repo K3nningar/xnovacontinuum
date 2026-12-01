@@ -18,6 +18,46 @@ export default {
     "signature": "Signatur",
     "unique": "Einzigartig"
   },
+  "extensionCatalog": {
+    "legendTitle": "Legende der Seltenheiten und Erweiterungen",
+    "qualityLabel": "Seltenheit",
+    "extensionLabel": "Erweiterung",
+    "referenceOnly": "Nur eine Referenz aus der Tabelle. Fehlende Daten werden nicht erfunden; diese Einträge aktivieren die Elemente nicht im Spiel.",
+    "buildingsHeading": "Erweiterungsgebäude",
+    "moonHeading": "Referenziertes Mondgebäude",
+    "shipsHeading": "Erweiterungsschiffe",
+    "officersHeading": "Erweiterungsoffiziere",
+    "artifactsHeading": "Artefakte und seltene Geräte",
+    "categories": {
+      "all": "Alle",
+      "artifacts": "Artefakte",
+      "special": "Spezial"
+    },
+    "packs": {
+      "vanilla": "Vanilla",
+      "ground_command": "Ground Command",
+      "world_of_wonders": "World of Wonders",
+      "trading_aces": "Trading Aces",
+      "imperial_fleet": "Imperial Fleet"
+    },
+    "items": {
+      "recruitment_center": { "name": "Rekrutierungszentrum" },
+      "excavator": { "name": "Ausgrabungsmaschine", "effect": "Ermöglicht das Gewinnen von Artefakten." },
+      "particle_accelerator": { "name": "Teilchenbeschleuniger", "effect": "Halbiert die Forschungszeit fortgeschrittener Technologien." },
+      "spatial_dock": { "name": "Weltraumdock", "effect": "Repariert zurückkehrende Flotten auf einem Planeten mit Mond." },
+      "super_cargo": { "name": "Supertransporter" },
+      "colossal_cargo": { "name": "Kolossaler Transporter" },
+      "drill": { "name": "Bohrer" },
+      "scout": { "name": "Aufklärer" },
+      "reaper": { "name": "Sensenmann" },
+      "collector": { "name": "Axiom der Sammler", "effect": "Schaltet das Händlermenü von Freitag, 19:00 Uhr, bis Montag, 02:00 Uhr, frei." },
+      "pioneer": { "name": "KI der Klasse Pioneer Vesper-12 (Erkunder)", "effect": "Schaltet den Aufklärer frei." },
+      "prospector": { "name": "Prospektorin Juno Karst (Sammlerin)", "effect": "Schaltet den Bohrer frei." },
+      "synchronous_metaflux": { "name": "Synchronischer Metaflux", "effect": "Lässt eine Flotte einmal sofort zu einem gewählten Ziel reisen." },
+      "crystallium_9": { "name": "Crystallium-9", "effect": "Gewährt Minen dauerhaft 5 % mehr Produktion." },
+      "pyroplasma_nova": { "name": "Pyroplasma Nova", "effect": "Kann als Bauplan in ein Schiff ab legendärer Qualität eingebaut werden und erhöht dessen Schilde um 8 %." }
+    }
+  },
   "elementInfo": {
     "open": "Details zu {name} anzeigen",
     "close": "Details schließen",

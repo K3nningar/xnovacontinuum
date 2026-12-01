@@ -66,6 +66,8 @@ class ResearchTest extends TestCase
                 ->where('treeElements.0.id', 'building:1')
                 ->where('treeElements.0.rarity', 'ordinary')
                 ->where('treeElements.7.id', 'building:20')
+                ->where('treeElements.14.id', 'building:34')
+                ->where('treeElements.14.rarity', 'epic')
                 ->where('treeElements.16.id', 'research:106')
                 ->where('treeElements.16.rarity', 'remarkable')
                 ->where('treeElements.32.id', 'ship:202')

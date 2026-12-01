@@ -18,6 +18,46 @@ export default {
     "signature": "Signature",
     "unique": "Unique"
   },
+  "extensionCatalog": {
+    "legendTitle": "Légende des qualités et extensions",
+    "qualityLabel": "Qualité",
+    "extensionLabel": "Extension",
+    "referenceOnly": "Fiche de référence issue du classeur. Les données manquantes ne sont pas inventées et ces fiches n'activent pas les éléments en jeu.",
+    "buildingsHeading": "Bâtiments d'extension",
+    "moonHeading": "Bâtiment lunaire référencé",
+    "shipsHeading": "Vaisseaux d'extension",
+    "officersHeading": "Officiers d'extension",
+    "artifactsHeading": "Artéfacts et dispositifs rares",
+    "categories": {
+      "all": "Toutes",
+      "artifacts": "Artéfacts",
+      "special": "Spécial"
+    },
+    "packs": {
+      "vanilla": "Vanilla",
+      "ground_command": "Ground Command",
+      "world_of_wonders": "World of Wonders",
+      "trading_aces": "Trading Aces",
+      "imperial_fleet": "Imperial Fleet"
+    },
+    "items": {
+      "recruitment_center": { "name": "Centre de recrutement" },
+      "excavator": { "name": "Excavatrice", "effect": "Permet d'extraire des artéfacts." },
+      "particle_accelerator": { "name": "Accélérateur de particules", "effect": "Réduit de moitié le temps de recherche des technologies avancées." },
+      "spatial_dock": { "name": "Dock spatial", "effect": "Permet de réparer les flottes en retour sur une planète possédant une lune." },
+      "super_cargo": { "name": "Super transporteur" },
+      "colossal_cargo": { "name": "Transporteur colossal" },
+      "drill": { "name": "Foreuse" },
+      "scout": { "name": "Éclaireur" },
+      "reaper": { "name": "Faucheur" },
+      "collector": { "name": "Axiom Le Collectionneur", "effect": "Donne accès au menu « Marchand » du vendredi à 19 h au lundi à 2 h." },
+      "pioneer": { "name": "IA de classe Pioneer Vesper-12 (Explorateur)", "effect": "Donne accès à l'Éclaireur." },
+      "prospector": { "name": "Prospectrice Juno Karst (Collecteur)", "effect": "Donne accès à la Foreuse." },
+      "synchronous_metaflux": { "name": "Métaflux Synchronique", "effect": "Permet à une flotte de se déplacer immédiatement vers la destination choisie, une fois." },
+      "crystallium_9": { "name": "Crystallium-9", "effect": "Ajoute un bonus permanent de 5 % à la production des mines." },
+      "pyroplasma_nova": { "name": "Pyroplasma Nova", "effect": "S'ajoute comme schématique à un vaisseau de qualité Légendaire ou supérieure et augmente ses boucliers de 8 %." }
+    }
+  },
   "elementInfo": {
     "open": "Voir les détails de {name}",
     "close": "Fermer les détails",

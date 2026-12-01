@@ -18,6 +18,46 @@ export default {
     "signature": "Firma",
     "unique": "Unico"
   },
+  "extensionCatalog": {
+    "legendTitle": "Legenda di qualità ed estensioni",
+    "qualityLabel": "Qualità",
+    "extensionLabel": "Estensione",
+    "referenceOnly": "Riferimento tratto dal foglio di progettazione. I dati mancanti non sono inventati e queste schede non attivano gli elementi nel gioco.",
+    "buildingsHeading": "Edifici delle estensioni",
+    "moonHeading": "Edificio lunare di riferimento",
+    "shipsHeading": "Navi delle estensioni",
+    "officersHeading": "Ufficiali delle estensioni",
+    "artifactsHeading": "Artefatti e dispositivi rari",
+    "categories": {
+      "all": "Tutte",
+      "artifacts": "Artefatti",
+      "special": "Speciale"
+    },
+    "packs": {
+      "vanilla": "Vanilla",
+      "ground_command": "Ground Command",
+      "world_of_wonders": "World of Wonders",
+      "trading_aces": "Trading Aces",
+      "imperial_fleet": "Imperial Fleet"
+    },
+    "items": {
+      "recruitment_center": { "name": "Centro di reclutamento" },
+      "excavator": { "name": "Scavatrice", "effect": "Permette di estrarre artefatti." },
+      "particle_accelerator": { "name": "Acceleratore di particelle", "effect": "Dimezza il tempo di ricerca delle tecnologie avanzate." },
+      "spatial_dock": { "name": "Dock spaziale", "effect": "Ripara le flotte di ritorno su un pianeta dotato di luna." },
+      "super_cargo": { "name": "Super trasportatore" },
+      "colossal_cargo": { "name": "Trasportatore colossale" },
+      "drill": { "name": "Trivella" },
+      "scout": { "name": "Esploratore" },
+      "reaper": { "name": "Mietitore" },
+      "collector": { "name": "Axiom il Collezionista", "effect": "Consente di accedere al menu Mercante dal venerdì alle 19:00 al lunedì alle 02:00." },
+      "pioneer": { "name": "IA di classe Pioneer Vesper-12 (Esploratore)", "effect": "Sblocca l'Esploratore." },
+      "prospector": { "name": "Prospectrice Juno Karst (Raccoglitrice)", "effect": "Sblocca la Trivella." },
+      "synchronous_metaflux": { "name": "Metaflusso sincronico", "effect": "Consente a una flotta di raggiungere immediatamente la destinazione scelta, una volta." },
+      "crystallium_9": { "name": "Crystallium-9", "effect": "Aggiunge un bonus permanente del 5 % alla produzione delle miniere." },
+      "pyroplasma_nova": { "name": "Pyroplasma Nova", "effect": "Si aggiunge come schema a una nave di qualità Leggendaria o superiore e aumenta gli scudi dell'8 %." }
+    }
+  },
   "elementInfo": {
     "open": "Mostra i dettagli di {name}",
     "close": "Chiudi i dettagli",

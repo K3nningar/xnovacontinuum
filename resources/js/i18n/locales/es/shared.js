@@ -18,6 +18,46 @@ export default {
     "signature": "De firma",
     "unique": "Único"
   },
+  "extensionCatalog": {
+    "legendTitle": "Leyenda de calidades y extensiones",
+    "qualityLabel": "Calidad",
+    "extensionLabel": "Extensión",
+    "referenceOnly": "Referencia del libro de diseño. No se inventan los datos que faltan y estas fichas no activan los elementos en el juego.",
+    "buildingsHeading": "Edificios de extensión",
+    "moonHeading": "Edificio lunar de referencia",
+    "shipsHeading": "Naves de extensión",
+    "officersHeading": "Oficiales de extensión",
+    "artifactsHeading": "Artefactos y dispositivos raros",
+    "categories": {
+      "all": "Todas",
+      "artifacts": "Artefactos",
+      "special": "Especial"
+    },
+    "packs": {
+      "vanilla": "Vanilla",
+      "ground_command": "Ground Command",
+      "world_of_wonders": "World of Wonders",
+      "trading_aces": "Trading Aces",
+      "imperial_fleet": "Imperial Fleet"
+    },
+    "items": {
+      "recruitment_center": { "name": "Centro de reclutamiento" },
+      "excavator": { "name": "Excavadora", "effect": "Permite extraer artefactos." },
+      "particle_accelerator": { "name": "Acelerador de partículas", "effect": "Reduce a la mitad el tiempo de investigación de tecnologías avanzadas." },
+      "spatial_dock": { "name": "Dique espacial", "effect": "Repara las flotas que regresan en un planeta que tenga luna." },
+      "super_cargo": { "name": "Supertransporte" },
+      "colossal_cargo": { "name": "Transporte colosal" },
+      "drill": { "name": "Taladro" },
+      "scout": { "name": "Explorador" },
+      "reaper": { "name": "Segador" },
+      "collector": { "name": "Axiom el Coleccionista", "effect": "Permite acceder al menú «Mercader» desde el viernes a las 19:00 hasta el lunes a las 02:00." },
+      "pioneer": { "name": "IA de clase Pioneer Vesper-12 (Explorador)", "effect": "Permite acceder al Explorador." },
+      "prospector": { "name": "Prospectora Juno Karst (Recolectora)", "effect": "Permite acceder al Taladro." },
+      "synchronous_metaflux": { "name": "Metaflujo sincrónico", "effect": "Permite que una flota llegue inmediatamente al destino elegido, una vez." },
+      "crystallium_9": { "name": "Crystallium-9", "effect": "Añade un bonus permanente del 5 % a la producción de las minas." },
+      "pyroplasma_nova": { "name": "Pyroplasma Nova", "effect": "Se añade como esquema a una nave de calidad Legendaria o superior y aumenta sus escudos un 8 %." }
+    }
+  },
   "elementInfo": {
     "open": "Ver detalles de {name}",
     "close": "Cerrar detalles",

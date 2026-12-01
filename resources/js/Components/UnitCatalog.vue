@@ -13,8 +13,12 @@ import { route as ziggyRoute } from 'ziggy-js';
 import infosFr from '../i18n/infos-fr.json';
 import ElementInfoButton from './ElementInfoButton.vue';
 import RarityBadge from './RarityBadge.vue';
+import ExtensionBadge from './ExtensionBadge.vue';
 import CatalogGrid from './CatalogGrid.vue';
+import CatalogLegend from './CatalogLegend.vue';
+import ExtensionReferenceCatalog from './ExtensionReferenceCatalog.vue';
 import { catalogCategories, defenceFilters, matchesCatalogCategory, shipFilters } from '../catalogFilters.js';
+import { extensionForItem, shipExtensionItems } from '../extensionCatalog.js';
 
 const props = defineProps({ units: Array, queue: Array, planet: Object, unitType: String, title: String });
 const page = usePage();
@@ -55,6 +59,7 @@ function build(unit, event) {
                         <slot name="image" :unit="unit" :label="unitName(unit)" />
                         <span class="building-image-fallback" aria-hidden="true">{{ unit.code }}</span>
                         <RarityBadge class="building-rarity" :rarity="unit.rarity" />
+                        <ExtensionBadge v-if="extensionForItem(props.unitType, unit.code)" class="building-extension" :pack="extensionForItem(props.unitType, unit.code)" />
                         <span class="building-level" :aria-label="`${format(unit.count)} ${t('production.inService')}`">{{ format(unit.count) }}</span>
                     </div>
                     <div class="building-pos-body">
@@ -71,6 +76,8 @@ function build(unit, event) {
                 </div>
             </article>
         </CatalogGrid>
+        <CatalogLegend />
+        <ExtensionReferenceCatalog v-if="unitType === 'ships'" :items="shipExtensionItems" :groups="shipFilters" :title="t('extensionCatalog.shipsHeading')" />
     </section>
     <section class="data-panel production-queue">
         <div class="panel-heading"><div><span class="panel-kicker">{{ t('production.planetarySite') }}</span><h2>{{ t('production.queue') }}</h2></div><span class="panel-count">{{ queue.length }} / 5</span></div>

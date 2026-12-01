@@ -14,6 +14,7 @@ import GameLayout from '../../Layouts/GameLayout.vue';
 import ElementInfoButton from '../../Components/ElementInfoButton.vue';
 import RarityBadge from '../../Components/RarityBadge.vue';
 import CatalogGrid from '../../Components/CatalogGrid.vue';
+import CatalogLegend from '../../Components/CatalogLegend.vue';
 import { catalogCategories, matchesCatalogCategory, researchFilters } from '../../catalogFilters.js';
 import infosFr from '../../i18n/infos-fr.json';
 
@@ -47,6 +48,7 @@ function cancel() { router.delete(route('researches.destroy'), { preserveScroll:
             <section v-if="activeResearch" class="research-active-panel"><div class="research-active-icon">⌘</div><div class="research-active-details"><span class="panel-kicker">{{ t('research.inProgress', { level: activeResearch.targetLevel }) }}</span><h2>{{ activeResearch.technologyKey === 'sensors' ? t('galaxy.sensors') : details[activeResearch.technologyKey]?.name }}</h2><p>{{ t('research.laboratoryOf', { planet: activeResearch.planetName, date: date(activeResearch.completesAt) }) }}</p><p v-if="activeResearch.technologyKey === 'sensors'">{{ t('galaxyLegacySensors') }}</p><small>{{ t('research.remaining', { time: duration(activeResearch.remainingSeconds) }) }}</small></div><button class="button button-outline research-cancel" @click="cancel">{{ t('research.cancelRefund') }}</button></section>
             <section class="data-panel research-catalog">
                 <div class="panel-heading"><div><span class="panel-kicker">{{ t('research.available') }}</span><h2>{{ t('research.study') }}</h2></div><span class="panel-count">{{ visibleCount }} / {{ researches.length }}</span></div>
+                <CatalogLegend />
                 <CatalogGrid v-model="selectedCategory" :items="researches" :groups="researchFilters" class="catalog-pos-wrap">
                     <article v-for="item in researches" v-show="matchesCatalogCategory(item, selectedCategory, categories)" :key="item.key" class="card building-pos-card" :class="`rarity-${item.rarity}`">
                         <div class="pos-product">

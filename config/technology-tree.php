@@ -23,7 +23,7 @@ return [
         24 => 'remarkable',
         31 => 'exceptional',
         33 => 'epic',
-        34 => 'exceptional',
+        34 => 'epic',
         44 => 'exceptional',
     ],
     'buildings' => [

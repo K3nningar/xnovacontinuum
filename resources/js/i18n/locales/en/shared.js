@@ -18,6 +18,46 @@ export default {
     "signature": "Signature",
     "unique": "Unique"
   },
+  "extensionCatalog": {
+    "legendTitle": "Rarity and extension legend",
+    "qualityLabel": "Rarity",
+    "extensionLabel": "Extension",
+    "referenceOnly": "Spreadsheet reference only. Missing data has not been invented, and these entries do not activate the items in game.",
+    "buildingsHeading": "Extension buildings",
+    "moonHeading": "Referenced moon building",
+    "shipsHeading": "Extension ships",
+    "officersHeading": "Extension officers",
+    "artifactsHeading": "Artifacts and rare devices",
+    "categories": {
+      "all": "All",
+      "artifacts": "Artifacts",
+      "special": "Special"
+    },
+    "packs": {
+      "vanilla": "Vanilla",
+      "ground_command": "Ground Command",
+      "world_of_wonders": "World of Wonders",
+      "trading_aces": "Trading Aces",
+      "imperial_fleet": "Imperial Fleet"
+    },
+    "items": {
+      "recruitment_center": { "name": "Recruitment Centre" },
+      "excavator": { "name": "Excavator", "effect": "Allows artifacts to be extracted." },
+      "particle_accelerator": { "name": "Particle Accelerator", "effect": "Halves research time for advanced technologies." },
+      "spatial_dock": { "name": "Spatial Dock", "effect": "Repairs returning fleets at a planet that has a moon." },
+      "super_cargo": { "name": "Super Transporter" },
+      "colossal_cargo": { "name": "Colossal Transporter" },
+      "drill": { "name": "Drill" },
+      "scout": { "name": "Scout" },
+      "reaper": { "name": "Reaper" },
+      "collector": { "name": "Axiom the Collector", "effect": "Unlocks the Merchant menu from Friday at 19:00 until Monday at 02:00." },
+      "pioneer": { "name": "Pioneer-class AI Vesper-12 (Explorer)", "effect": "Unlocks the Scout." },
+      "prospector": { "name": "Prospector Juno Karst (Collector)", "effect": "Unlocks the Drill." },
+      "synchronous_metaflux": { "name": "Synchronous Metaflux", "effect": "Lets a fleet move immediately to a chosen destination, once." },
+      "crystallium_9": { "name": "Crystallium-9", "effect": "Adds a permanent 5% production bonus to mines." },
+      "pyroplasma_nova": { "name": "Pyroplasma Nova", "effect": "Can be fitted as a schematic to a Legendary-or-higher ship and increases its shields by 8%." }
+    }
+  },
   "elementInfo": {
     "open": "View details for {name}",
     "close": "Close details",

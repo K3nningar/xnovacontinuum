@@ -14,6 +14,7 @@ const props = defineProps({
     items: { type: Array, required: true },
     groups: { type: Array, required: true },
     modelValue: { type: String, required: true },
+    filterNamespace: { type: String, default: 'catalogFilters' },
 });
 const emit = defineEmits(['update:modelValue']);
 const { t } = useI18n();
@@ -23,11 +24,11 @@ const categories = computed(() => catalogCategories(props.items, props.groups));
 <template>
     <div class="pos building-pos">
         <div class="pos-container">
-            <nav class="pos-menu building-filters" :aria-label="t('buildingFilters.label')">
-                <span class="panel-kicker">{{ t('buildingFilters.label') }}</span>
+            <nav class="pos-menu building-filters" :aria-label="t('catalogFilters.label')">
+                <span class="panel-kicker">{{ t('catalogFilters.label') }}</span>
                 <button v-for="category in categories" :key="category.key" type="button" class="building-filter" :class="{ active: modelValue === category.key }" :aria-pressed="modelValue === category.key" @click="emit('update:modelValue', category.key)">
                     <i class="bi" :class="category.icon" aria-hidden="true"></i>
-                    <span>{{ t(`catalogFilters.${category.key}`) }}</span>
+                    <span>{{ t(`${props.filterNamespace}.${category.key}`) }}</span>
                     <small>{{ category.count }}</small>
                 </button>
             </nav>

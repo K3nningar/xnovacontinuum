@@ -2,9 +2,12 @@
 import { computed, onMounted, onUnmounted, ref, Teleport, watch } from 'vue';
 import { Head, Link, router, useForm, usePage, usePoll } from '@inertiajs/vue3';
 import ElementInfoButton from '../../Components/ElementInfoButton.vue';
+import CatalogLegend from '../../Components/CatalogLegend.vue';
+import ExtensionReferenceCatalog from '../../Components/ExtensionReferenceCatalog.vue';
 import { route as ziggyRoute } from 'ziggy-js';
 import { useI18n } from 'vue-i18n';
 import GameLayout from '../../Layouts/GameLayout.vue';
+import { moonExtensionFilters, moonExtensionItems } from '../../extensionCatalog.js';
 
 const props = defineProps({
     moons: { type: Array, default: () => [] },
@@ -169,6 +172,8 @@ function upgrade(building) {
                         </div>
                     </div>
                 </section>
+                <CatalogLegend />
+                <ExtensionReferenceCatalog :items="moonExtensionItems" :groups="moonExtensionFilters" :title="t('extensionCatalog.moonHeading')" filter-namespace="extensionCatalog.categories" />
                 <div class="mt-4 flex flex-wrap gap-2"><Link class="button button-outline" :href="route('moon.show', { planet: planet.id, orbit: moon.orbit })">{{ t('moonLogistics.moonDetails') }}</Link><Link class="button button-quiet" :href="route('dashboard')">{{ t('nav.command') }}</Link></div>
             </section>
         </main>

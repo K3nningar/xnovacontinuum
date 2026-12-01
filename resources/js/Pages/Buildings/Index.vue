@@ -14,8 +14,11 @@ import { useI18n } from 'vue-i18n';
 import LocaleSwitcher from '../../Components/LocaleSwitcher.vue';
 import ElementInfoButton from '../../Components/ElementInfoButton.vue';
 import RarityBadge from '../../Components/RarityBadge.vue';
+import CatalogLegend from '../../Components/CatalogLegend.vue';
+import ExtensionReferenceCatalog from '../../Components/ExtensionReferenceCatalog.vue';
 import infosFr from '../../i18n/infos-fr.json';
 import { buildingCatalog, buildingCategories, buildingsInCategory } from '../../buildingCatalog.js';
+import { artifactExtensionFilters, artifactExtensionItems, buildingExtensionFilters, buildingExtensionItems } from '../../extensionCatalog.js';
 
 const page = usePage();
 const { t, n, locale } = useI18n();
@@ -232,7 +235,7 @@ function upgrade(building) {
                                                 <div class="building-main">
                                                     <p>{{ building.description }}</p>
                                                     <p v-if="building.requirement" class="building-requirement">{{ building.requirement }}</p>
-                                                    <div class="building-stats"><span :class="building.key === 'solar' || building.key === 'fusion' ? 'energy-positive' : ''">{{ building.resource || building.key === 'terraformer' ? '' : '+' }}{{ buildingOutput(building) }} {{ building.unit }}</span><span v-if="building.key === 'fusion'" class="energy-negative">{{ t('buildings.fusionUse') }}</span></div>
+                                                    <div v-if="building.showOutput !== false" class="building-stats"><span :class="building.key === 'solar' || building.key === 'fusion' ? 'energy-positive' : ''">{{ building.resource || building.key === 'terraformer' ? '' : '+' }}{{ buildingOutput(building) }} {{ building.unit }}</span><span v-if="building.key === 'fusion'" class="energy-negative">{{ t('buildings.fusionUse') }}</span></div>
                                                     <div v-if="building.activity !== null" class="activity-row"><label :for="`activity-${building.key}`">{{ t('buildings.activity') }} <strong>{{ selectedPlanet[building.activity] * 10 }}%</strong></label><input :id="`activity-${building.key}`" type="range" min="0" max="10" step="1" :value="selectedPlanet[building.activity]" :disabled="building.key === 'fusion' || building.key === 'laboratory'" @change="updateActivity(building, $event)"></div>
                                                 </div>
                                                 <div class="building-action">
@@ -247,6 +250,9 @@ function upgrade(building) {
                         </div>
                     </div>
                 </section>
+                <CatalogLegend />
+                <ExtensionReferenceCatalog :items="buildingExtensionItems" :groups="buildingExtensionFilters" :title="t('extensionCatalog.buildingsHeading')" filter-namespace="buildingFilters" />
+                <ExtensionReferenceCatalog :items="artifactExtensionItems" :groups="artifactExtensionFilters" :title="t('extensionCatalog.artifactsHeading')" filter-namespace="extensionCatalog.categories" />
             </section>
         </main>
     </GameLayout>
