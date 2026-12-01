@@ -34,14 +34,24 @@ class DashboardController extends Controller
      * and outbound fleets targeting owned planets, while only active universes are offered to unjoined users.
      * Natural moons are resolved once per owned star system and included with each planet's dashboard data.
      */
-    public function __invoke(Request $request, PlanetEconomy $economy, MoonEconomy $moonEconomy, ResearchService $research, UnitProductionService $production, GalaxyMap $map): Response
+    public function __invoke(Request $request, PlanetEconomy $economy, MoonEconomy $moonEconomy, ResearchService $research, UnitProductionService $production, GalaxyMap $map): Response|RedirectResponse
     {
         $user = $request->user();
-        $research->complete($user);
         $onboardingUniverseId = (int) $request->session()->get('onboardingUniverseId', 0);
         $activeAccount = User::query()->find($request->session()->get('activeCommanderUserId'));
         $onboardingForAccount = $onboardingUniverseId > 0
             && (int) $request->session()->get('onboardingCommanderUserId') === (int) $activeAccount?->id;
+
+        if ($user->universe_id === null && User::query()
+            ->where('commander_id', $user->commander_id)
+            ->whereNotNull('universe_id')
+            ->whereHas('universe', fn ($query) => $query->where('status', 'active'))
+            ->when($onboardingForAccount, fn ($query) => $query->where('universe_id', $onboardingUniverseId))
+            ->exists()) {
+            return redirect()->route('account.universes');
+        }
+
+        $research->complete($user);
         $universe = $onboardingForAccount && $onboardingUniverseId !== (int) $user->universe_id
             ? null
             : $user->universe;

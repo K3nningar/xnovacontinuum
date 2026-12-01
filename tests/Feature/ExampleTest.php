@@ -165,6 +165,49 @@ class ExampleTest extends TestCase
         ]);
     }
 
+    public function test_account_visiting_the_command_center_can_resume_an_existing_empire(): void
+    {
+        $universe = Universe::create(['name' => 'Andromède', 'slug' => 'andromeda']);
+        $account = User::factory()->create();
+
+        $this->actingAs($account)->post(route('universe.join'), [
+            'universe_id' => $universe->id,
+            'name' => 'Existing homeworld',
+        ])->assertRedirect(route('dashboard'));
+        $profile = auth()->user();
+        $planet = $profile->planets()->firstOrFail();
+
+        $this->actingAs($account)->get(route('dashboard'))
+            ->assertRedirect(route('account.universes'));
+        $this->get(route('account.universes'))->assertInertia(fn (Assert $page) => $page
+            ->where('universes.0.hasEmpire', true));
+        $this->post(route('account.universes.select'), [
+            'universe_id' => $universe->id,
+            'account_id' => $account->id,
+        ])->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($profile);
+        $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+            ->where('activePlanetId', $planet->id)
+            ->where('planets.0.name', 'Existing homeworld'));
+    }
+
+    public function test_account_with_stale_onboarding_for_an_existing_empire_is_redirected_to_selection(): void
+    {
+        $universe = Universe::create(['name' => 'Andromède', 'slug' => 'andromeda']);
+        $account = User::factory()->create();
+
+        $this->actingAs($account)->post(route('universe.join'), [
+            'universe_id' => $universe->id,
+            'name' => 'Existing homeworld',
+        ])->assertRedirect(route('dashboard'));
+
+        $this->actingAs($account)->withSession([
+            'activeCommanderUserId' => $account->id,
+            'onboardingCommanderUserId' => $account->id,
+            'onboardingUniverseId' => $universe->id,
+        ])->get(route('dashboard'))->assertRedirect(route('account.universes'));
+    }
+
     public function test_repeated_universe_selection_does_not_hit_the_empire_creation_limit(): void
     {
         $account = User::factory()->create();
