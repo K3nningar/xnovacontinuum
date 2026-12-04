@@ -6,6 +6,7 @@
  */
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import de from './locales/de.js';
 import en from './locales/en.js';
@@ -43,6 +44,22 @@ test('every page scope is available in every supported locale', () => {
                 () => getPageTranslations(translations, page),
                 `${locale} is missing translations for ${page}`,
             );
+        }
+    }
+});
+
+test('welcome and changelog scopes include current release translations in every locale', () => {
+    const releases = JSON.parse(readFileSync(new URL('../changelog.json', import.meta.url), 'utf8'));
+
+    for (const [locale, translations] of Object.entries(locales)) {
+        for (const page of ['welcome', 'changelog']) {
+            const messages = getPageTranslations(translations, page);
+
+            for (const entry of releases[0].entries) {
+                assert.ok(messages.changelog.entries[entry.key], `${locale} ${page} is missing ${entry.key}`);
+                assert.equal(messages.changelog.entries[entry.key], translations.changelog.entries[entry.key]);
+            }
+            assert.equal(messages.changelogPublication.empty, translations.changelogPublication.empty);
         }
     }
 });

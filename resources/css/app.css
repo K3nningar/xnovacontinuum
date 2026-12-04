@@ -1381,3 +1381,144 @@ body { background: transparent; }
     .admin-factions .command-content { gap: 16px; }
     .admin-changelog { width: calc(100% - 32px); }
 }
+
+/*
+ * Readable typography baseline
+ *
+ * Keep interface text between 12px and 18px and let it scale gradually with
+ * the viewport. Very small labels remain reserved for decorative HUD data;
+ * interactive and explanatory text must stay readable on compact screens.
+ */
+:root {
+    --font-body-readable: clamp(.9375rem, .89rem + .18vw, 1.0625rem);
+    --font-ui-readable: clamp(.875rem, .83rem + .16vw, 1rem);
+    --font-small-readable: clamp(.75rem, .71rem + .14vw, .875rem);
+    --font-label-readable: clamp(.75rem, .7rem + .18vw, .875rem);
+}
+
+body {
+    font-size: var(--font-body-readable);
+    line-height: 1.55;
+}
+
+button,
+input,
+select,
+textarea {
+    line-height: 1.4;
+}
+
+/* Primary reading content and form controls. */
+.hero-description,
+.feature-card p,
+.join-action p,
+.welcome-section-intro,
+.auth-intro,
+.command-subtitle,
+.element-info-body p,
+.element-info-description,
+.faction-description,
+.profile-description,
+.module-help,
+.module-warning,
+.overview-page .overview-panel-body,
+.faction-link-body p {
+    font-size: var(--font-body-readable);
+    line-height: 1.65;
+}
+
+.button,
+.text-link,
+.game-nav-link,
+.header-game-nav a,
+.profile-file-input,
+.profile-form label,
+.fleet-dispatch-field,
+.admin-factions .auth-form > label,
+.universe-picker,
+.moon-rename-form label {
+    font-size: var(--font-ui-readable);
+}
+
+.auth-form input:not([type=checkbox]),
+.moon-rename-form input,
+.universe-picker select,
+.admin-factions .auth-form textarea,
+.admin-factions .auth-form select,
+.planet-select-label select {
+    font-size: var(--font-ui-readable);
+}
+
+/* Labels and secondary information should not fall below 12px. */
+.eyebrow,
+.feature-number,
+.panel-kicker,
+.nav-caption,
+.resource-label,
+.commander-label,
+.online-pill,
+.server-status,
+.welcome-build-status,
+.profile-file-hint,
+.faction-members,
+.faction-multipliers span,
+.faction-element small,
+.building-filter small,
+.overview-page .resource-label,
+.overview-page .resource-card small,
+.overview-page .panel-kicker {
+    font-size: var(--font-label-readable);
+}
+
+small,
+.auth-switch,
+.remember-field,
+.field-error,
+.label-hint,
+.empty-state p,
+.alliance-state p,
+.notice-bar p,
+.building-pos-body .building-main > p,
+.building-pos-body .building-stats,
+.building-pos-body .activity-row label,
+.catalog-reference-card p,
+.catalog-reference-card small,
+.profile-details dd,
+.profile-details dt,
+.fleet-dispatch-ship-info small,
+.fleet-dispatch-origin {
+    font-size: var(--font-small-readable);
+    line-height: 1.5;
+}
+
+/* Keep text usable on narrow screens; labels may wrap instead of shrinking. */
+@media (max-width: 640px) {
+    .hero-description,
+    .feature-card p,
+    .join-action p,
+    .welcome-section-intro,
+    .auth-intro,
+    .command-subtitle,
+    .element-info-body p,
+    .element-info-description,
+    .faction-description,
+    .profile-description,
+    .module-help,
+    .module-warning,
+    .overview-page .overview-panel-body,
+    .faction-link-body p {
+        line-height: 1.7;
+    }
+
+    .header-game-nav a,
+    .game-nav-link,
+    .button {
+        min-height: 40px;
+    }
+
+    .header-game-nav a,
+    .game-nav-link {
+        white-space: normal;
+        text-align: center;
+    }
+}

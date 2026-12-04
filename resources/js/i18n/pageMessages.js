@@ -32,10 +32,10 @@ const unitCatalogProductionPaths = [
 ];
 
 export const pageTranslationPaths = {
-    welcome: ['welcome'],
+    welcome: ['welcome', 'changelog', 'changelogPublication.empty'],
     auth: ['auth', 'accountUniverses', 'dashboard.noUniverses', 'dashboard.returnSoon', 'dashboard.galaxiesSystems'],
     profile: ['profile'],
-    changelog: ['changelog', 'admin.previous', 'admin.next'],
+    changelog: ['changelog', 'changelogManual', 'changelogPublication', 'welcome.homeLabel', 'welcome.primaryNav', 'nav.footer', 'admin.previous', 'admin.next'],
     dashboard: ['dashboard', 'overviewClock', 'overviewIncoming', 'overviewView', 'overviewDefences', 'overview', 'galaxyMoon', 'factions'],
     admin: ['admin', 'adminModules', 'extensionSettings', 'extensionCatalog.packs', 'adminFlights', 'adminStats', 'adminLevels', 'adminPlayerDetails', 'adminAudit', 'adminModeration', 'adminUniverses', 'licenseKeys', 'changelogManual', 'changelogPublication', 'factions', 'factionEditor', 'buildingCatalog', 'unitNames', 'officerNames'],
     announcements: ['announcements', 'admin.previous', 'admin.next'],
