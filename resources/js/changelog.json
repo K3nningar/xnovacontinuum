@@ -5,6 +5,9 @@
             { "date": "2026-12-10", "type": "NEW", "key": "artifactExcavation" },
             { "date": "2026-12-10", "type": "NEW", "key": "wonderBuildings" },
             { "date": "2026-12-10", "type": "NEW", "key": "lunarMissileSilos" },
+            { "date": "2026-12-10", "type": "HOTFIX", "key": "securityCarbon" },
+            { "date": "2026-12-10", "type": "HOTFIX", "key": "securityVueI18n" },
+            { "date": "2026-12-10", "type": "HOTFIX", "key": "securityWs" },
             { "date": "2026-12-10", "type": "CHANGE", "key": "technologyIdentifiers" },
             { "date": "2026-12-10", "type": "CHANGE", "key": "gameElementVisuals" },
             { "date": "2026-12-04", "type": "CHANGE", "key": "responsiveText" }
