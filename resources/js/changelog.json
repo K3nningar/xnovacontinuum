@@ -1,5 +1,13 @@
 [
     {
+        "version": "0.4.1-alpha",
+        "entries": [
+            { "date": "2026-12-10", "type": "HOTFIX", "key": "securityCarbon" },
+            { "date": "2026-12-10", "type": "HOTFIX", "key": "securityVueI18n" },
+            { "date": "2026-12-10", "type": "HOTFIX", "key": "securityWs" }
+        ]
+    },
+    {
         "version": "0.4.0-alpha",
         "entries": [
             { "date": "2026-12-10", "type": "NEW", "key": "artifactExcavation" },

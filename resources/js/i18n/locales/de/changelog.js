@@ -10,6 +10,9 @@ export default {
     "unreleased": "Unveröffentlicht",
     "baseline": "Erster Entwicklungsmeilenstein, keine veröffentlichte Version. Die Daten geben den Zeitpunkt der Änderungen an.",
     "entries": {
+      "securityCarbon": "Carbon wurde auf Version 3.15.2 aktualisiert, um zwei Schwachstellen durch CPU-Auslastung zu beheben (CVE-2026-141398 und CVE-2026-140253).",
+      "securityVueI18n": "Vue I18n wurde auf Version 11.4.28 aktualisiert, um eine XSS-Schwachstelle beim serverseitigen Rendering zu beheben (CVE-2026-144406).",
+      "securityWs": "Die optionale indirekte Abhängigkeit ws wurde auf Version 8.23.2 aktualisiert, um eine Denial-of-Service-Schwachstelle durch Speicherauslastung zu beheben (CVE-2026-140009).",
       "artifactExcavation": "Der Ausgräber ermöglicht eine tägliche Artefaktsuche: Artefakte beschleunigen eine Flotte, steigern die Produktion oder verstärken die Schilde eines Schiffstyps.",
       "wonderBuildings": "Ausgräber und Teilchenbeschleuniger sind bei aktivierter Erweiterung World of Wonders baubar; der Beschleuniger verkürzt fortgeschrittene Forschungen.",
       "lunarMissileSilos": "Raketensilos werden auf Monden gebaut; ihre Kapazität begrenzt vorhandene und in Auftrag gegebene Raketen um den Planeten.",

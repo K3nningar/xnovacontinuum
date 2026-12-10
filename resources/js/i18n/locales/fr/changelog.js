@@ -10,6 +10,9 @@ export default {
     "unreleased": "Non publié",
     "baseline": "Jalon initial de développement, pas une version publiée. Les dates indiquent quand les changements ont été effectués.",
     "entries": {
+      "securityCarbon": "Mise à jour de Carbon en version 3.15.2 pour corriger deux risques de saturation CPU (CVE-2026-141398 et CVE-2026-140253).",
+      "securityVueI18n": "Mise à jour de Vue I18n en version 11.4.28 pour corriger une vulnérabilité XSS liée au rendu serveur (CVE-2026-144406).",
+      "securityWs": "Mise à jour de la dépendance optionnelle indirecte ws en version 8.23.2 pour corriger un risque de déni de service par épuisement mémoire (CVE-2026-140009).",
       "artifactExcavation": "L’excavatrice permet une recherche quotidienne d’artéfacts : utilisez-les pour accélérer une flotte, améliorer la production ou renforcer le bouclier d’un type de vaisseau.",
       "wonderBuildings": "L’excavatrice et l’accélérateur de particules sont constructibles lorsque l’extension World of Wonders est active ; l’accélérateur réduit la durée des recherches avancées.",
       "lunarMissileSilos": "Les silos se construisent sur les lunes ; leur capacité limite les missiles existants et en production autour de la planète.",

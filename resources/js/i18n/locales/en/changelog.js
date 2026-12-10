@@ -10,6 +10,9 @@ export default {
     "unreleased": "Unreleased",
     "baseline": "Initial development milestone, not a published release. Dates indicate when changes were made.",
     "entries": {
+      "securityCarbon": "Updated Carbon to 3.15.2 to address two CPU exhaustion vulnerabilities (CVE-2026-141398 and CVE-2026-140253).",
+      "securityVueI18n": "Updated Vue I18n to 11.4.28 to address an XSS vulnerability related to server-side rendering (CVE-2026-144406).",
+      "securityWs": "Updated the optional indirect dependency ws to 8.23.2 to address a memory exhaustion denial-of-service vulnerability (CVE-2026-140009).",
       "artifactExcavation": "The excavator enables a daily artifact search: use artifacts to accelerate a fleet, boost production, or improve one ship type’s shields.",
       "wonderBuildings": "The excavator and particle accelerator can be built when the World of Wonders expansion is enabled; the accelerator shortens advanced research.",
       "lunarMissileSilos": "Missile silos are built on moons; their capacity limits existing and queued missiles around the planet.",
