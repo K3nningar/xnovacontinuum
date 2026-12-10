@@ -1,6 +1,6 @@
 <!--
-Author / Contributor : K3nningar
-Code Version : 0.3.0-alpha
+Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+Code Version : 0.4.0-alpha
 Revision : 34ddc84
 Description : Renders the TechnologyTreeGraph Vue component.
 -->
@@ -10,6 +10,7 @@ import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { usePage } from '@inertiajs/vue3';
 import infosFr from '../i18n/infos-fr.json';
+import { elementImage } from '../elementImages.js';
 import RarityBadge from './RarityBadge.vue';
 import { dependencyPath, filterTechnologyTreeElements, getTechnologyTreeRelationships, layoutTechnologyTree, TECHNOLOGY_TREE_NODE_WIDTH } from '../technologyTreeLayout.js';
 
@@ -80,7 +81,7 @@ function name(element) {
     if (element.kind === 'building') return page.props.factionSettings?.buildings?.[element.key]?.name ?? t(`buildingCatalog.${element.key}.name`);
     if (element.kind === 'ship' || element.kind === 'defence') {
         const category = element.kind === 'ship' ? 'ships' : 'defences';
-        if (page.props.factionSettings?.[category]?.[element.code]?.name) return page.props.factionSettings[category][element.code].name;
+        if (page.props.factionSettings?.[category]?.[element.legacyCode]?.name) return page.props.factionSettings[category][element.legacyCode].name;
     }
 
     const prefix = element.kind === 'research' ? 'research' : element.kind === 'officer' ? 'officerNames' : 'unitNames';
@@ -90,8 +91,14 @@ function name(element) {
 
 function description(element) {
     const type = element.kind === 'building' ? 'building' : element.kind === 'research' ? 'research' : element.kind === 'officer' ? 'officer' : 'unit';
-    const text = infosFr[`${type}_${element.code}`]?.description ?? t('elementInfo.unavailable');
+    const text = infosFr[`${type}_${element.key}`]?.description ?? t('elementInfo.unavailable');
     return element.kind === 'research' && element.key === 'spy' ? `${text} ${t('galaxy.sensorsDesc')}` : text;
+}
+
+function image(element) {
+    const category = element.kind === 'building' ? 'buildings' : element.kind === 'ship' ? 'ships' : element.kind === 'defence' ? 'defences' : null;
+    const factionKey = element.kind === 'building' ? element.key : element.legacyCode;
+    return (category && page.props.factionSettings?.[category]?.[factionKey]?.image) || elementImage(element.kind, element.key);
 }
 
 function path(link) {
@@ -184,8 +191,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape));
             <div v-for="element in nodes" :key="element.id" class="technology-node-foreign" :class="nodeClasses(element)" :style="{ left: `${element.x + 10}px`, top: `${element.y + topPadding}px`, width: `${nodeWidth - 20}px`, height: `${nodeHeight - 10}px` }" @pointerenter="focusedElementId = element.id" @pointerleave="clearFocus(element.id)" @focusin="focusedElementId = element.id" @focusout="clearFocusOnExit(element.id, $event)">
                 <button type="button" class="technology-graph-node" :aria-label="t('elementInfo.open', { name: name(element) })" aria-haspopup="dialog" :class="[`technology-node-${status(element)}`, `technology-kind-${element.kind}`, { 'technology-node-active': activeResearch?.technologyKey === element.key && element.kind === 'research' }]" @click="openElement(element, $event)">
                     <header class="technology-node-heading">
-                        <img class="technology-node-image" :src="`/legacy-assets/skins/xnova/gebaeude/${element.code}.gif`" alt="" loading="lazy" @error="$event.currentTarget.hidden = true">
-                        <div class="technology-node-title"><small>{{ element.code }} · {{ elementKindLabel(element.kind) }}</small><h4>{{ name(element) }}</h4><RarityBadge :rarity="element.rarity" /></div>
+                        <img class="technology-node-image" :src="image(element)" alt="" loading="lazy" @error="$event.currentTarget.hidden = true">
+                        <div class="technology-node-title"><small>{{ elementKindLabel(element.kind) }}</small><h4>{{ name(element) }}</h4><RarityBadge :rarity="element.rarity" /></div>
                         <span class="technology-node-level">{{ formatLevel(element) }}</span>
                     </header>
                 </button>
@@ -201,7 +208,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape));
                 </header>
                 <div class="technology-detail-body">
                     <div class="technology-detail-overview">
-                        <img :src="`/legacy-assets/skins/xnova/gebaeude/${selectedElement.code}.gif`" :alt="name(selectedElement)" loading="lazy" @error="$event.currentTarget.hidden = true">
+                        <img :src="image(selectedElement)" :alt="name(selectedElement)" loading="lazy" @error="$event.currentTarget.hidden = true">
                         <div>
                             <p class="technology-detail-description">{{ description(selectedElement) }}</p>
                             <RarityBadge :rarity="selectedElement.rarity" />

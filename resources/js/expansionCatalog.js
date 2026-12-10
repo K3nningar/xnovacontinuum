@@ -1,6 +1,6 @@
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Stores spreadsheet-backed expansion catalog references.
  */
@@ -61,6 +61,25 @@ const existingItemExtensions = {
 /** Return the declared extension for an already active catalog item, if one is listed. */
 export function extensionForItem(type, code) {
     return existingItemExtensions[type]?.[code] ?? null;
+}
+
+/** Group playable ships and reference-only ships without duplicating extension units. */
+export function unitCatalogSections(type, units, enabledExtensions) {
+    if (type !== 'ships') {
+        return [{ key: 'base', items: units }];
+    }
+
+    const baseUnits = units.filter((unit) => !extensionForItem('ships', unit.code));
+    const extensionUnits = units.filter((unit) => {
+        const extension = extensionForItem('ships', unit.code);
+        return extension && enabledExtensions.includes(extension);
+    });
+    const extensionItems = [...extensionUnits, ...enabledExtensionItems(shipExtensionItems, enabledExtensions)];
+
+    return [
+        { key: 'base', items: [...baseUnits, ...shipNativeItems] },
+        { key: 'extension', items: extensionItems },
+    ].filter((section) => section.key === 'base' || section.items.length > 0);
 }
 
 export function officerCatalogSections(officers, enabledExtensions) {

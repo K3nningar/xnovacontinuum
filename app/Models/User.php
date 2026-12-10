@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Defines the User Eloquent model.
  */
@@ -12,8 +12,8 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Services\GameModules;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;

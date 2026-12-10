@@ -1,6 +1,6 @@
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Provides translated messages for the fr moon interface.
  */
@@ -40,7 +40,8 @@ export default {
     "buildingDescriptions": {
       "moon_base": "Étend les installations et augmente le nombre de cases disponibles sur la lune.",
       "phalanx": "Permet de scanner les systèmes proches à la recherche de flottes.",
-      "jump_gate": "Transfère instantanément des flottes entre des portes de saut lunaires."
+      "jump_gate": "Transfère instantanément des flottes entre des portes de saut lunaires.",
+      "missile_silo": "Stocke les missiles d’interception et interplanétaires."
     },
     "fields": "Cases occupées : {used} / {max}",
     "level": "Niveau {level}",
@@ -56,7 +57,7 @@ export default {
     "originMoon": "Départ depuis",
     "originOrbit": "Orbite de départ",
     "moonOnOrigin": "Une de vos lunes",
-    "buildingNames": { "moon_base": "Base lunaire", "phalanx": "Phalange sensorielle", "jump_gate": "Porte de saut" },
+    "buildingNames": { "moon_base": "Base lunaire", "phalanx": "Phalange sensorielle", "jump_gate": "Porte de saut", "missile_silo": "Silo de missiles" },
     "stationedFleet": "Flotte stationnée sur la lune",
     "storage": "Ressources lunaires",
     "transfer": "Transport orbital",

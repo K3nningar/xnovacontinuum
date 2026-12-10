@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Tests the application's MoonLogisticsTest behavior.
  */
@@ -18,7 +18,9 @@ use App\Services\GalaxyMap;
 use App\Services\GameModules;
 use App\Services\MoonEconomy;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -41,7 +43,7 @@ class MoonLogisticsTest extends TestCase
         try {
             $economy->moveShips($user, $planet, 1, 2, [216 => 1]);
             $this->fail('Disabled extension unit passed the jump gate.');
-        } catch (\Illuminate\Validation\ValidationException $exception) {
+        } catch (ValidationException $exception) {
             $this->assertArrayHasKey('ships', $exception->errors());
         }
         $this->assertSame(1, $economy->ships($planet, 1)[216]);
@@ -186,10 +188,13 @@ class MoonLogisticsTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Moon/Buildings')
                 ->where('moon.orbit', 2)->where('moon.metal', 400)->where('moon.crystal', 500)->where('moon.deuterium', 600)
-                ->has('moonEconomy.buildings', 3)
+                ->has('moonEconomy.buildings', 4)
                 ->where('moonEconomy.buildings.0.key', 'moon_base')
+                ->where('moonEconomy.buildings.0.code', 'moon_base')
                 ->where('moonEconomy.buildings.1.key', 'phalanx')
-                ->where('moonEconomy.buildings.2.key', 'jump_gate'));
+                ->where('moonEconomy.buildings.1.code', 'phalanx')
+                ->where('moonEconomy.buildings.2.key', 'jump_gate')
+                ->where('moonEconomy.buildings.3.key', 'missile_silo'));
         $this->get(route('moon.buildings', ['planet' => $planet->id, 'orbit' => 5]))->assertNotFound();
         $this->assertSame([9000, 8000, 7000], [
             (int) $planet->fresh()->metal, (int) $planet->fresh()->crystal, (int) $planet->fresh()->deuterium,
@@ -265,6 +270,52 @@ class MoonLogisticsTest extends TestCase
 
         $this->post($url, ['building' => 'phalanx'])->assertRedirect();
         $this->assertDatabaseHas('fleets', ['origin_planet_id' => $planet->id, 'mission' => 'moon_building', 'status' => 'outbound']);
+    }
+
+    public function test_lunar_queue_uses_building_keys_for_projected_prerequisites(): void
+    {
+        [$user, $planet] = $this->playerWithMoons();
+        $stock = app(MoonEconomy::class)->stock($planet, ['orbit' => 1]);
+        DB::table('moon_stocks')->where('id', $stock->id)->update([
+            'metal' => 100000, 'crystal' => 100000, 'deuterium' => 100000, 'max_fields' => 5,
+        ]);
+        $url = route('moon.buildings.upgrade', ['planet' => $planet->id, 'orbit' => 1]);
+
+        $this->actingAs($user)->post($url, ['building' => 'moon_base'])->assertSessionHasNoErrors();
+        $this->post($url, ['building' => 'phalanx'])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('moon_building_queues', ['planet_id' => $planet->id, 'building_key' => 'phalanx', 'position' => 2]);
+        $this->get(route('moon.buildings', ['planet' => $planet->id, 'orbit' => 1]))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('moonEconomy.queue.0.code', 'moon_base')
+                ->where('moonEconomy.queue.1.code', 'phalanx'));
+    }
+
+    public function test_lunar_missile_silo_requires_a_base_and_builds_on_the_selected_moon(): void
+    {
+        [$user, $planet] = $this->playerWithMoons();
+        $economy = app(MoonEconomy::class);
+        $first = $economy->stock($planet, ['orbit' => 1]);
+        $economy->stock($planet, ['orbit' => 2]);
+        DB::table('moon_stocks')->where('id', $first->id)->update([
+            'metal' => 100000, 'crystal' => 100000, 'deuterium' => 100000, 'max_fields' => 5,
+        ]);
+        $url = route('moon.buildings.upgrade', ['planet' => $planet->id, 'orbit' => 1]);
+
+        $this->actingAs($user)->post($url, ['building' => 'missile_silo'])->assertSessionHasErrors('building');
+        $this->post($url, ['building' => 'moon_base'])->assertSessionHasNoErrors();
+        $this->post($url, ['building' => 'missile_silo'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('moon_building_queues', [
+            'planet_id' => $planet->id, 'orbit' => 1, 'building_key' => 'missile_silo', 'building_code' => 44,
+            'cost_metal' => 20000, 'cost_crystal' => 20000, 'cost_deuterium' => 1000, 'position' => 2,
+        ]);
+
+        $completion = DB::table('moon_building_queues')->where('planet_id', $planet->id)->where('building_key', 'missile_silo')->value('completes_at');
+        $this->travelTo(Carbon::parse($completion)->addSecond());
+        $economy->complete($planet, 1);
+
+        $this->assertDatabaseHas('moon_stocks', ['planet_id' => $planet->id, 'orbit' => 1, 'missile_silo_level' => 1]);
+        $this->assertDatabaseHas('moon_stocks', ['planet_id' => $planet->id, 'orbit' => 2, 'missile_silo_level' => 0]);
     }
 
     public function test_moon_resources_cannot_be_reserved_twice_or_by_another_player(): void

@@ -1,6 +1,6 @@
 <!--
-Author / Contributor : K3nningar
-Code Version : 0.3.0-alpha
+Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+Code Version : 0.4.0-alpha
 Revision : 34ddc84
 Description : Renders the Index Inertia page.
 -->
@@ -17,6 +17,7 @@ import CatalogGrid from '../../Components/CatalogGrid.vue';
 import CatalogLegend from '../../Components/CatalogLegend.vue';
 import { catalogCategories, matchesCatalogCategory, researchFilters } from '../../catalogFilters.js';
 import infosFr from '../../i18n/infos-fr.json';
+import { elementImage } from '../../elementImages.js';
 
 const props = defineProps({ user: Object, universe: Object, planets: Array, selectedPlanetId: Number, researches: Array, activeResearch: Object });
 const page = usePage();
@@ -53,13 +54,13 @@ function cancel() { router.delete(route('researches.destroy'), { preserveScroll:
                     <article v-for="item in researches" v-show="matchesCatalogCategory(item, selectedCategory, categories)" :key="item.key" class="card building-pos-card" :class="`rarity-${item.rarity}`">
                         <div class="pos-product">
                             <div class="img building-pos-image">
-                                <img :src="`/images/laboratory/${item.code}.webp`" :alt="details[item.key].name" loading="lazy" @error="$event.currentTarget.hidden = true">
+                                <img :src="elementImage('research', item.key)" :alt="details[item.key].name" loading="lazy" @error="$event.currentTarget.hidden = true">
                                 <span class="building-image-fallback" aria-hidden="true">{{ details[item.key].icon }}</span>
                                 <RarityBadge class="building-rarity" :rarity="item.rarity" />
                                 <span class="building-level">{{ t('common.level') }} {{ item.level }}</span>
                             </div>
                             <div class="building-pos-body">
-                                <div class="building-title"><span class="building-code">{{ item.code }}</span><h3>{{ details[item.key].name }}</h3><ElementInfoButton :id="'research_' + item.code" :name="details[item.key].name" :description="item.key === 'spy' ? infosFr['research_106'].description + ' ' + t('galaxy.sensorsDesc') : infosFr['research_' + item.code]?.description" :image-src="`/images/laboratory/${item.code}.webp`" /></div>
+                                <div class="building-title"><h3>{{ details[item.key].name }}</h3><ElementInfoButton :id="'research_' + item.key" :name="details[item.key].name" :description="item.key === 'spy' ? infosFr['research_spy'].description + ' ' + t('galaxy.sensorsDesc') : infosFr['research_' + item.key]?.description" :image-src="elementImage('research', item.key)" /></div>
                                 <div class="building-main">
                                     <p>{{ details[item.key].description }}</p>
                                     <div class="research-requirements"><span v-for="req in item.requirements" :key="req.key" :class="{ 'requirement-met': req.current >= req.required }">{{ t('researchLabels.' + req.key) }} {{ req.current }}/{{ req.required }}</span><span v-if="!item.requirements.length" class="requirement-met">{{ t('common.none') }}</span></div>

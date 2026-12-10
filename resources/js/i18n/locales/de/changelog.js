@@ -10,6 +10,12 @@ export default {
     "unreleased": "Unveröffentlicht",
     "baseline": "Erster Entwicklungsmeilenstein, keine veröffentlichte Version. Die Daten geben den Zeitpunkt der Änderungen an.",
     "entries": {
+      "artifactExcavation": "Der Ausgräber ermöglicht eine tägliche Artefaktsuche: Artefakte beschleunigen eine Flotte, steigern die Produktion oder verstärken die Schilde eines Schiffstyps.",
+      "wonderBuildings": "Ausgräber und Teilchenbeschleuniger sind bei aktivierter Erweiterung World of Wonders baubar; der Beschleuniger verkürzt fortgeschrittene Forschungen.",
+      "lunarMissileSilos": "Raketensilos werden auf Monden gebaut; ihre Kapazität begrenzt vorhandene und in Auftrag gegebene Raketen um den Planeten.",
+      "technologyIdentifiers": "Der Technologiebaum verwendet stabile Kennungen für Elemente und Voraussetzungen sowie eine aktualisierte Seltenheitsverwaltung.",
+      "gameElementVisuals": "Spielkataloge und Detailkarten enthalten aktualisierte Bilder und Beschreibungen für Gebäude, Forschungen, Offiziere, Schiffe und Verteidigungen.",
+      "responsiveText": "Die Textdarstellung wurde für verschiedene Bildschirmgrößen verbessert.",
       "resumeExistingEmpire": "Ein Hauptkonto kann vom Kommandozentrum zur Universumsauswahl zurückkehren und sein bestehendes Imperium fortsetzen.",
       "merchantOfficerAndPage": "Der Sammler kann rekrutiert werden und schaltet die Händlerseite von Freitag 19:00 bis Montag 03:00 Uhr Zürcher Zeit frei; die Funktion ist noch in Entwicklung. Administratoren haben jederzeit Zugriff.",
       "expansionControls": "Erweiterungen lassen sich in der Verwaltung global oder pro Universum aktivieren und deaktivieren; zugehörige Elemente und Effekte werden entsprechend gesteuert.",

@@ -1,6 +1,6 @@
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Provides application localization support for pageMessages.
  */
@@ -44,7 +44,8 @@ export const pageTranslationPaths = {
     moon: ['moonLogistics', 'galaxyMissions', 'galaxyMoon', 'fleet.ship', 'buildingCatalog', 'overview.returning', 'overview.outbound', 'units.endsAt'],
     moonBuildings: ['moonLogistics', 'galaxyMoon', 'common', 'nav', 'units.endsAt', 'overview.returning', 'overview.outbound', 'catalogFilters', 'rarities', 'extensionCatalog'],
     moonPhalanx: ['moonLogistics', 'galaxyMissions', 'galaxyMoon', 'fleet.ship', 'overview.returning', 'overview.outbound'],
-    buildings: ['catalogFilters', 'buildingFilters', 'buildings', 'buildingActions', 'buildingCatalog', 'rarities', 'extensionCatalog'],
+    buildings: ['catalogFilters', 'buildingFilters', 'buildings', 'buildingActions', 'buildingCatalog', 'rarities', 'extensionCatalog', 'artifactAccessHint'],
+    artifacts: ['artifacts', 'artifactNeedsExcavator', 'extensionCatalog', 'unitNames', 'common.select', 'fleet.ship'],
     research: ['research', 'researchLabels', 'technologyTree', 'elementInfo', 'buildingCatalog', 'unitNames', 'officerNames', 'galaxy.sensorsDesc', 'catalogFilters', 'rarities', 'extensionCatalog'],
     combat: ['combatActions', 'combatProfiles', 'combat'],
     fleet: [
@@ -113,7 +114,7 @@ export const pageTranslationPaths = {
         'production.officerRecruitSuccess',
     ],
     merchant: ['merchant'],
-    shared: ['common', 'nav', 'hud', 'rarities'],
+    shared: ['common', 'nav', 'hud', 'rarities', 'artifacts'],
 };
 
 /** Validate required nested keys, then copy only the page's declared translation branches. */

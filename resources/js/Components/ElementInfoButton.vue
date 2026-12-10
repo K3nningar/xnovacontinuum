@@ -1,6 +1,6 @@
 <!--
-Author / Contributor : K3nningar
-Code Version : 0.3.0-alpha
+Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+Code Version : 0.4.0-alpha
 Revision : 34ddc84
 Description : Renders the ElementInfoButton Vue component.
 -->
@@ -22,19 +22,7 @@ const description = computed(() => props.description || t(`elementDescriptions.$
 // Every value destined for v-html is sanitized here, including translated labels.
 const descriptionHtml = computed(() => sanitizeElementDescription(description.value));
 const detailsHtml = computed(() => sanitizeElementDescription(t('elementInfo.details')));
-const imageSrc = computed(() => {
-    if (props.imageSrc) {
-        return props.imageSrc;
-    }
-
-    const buildingCode = typeof props.id === 'number'
-        ? String(props.id)
-        : /^building_(\d+)$/.exec(props.id)?.[1];
-
-    return buildingCode && /^\d+$/.test(buildingCode)
-        ? `/legacy-assets/skins/xnova/gebaeude/${buildingCode}.gif`
-        : '';
-});
+const imageSrc = computed(() => props.imageSrc);
 
 function closeOnEscape(event) {
     if (event.key === 'Escape') open.value = false;

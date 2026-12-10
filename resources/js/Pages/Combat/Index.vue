@@ -1,6 +1,6 @@
 <!--
-Author / Contributor : K3nningar
-Code Version : 0.3.0-alpha
+Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+Code Version : 0.4.0-alpha
 Revision : 34ddc84
 Description : Renders the Index Inertia page.
 -->
@@ -11,6 +11,7 @@ import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { route as ziggyRoute } from 'ziggy-js';
 import { useI18n } from 'vue-i18n';
 import GameLayout from '../../Layouts/GameLayout.vue';
+import { elementImage } from '../../elementImages.js';
 import { emptyCombatForm, prepareCombatSubmission, randomCombatForm } from './combatForm.js';
 
 const props = defineProps({
@@ -81,9 +82,7 @@ function unitImage(code) {
         return '';
     }
 
-    return unit.type === 'ships'
-        ? `/images/ships/${unit.code}.webp`
-        : `/legacy-assets/skins/xnova/gebaeude/${unit.code}.gif`;
+    return elementImage(unit.type === 'ships' ? 'ship' : 'defence', unit.key);
 }
 
 function format(value) {

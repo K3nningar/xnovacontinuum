@@ -1,6 +1,6 @@
 <!--
-Author / Contributor : K3nningar
-Code Version : 0.3.0-alpha
+Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+Code Version : 0.4.0-alpha
 Revision : 34ddc84
 Description : Renders the Index Inertia page.
 -->
@@ -54,14 +54,14 @@ function recruit(officer){router.post(route('officers.store'),{code:officer.code
     <article v-if="typeof officer.code === 'number'" v-show="matchesCatalogCategory(officer, selectedCategory[section.key], sectionCategories(section))" class="card building-pos-card" :class="`rarity-${officer.rarity}`">
         <div class="pos-product">
             <div class="img building-pos-image">
-                <img :src="`/images/officers/${officer.code}.webp`" :alt="officerName(officer.code)" loading="lazy" @error="$event.currentTarget.hidden = true">
-                <span class="building-image-fallback" aria-hidden="true">{{ officer.code }}</span>
+                <img :src="`/images/officers/${officer.key}.webp`" :alt="officerName(officer.code)" loading="lazy" @error="$event.currentTarget.hidden = true">
+                <span class="building-image-fallback" aria-hidden="true">{{ officerName(officer.code).charAt(0) }}</span>
                 <RarityBadge class="building-rarity" :rarity="officer.rarity" />
                 <ExpansionBadge v-if="extensionForItem('officers', officer.code)" class="building-extension" :pack="extensionForItem('officers', officer.code)" />
                 <span class="building-level">{{ t('production.officerLevel', { level: officer.level, max: officer.max }) }}</span>
             </div>
             <div class="building-pos-body">
-                <div class="building-title"><span class="building-code">{{ officer.code }}</span><h3>{{ officerName(officer.code) }}</h3><ElementInfoButton :id="`officer_${officer.code}`" :name="officerName(officer.code)" :image-src="`/images/officers/${officer.code}.webp`" /></div>
+                <div class="building-title"><h3>{{ officerName(officer.code) }}</h3><ElementInfoButton :id="`officer_${officer.key}`" :name="officerName(officer.code)" :image-src="`/images/officers/${officer.key}.webp`" /></div>
                 <div class="building-main">
                     <p>{{ t(`officers.${officer.key}`) }}</p>
                     <div class="unit-requirements"><span v-for="req in officer.requirements" :key="req.code" :class="{'requirement-met':req.current>=req.level}">{{ t('production.officerRequirement', { name: requirementName(req), level: req.level, current: req.current }) }}</span><span v-if="!officer.requirements.length" class="requirement-met">{{ t('units.noRequirement') }}</span></div>

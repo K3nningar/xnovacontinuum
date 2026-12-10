@@ -1,9 +1,9 @@
 /**
  * Application-wide Vue I18n setup and locale selection helpers.
  *
- * @author GitHub Copilot (contributor)
+ * @author Nicolas BOUTINAUD (Kenningar)
  * @license MIT (declared in composer.json)
- * @version 0.3.0-alpha
+ * @version 0.4.0-alpha
  * @revision 1 (first documented revision)
  */
 import { createI18n } from 'vue-i18n';

@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Implements the ResearchService application service.
  */
@@ -81,7 +81,7 @@ class ResearchService
                 && (int) $planet->deuterium >= $cost['deuterium']
                 && $this->economy->energyBalance($planet)['supply'] >= $cost['energy'];
             $researches[] = ['key' => $key, 'code' => $technology['code'], 'rarity' => $technology['rarity'], 'level' => $level, 'targetLevel' => $level + 1,
-                'cost' => $cost, 'duration' => $this->duration($cost, $planet), 'requirements' => $requirements,
+                'cost' => $cost, 'duration' => $this->duration($cost, $planet, $technology['rarity']), 'requirements' => $requirements,
                 'requirementsMet' => $requirementsMet, 'hasResources' => $hasResources,
                 'canResearch' => ! $queue && $requirementsMet && $hasResources];
         }
@@ -150,7 +150,7 @@ class ResearchService
                 'cost_metal' => $cost['metal'],
                 'cost_crystal' => $cost['crystal'],
                 'cost_deuterium' => $cost['deuterium'],
-                'completes_at' => now()->addSeconds($this->duration($cost, $lockedPlanet)),
+                'completes_at' => now()->addSeconds($this->duration($cost, $lockedPlanet, $technology['rarity'])),
             ]);
         }, 3);
     }
@@ -248,8 +248,14 @@ class ResearchService
      *
      * @param  array{metal: int, crystal: int, deuterium: int, energy: int}  $cost
      */
-    private function duration(array $cost, Planet $planet): int
+    private function duration(array $cost, Planet $planet, string $rarity): int
     {
-        return max(1, (int) floor((($cost['metal'] + $cost['crystal']) / 1000) / (((int) $planet->laboratory_level + 1) * 2) * 3600));
+        $seconds = (($cost['metal'] + $cost['crystal']) / 1000) / (((int) $planet->laboratory_level + 1) * 2) * 3600;
+        if ((int) $planet->particle_accelerator_level > 0 && in_array($rarity, ['epic', 'legendary', 'mythic', 'signature'], true)
+            && app(GameModules::class)->extensionEnabled('world_of_wonders', $planet->universe_id)) {
+            $seconds /= 2;
+        }
+
+        return max(1, (int) floor($seconds));
     }
 }

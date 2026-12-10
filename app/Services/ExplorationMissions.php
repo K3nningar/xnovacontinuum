@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Implements the ExplorationMissions application service.
  */
@@ -417,6 +417,21 @@ class ExplorationMissions
         }
     }
 
+    /** Arrives a locked, outbound fleet immediately while retaining its normal return duration. */
+    public function expedite(Fleet $fleet): void
+    {
+        if ($fleet->status !== 'outbound' || $fleet->mission === 'moon_building' || $fleet->target_position === null || $fleet->arrives_at <= now()) {
+            throw ValidationException::withMessages(['fleet' => 'Cette flotte ne peut pas être accélérée.']);
+        }
+
+        $returnSeconds = $fleet->returns_at ? max(0, (int) $fleet->arrives_at->diffInSeconds($fleet->returns_at, false)) : 0;
+        $fleet->arrives_at = now();
+        if ($fleet->returns_at) {
+            $fleet->returns_at = now()->addSeconds($returnSeconds);
+        }
+        $this->arrive($fleet);
+    }
+
     /**
      * Queues a ship-and-resource transfer to or from an owned moon orbit.
      *
@@ -714,8 +729,8 @@ class ExplorationMissions
         $simulatorDefender = $this->limitFleet($activeDefender, (int) config('combat.max_units_per_side'));
         $profiles = config('combat.special_profiles', []);
         $result = $this->combat->simulate(
-            ['fleet' => $attacker, 'technologies' => $technology, 'factionStats' => app(FactionCatalog::class)->settings($fleet->user)['statistics'] ?? []],
-            ['fleet' => $simulatorDefender, 'technologies' => $defenderTechnology, 'factionStats' => app(FactionCatalog::class)->settings($target->user)['statistics'] ?? []],
+            ['fleet' => $attacker, 'technologies' => $technology, 'factionStats' => app(FactionCatalog::class)->settings($fleet->user)['statistics'] ?? [], 'shieldSchematics' => $this->shieldSchematics($fleet->user)],
+            ['fleet' => $simulatorDefender, 'technologies' => $defenderTechnology, 'factionStats' => app(FactionCatalog::class)->settings($target->user)['statistics'] ?? [], 'shieldSchematics' => $this->shieldSchematics($target->user)],
             null,
             $profiles,
         );
@@ -952,8 +967,8 @@ class ExplorationMissions
             throw ValidationException::withMessages(['ships' => 'La flotte dépasse la limite de combat de cet univers.']);
         }
         $result = $this->combat->simulate(
-            ['fleet' => $fleet->ships, 'technologies' => $this->technologies($fleet->user), 'factionStats' => app(FactionCatalog::class)->settings($fleet->user)['statistics'] ?? []],
-            ['fleet' => $limited, 'technologies' => $this->technologies($target->user), 'factionStats' => app(FactionCatalog::class)->settings($target->user)['statistics'] ?? []],
+            ['fleet' => $fleet->ships, 'technologies' => $this->technologies($fleet->user), 'factionStats' => app(FactionCatalog::class)->settings($fleet->user)['statistics'] ?? [], 'shieldSchematics' => $this->shieldSchematics($fleet->user)],
+            ['fleet' => $limited, 'technologies' => $this->technologies($target->user), 'factionStats' => app(FactionCatalog::class)->settings($target->user)['statistics'] ?? [], 'shieldSchematics' => $this->shieldSchematics($target->user)],
             null,
             config('combat.special_profiles', []),
         );
@@ -979,6 +994,12 @@ class ExplorationMissions
     private function technologies(User $user): array
     {
         return ['weapons' => (int) $user->military_technology_level, 'shields' => (int) $user->defence_technology_level, 'armour' => (int) $user->shield_technology_level];
+    }
+
+    private function shieldSchematics(User $user): array
+    {
+        return DB::table('artifact_effects')->where('user_id', $user->id)->where('universe_id', $user->universe_id)
+            ->where('artifact_key', 'pyroplasma_nova')->pluck('target')->all();
     }
 
     private function moonEconomy(): MoonEconomy
@@ -1116,7 +1137,7 @@ class ExplorationMissions
         $opponentTechnology = array_map(fn (int $level): int => max(0, $level + $modifier), $technology);
         $opponentCount = max(1, (int) ceil(array_sum($fleet->ships) * ($enemy === 'pirates' ? 0.3 : 0.5)));
         $result = $this->combat->simulate(
-            ['fleet' => $fleet->ships, 'technologies' => $technology, 'factionStats' => app(FactionCatalog::class)->settings($user)['statistics'] ?? []],
+            ['fleet' => $fleet->ships, 'technologies' => $technology, 'factionStats' => app(FactionCatalog::class)->settings($user)['statistics'] ?? [], 'shieldSchematics' => $this->shieldSchematics($user)],
             ['fleet' => [$enemy === 'pirates' ? 204 : 206 => $opponentCount], 'technologies' => $opponentTechnology],
         );
         $ships = [];

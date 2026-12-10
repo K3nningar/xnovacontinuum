@@ -1,14 +1,15 @@
 <?php
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Tests the application's PlanetEconomyTest behavior.
  */
 
 namespace Tests\Feature;
 
+use App\Models\Alliance;
 use App\Models\Planet;
 use App\Models\Universe;
 use App\Models\User;
@@ -700,7 +701,7 @@ class PlanetEconomyTest extends TestCase
         $this->actingAs($planet->user)->from(route('buildings.index'))->post(route('planet.buildings.upgrade', $planet), ['building' => 'alliance_depot'])
             ->assertSessionHasErrors('building');
 
-        $alliance = \App\Models\Alliance::create(['universe_id' => $planet->universe_id, 'name' => 'Depot Guild', 'tag' => 'DEP']);
+        $alliance = Alliance::create(['universe_id' => $planet->universe_id, 'name' => 'Depot Guild', 'tag' => 'DEP']);
         $planet->user->forceFill(['alliance_id' => $alliance->id])->save();
         $this->post(route('planet.buildings.upgrade', $planet), ['building' => 'alliance_depot'])->assertRedirect();
 

@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Defines the Planet Eloquent model.
  */
@@ -50,6 +50,8 @@ use Illuminate\Support\Carbon;
  * @property int $solar_plant_activity
  * @property int $fusion_plant_activity
  * @property int $laboratory_level
+ * @property int $excavator_level
+ * @property int $particle_accelerator_level
  * @property int $laboratory_activity
  * @property int $hangar_level
  * @property int $defence_center_level

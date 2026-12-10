@@ -1,30 +1,30 @@
 <?php
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Defines the technology-tree application configuration.
  */
 
 return [
     'building_rarities' => [
-        1 => 'ordinary',
-        2 => 'ordinary',
-        3 => 'ordinary',
-        4 => 'ordinary',
-        12 => 'remarkable',
-        14 => 'remarkable',
-        15 => 'epic',
-        20 => 'exceptional',
-        21 => 'exceptional',
-        22 => 'remarkable',
-        23 => 'remarkable',
-        24 => 'remarkable',
-        31 => 'exceptional',
-        33 => 'epic',
-        34 => 'epic',
-        44 => 'exceptional',
+        'metal' => 'ordinary',
+        'crystal' => 'ordinary',
+        'deuterium' => 'ordinary',
+        'solar' => 'ordinary',
+        'fusion' => 'remarkable',
+        'robot_factory' => 'remarkable',
+        'nano_factory' => 'epic',
+        'defence_center' => 'exceptional',
+        'hangar' => 'exceptional',
+        'metal_storage' => 'remarkable',
+        'crystal_storage' => 'remarkable',
+        'deuterium_storage' => 'remarkable',
+        'laboratory' => 'exceptional',
+        'terraformer' => 'epic',
+        'alliance_depot' => 'epic',
+        'missile_silo' => 'exceptional',
     ],
     'buildings' => [
         ['metal', 1, 'metal_mine_level'], ['crystal', 2, 'crystal_mine_level'],

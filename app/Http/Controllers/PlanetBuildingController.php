@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Handles HTTP requests for PlanetBuildingController operations.
  */
@@ -26,7 +26,7 @@ class PlanetBuildingController extends Controller
     public function upgrade(Request $request, Planet $planet, PlanetEconomy $economy): RedirectResponse
     {
         $attributes = $request->validate([
-            'building' => ['required', 'string', Rule::in(['metal', 'crystal', 'deuterium', 'solar', 'fusion', 'laboratory', 'robot_factory', 'nano_factory', 'hangar', 'defence_center', 'missile_silo', 'metal_storage', 'crystal_storage', 'deuterium_storage', 'terraformer', 'alliance_depot'])],
+            'building' => ['required', 'string', Rule::in(['metal', 'crystal', 'deuterium', 'solar', 'fusion', 'laboratory', 'robot_factory', 'nano_factory', 'hangar', 'defence_center', 'metal_storage', 'crystal_storage', 'deuterium_storage', 'terraformer', 'alliance_depot', 'excavator', 'particle_accelerator'])],
             'activity' => ['sometimes', 'integer', 'min:0', 'max:10'],
         ]);
 

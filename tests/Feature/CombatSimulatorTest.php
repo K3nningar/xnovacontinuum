@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Tests the application's CombatSimulatorTest behavior.
  */
@@ -49,6 +49,7 @@ class CombatSimulatorTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->component('Combat/Index')
                 ->has('units', 25)
                 ->where('units.0.code', 202)
+                ->where('units.0.image', '/images/ships/small_cargo.webp')
                 ->where('maxUnitsPerSide', 500)
                 ->where('technologies.weapons', 3)
                 ->where('result', null));

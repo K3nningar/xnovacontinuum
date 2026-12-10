@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Handles HTTP requests for ProductionController operations.
  */
@@ -74,7 +74,7 @@ class ProductionController extends Controller
             if (! app(GameModules::class)->elementEnabled($code, $user->universe_id)) {
                 continue;
             }
-            $ships[] = ['code' => $code, 'count' => (int) $selectedPlanet->{$column}, 'image' => '/legacy-assets/skins/xnova/gebaeude/'.$code.'.gif'];
+            $ships[] = ['code' => $code, 'count' => (int) $selectedPlanet->{$column}, 'image' => '/images/ships/'.config("combat.units.$code.key").'.webp'];
         }
 
         $moonOrbit = $request->integer('moon_orbit') ?: null;

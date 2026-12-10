@@ -1,16 +1,16 @@
 <?php
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Handles HTTP requests for AdminController operations.
  */
 
 namespace App\Http\Controllers;
 
-use App\Models\Fleet;
 use App\Models\Faction;
+use App\Models\Fleet;
 use App\Models\Planet;
 use App\Models\Universe;
 use App\Models\User;
@@ -182,7 +182,7 @@ class AdminController extends Controller
                 }
                 $planet = $this->economy->materialize($planet);
                 $owner = $planet;
-                $maximum = $this->economy->maximumBuildingLevel();
+                $maximum = $this->economy->maximumBuildingLevel($data['key']);
             } elseif ($category === 'research') {
                 if ($empire->researchQueues()->exists()) {
                     throw ValidationException::withMessages(['key' => 'Une recherche est déjà en cours.']);
@@ -223,7 +223,7 @@ class AdminController extends Controller
                             * ((int) $pending->unit_code === 503 ? 2 : 1);
                     }
                     $requiredCapacity = $amount * ($definition['code'] === 503 ? 2 : 1);
-                    if ($usedCapacity + $requiredCapacity > 10 * (int) $planet->missile_silo_level) {
+                    if ($usedCapacity + $requiredCapacity > 10 * $this->production->missileSiloLevel($planet)) {
                         throw ValidationException::withMessages(['amount' => 'La capacité du silo de missiles serait dépassée.']);
                     }
                 }
@@ -740,7 +740,7 @@ class AdminController extends Controller
     {
         $buildings = [];
         foreach ($this->economy->administrativeBuildings() as $key => $building) {
-            $buildings[$key] = ['column' => $building['level'], 'label' => 'buildingCatalog.'.$key.'.name'];
+            $buildings[$key] = ['column' => $building['level'], 'label' => (isset($building['extension']) ? 'extensionCatalog.items.' : 'buildingCatalog.').$key.'.name'];
         }
         $research = [];
         foreach ($this->research->administrativeTechnologies() as $key => $technology) {

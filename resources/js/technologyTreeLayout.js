@@ -1,6 +1,6 @@
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Provides application functionality for technologyTreeLayout.
  */
@@ -100,7 +100,7 @@ export function layoutTechnologyTree(elements) {
 
         columnElements.sort((left, right) => scoreById.get(left.id) - scoreById.get(right.id)
             || (categoryRank.get(left.kind) ?? CATEGORY_ORDER.length) - (categoryRank.get(right.kind) ?? CATEGORY_ORDER.length)
-            || left.code - right.code);
+            || String(left.code).localeCompare(String(right.code), 'en', { numeric: true }));
         columnElements.forEach((element, row) => rowById.set(element.id, row));
     };
 

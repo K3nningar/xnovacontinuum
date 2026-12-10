@@ -1,6 +1,6 @@
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Provides translated messages for the de officers interface.
  */
@@ -63,20 +63,20 @@ export default {
     "recruitsNone": "Keine Punkte verfügbar"
   },
   "elementDescriptions": {
-    "officer_601": "Erhöht die Ressourcenproduktion um 5 % (max. Stufe: 20).",
-    "officer_602": "Gewährt 5 % Bonus auf Waffen, Schilde und Panzerung der Schiffe (max. Stufe: 20).",
-    "officer_603": "Erhöht die Energieproduktion um 5 % (max. Stufe: 10).",
-    "officer_604": "Verringert die Bauzeit von Schiffen um 5 % (max. Stufe: 10).",
-    "officer_605": "Verringert die Bauzeit um 10 % (max. Stufe: 3).",
-    "officer_606": "Verringert die Forschungszeit um 10 % (max. Stufe: 3).",
-    "officer_607": "Erhöht die Lagerkapazität um 50 % (max. Stufe: 2).",
-    "officer_608": "Halbiert die Bauzeit von Verteidigungsanlagen.",
-    "officer_609": "Schaltet den Planetaren Beschützer frei.",
-    "officer_610": "Gewährt 5 Spionagestufen (max. Stufe: 2).",
-    "officer_611": "Fügt 3 Flottenslots hinzu (max. Stufe: 3).",
-    "officer_612": "Ermöglicht den Bau von zwei Todessternen statt einem (max. Stufe: 1).",
-    "officer_613": "Erhöht die Geschwindigkeit der Schiffe um 25 % (max. Stufe: 3).",
-    "officer_614": "Schaltet die SuperNova frei.",
-    "officer_615": "Schaltet den Planetaren Zerstörer frei."
+    "officer_geologist": "Erhöht die Ressourcenproduktion um 5 % (max. Stufe: 20).",
+    "officer_admiral": "Gewährt 5 % Bonus auf Waffen, Schilde und Panzerung der Schiffe (max. Stufe: 20).",
+    "officer_engineer": "Erhöht die Energieproduktion um 5 % (max. Stufe: 10).",
+    "officer_technocrat": "Verringert die Bauzeit von Schiffen um 5 % (max. Stufe: 10).",
+    "officer_constructor": "Verringert die Bauzeit um 10 % (max. Stufe: 3).",
+    "officer_scientist": "Verringert die Forschungszeit um 10 % (max. Stufe: 3).",
+    "officer_stockman": "Erhöht die Lagerkapazität um 50 % (max. Stufe: 2).",
+    "officer_defender": "Halbiert die Bauzeit von Verteidigungsanlagen.",
+    "officer_bunker": "Schaltet den Planetaren Beschützer frei.",
+    "officer_spy": "Gewährt 5 Spionagestufen (max. Stufe: 2).",
+    "officer_commander": "Fügt 3 Flottenslots hinzu (max. Stufe: 3).",
+    "officer_destroyer": "Ermöglicht den Bau von zwei Todessternen statt einem (max. Stufe: 1).",
+    "officer_general": "Erhöht die Geschwindigkeit der Schiffe um 25 % (max. Stufe: 3).",
+    "officer_raider": "Schaltet die SuperNova frei.",
+    "officer_emperor": "Schaltet den Planetaren Zerstörer frei."
   }
 };

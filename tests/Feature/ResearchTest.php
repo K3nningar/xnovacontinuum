@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Tests the application's ResearchTest behavior.
  */
@@ -63,23 +63,23 @@ class ResearchTest extends TestCase
                 ->where('researches.5.key', 'energy')
                 ->where('researches.5.requirements.0.key', 'laboratory_level')
                 ->has('treeElements', 75)
-                ->where('treeElements.0.id', 'building:1')
+                ->where('treeElements.0.id', 'building:metal')
                 ->where('treeElements.0.rarity', 'ordinary')
-                ->where('treeElements.7.id', 'building:20')
-                ->where('treeElements.14.id', 'building:34')
+                ->where('treeElements.7.id', 'building:defence_center')
+                ->where('treeElements.14.id', 'building:alliance_depot')
                 ->where('treeElements.14.rarity', 'epic')
-                ->where('treeElements.16.id', 'research:106')
+                ->where('treeElements.16.id', 'research:spy')
                 ->where('treeElements.16.rarity', 'remarkable')
-                ->where('treeElements.32.id', 'ship:202')
+                ->where('treeElements.32.id', 'ship:small_cargo')
                 ->where('treeElements.32.rarity', 'ordinary')
-                ->where('treeElements.48.id', 'defence:401')
+                ->where('treeElements.48.id', 'defence:rocket_launcher')
                 ->where('treeElements.48.rarity', 'ordinary')
-                ->where('treeElements.48.requirements.0.code', 20)
-                ->where('treeElements.59.id', 'officer:601')
-                ->where('treeElements.74.id', 'officer:616')
+                ->where('treeElements.48.requirements.0.code', 'building:defence_center')
+                ->where('treeElements.59.id', 'officer:geologist')
+                ->where('treeElements.74.id', 'officer:merchant')
                 ->where('treeElements.59.rarity', 'remarkable')
-                ->where('treeElements.4.requirements.0.code', 3)
-                ->where('treeElements.6.requirements.0.code', 14)
+                ->where('treeElements.4.requirements.0.code', 'building:deuterium')
+                ->where('treeElements.6.requirements.0.code', 'building:robot_factory')
                 ->where('treeElements.32.kind', 'ship')
                 ->where('treeElements.59.kind', 'officer')
                 ->where('activeResearch', null));

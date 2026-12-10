@@ -1,6 +1,6 @@
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Provides translated messages for the es officers interface.
  */
@@ -63,20 +63,20 @@ export default {
     "recruitsNone": "No hay puntos disponibles"
   },
   "elementDescriptions": {
-    "officer_601": "Aumenta la producción de recursos un 5 % (nivel máximo: 20).",
-    "officer_602": "Otorga un 5 % de bonificación a las armas, escudos y blindaje de las naves (nivel máximo: 20).",
-    "officer_603": "Aumenta la producción de energía un 5 % (nivel máximo: 10).",
-    "officer_604": "Reduce un 5 % el tiempo de construcción de naves (nivel máximo: 10).",
-    "officer_605": "Reduce un 10 % el tiempo de construcción (nivel máximo: 3).",
-    "officer_606": "Reduce un 10 % el tiempo de investigación (nivel máximo: 3).",
-    "officer_607": "Aumenta un 50 % la capacidad de almacenamiento (nivel máximo: 2).",
-    "officer_608": "Reduce a la mitad el tiempo de construcción de defensas.",
-    "officer_609": "Desbloquea el Protector Planetario.",
-    "officer_610": "Añade 5 niveles de espionaje (nivel máximo: 2).",
-    "officer_611": "Añade 3 espacios de flota (nivel máximo: 3).",
-    "officer_612": "Permite construir dos Estrellas de la Muerte en lugar de una (nivel máximo: 1).",
-    "officer_613": "Aumenta un 25 % la velocidad de las naves (nivel máximo: 3).",
-    "officer_614": "Desbloquea la SuperNova.",
-    "officer_615": "Desbloquea el Destructor Planetario."
+    "officer_geologist": "Aumenta la producción de recursos un 5 % (nivel máximo: 20).",
+    "officer_admiral": "Otorga un 5 % de bonificación a las armas, escudos y blindaje de las naves (nivel máximo: 20).",
+    "officer_engineer": "Aumenta la producción de energía un 5 % (nivel máximo: 10).",
+    "officer_technocrat": "Reduce un 5 % el tiempo de construcción de naves (nivel máximo: 10).",
+    "officer_constructor": "Reduce un 10 % el tiempo de construcción (nivel máximo: 3).",
+    "officer_scientist": "Reduce un 10 % el tiempo de investigación (nivel máximo: 3).",
+    "officer_stockman": "Aumenta un 50 % la capacidad de almacenamiento (nivel máximo: 2).",
+    "officer_defender": "Reduce a la mitad el tiempo de construcción de defensas.",
+    "officer_bunker": "Desbloquea el Protector Planetario.",
+    "officer_spy": "Añade 5 niveles de espionaje (nivel máximo: 2).",
+    "officer_commander": "Añade 3 espacios de flota (nivel máximo: 3).",
+    "officer_destroyer": "Permite construir dos Estrellas de la Muerte en lugar de una (nivel máximo: 1).",
+    "officer_general": "Aumenta un 25 % la velocidad de las naves (nivel máximo: 3).",
+    "officer_raider": "Desbloquea la SuperNova.",
+    "officer_emperor": "Desbloquea el Destructor Planetario."
   }
 };

@@ -10,6 +10,12 @@ export default {
     "unreleased": "Non pubblicato",
     "baseline": "Primo traguardo di sviluppo, non una versione pubblicata. Le date indicano quando sono state apportate le modifiche.",
     "entries": {
+      "artifactExcavation": "L’escavatrice consente una ricerca giornaliera di artefatti: usali per accelerare una flotta, aumentare la produzione o potenziare gli scudi di un tipo di nave.",
+      "wonderBuildings": "L’escavatrice e l’acceleratore di particelle sono costruibili con l’espansione World of Wonders attiva; l’acceleratore riduce i tempi delle ricerche avanzate.",
+      "lunarMissileSilos": "I silos missilistici si costruiscono sulle lune; la loro capacità limita i missili presenti e in produzione attorno al pianeta.",
+      "technologyIdentifiers": "L’albero tecnologico usa identificatori stabili per elementi e requisiti, con una gestione aggiornata delle rarità.",
+      "gameElementVisuals": "I cataloghi e le schede di gioco mostrano immagini e descrizioni aggiornate per edifici, ricerche, ufficiali, navi e difese.",
+      "responsiveText": "Migliorato l’adattamento dei testi alle diverse dimensioni dello schermo.",
       "resumeExistingEmpire": "Un account principale può tornare alla selezione dell’universo dal centro di comando e riprendere il proprio impero esistente.",
       "merchantOfficerAndPage": "Il Collezionista è reclutabile e consente l’accesso alla pagina Mercante dal venerdì alle 19:00 al lunedì alle 03:00, ora di Zurigo; la funzione è ancora in sviluppo. Gli amministratori possono accedervi sempre.",
       "expansionControls": "Le espansioni possono essere attivate o disattivate nell’amministrazione globalmente o per universo, controllando elementi ed effetti associati.",

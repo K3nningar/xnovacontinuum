@@ -1,6 +1,6 @@
 <!--
-Author / Contributor : K3nningar
-Code Version : 0.3.0-alpha
+Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+Code Version : 0.4.0-alpha
 Revision : 34ddc84
 Description : Renders the Index Inertia page.
 -->
@@ -16,6 +16,7 @@ import ElementInfoButton from '../../Components/ElementInfoButton.vue';
 import RarityBadge from '../../Components/RarityBadge.vue';
 import CatalogLegend from '../../Components/CatalogLegend.vue';
 import ExpansionReferenceCatalog from '../../Components/ExpansionReferenceCatalog.vue';
+import ExtensionBuildingCard from '../../Components/ExtensionBuildingCard.vue';
 import infosFr from '../../i18n/infos-fr.json';
 import { buildingCatalog, buildingCategories, buildingsInCategory } from '../../buildingCatalog.js';
 import { buildingExtensionFilters, buildingExtensionItems } from '../../expansionCatalog.js';
@@ -41,7 +42,7 @@ const queuePanelOpen = ref(false);
 const selectedCategory = ref('all');
 let countdownInterval;
 const { start: startPolling, stop: stopPolling } = usePoll(5000, {
-    only: ['planets'],
+    only: ['planets', 'artifactMenuAvailable'],
     preserveScroll: true,
 }, {
     autoStart: false,
@@ -49,7 +50,7 @@ const { start: startPolling, stop: stopPolling } = usePoll(5000, {
 });
 const buildings = computed(() => buildingCatalog.filter((building) => props.factionBuildings[building.key]?.available !== false).map((building) => ({
     ...building,
-    rarity: props.buildingRarities[building.code],
+    rarity: props.buildingRarities[building.key],
     name: props.factionBuildings[building.key]?.name ?? t(`buildingCatalog.${building.key}.name`),
     factionImage: props.factionBuildings[building.key]?.image,
     description: t(`buildingCatalog.${building.key}.description`),
@@ -57,7 +58,8 @@ const buildings = computed(() => buildingCatalog.filter((building) => props.fact
     requirement: building.requirementKey ? t(`buildingCatalog.${building.key}.requirement`) : null,
 })));
 const visibleBuildings = computed(() => buildingsInCategory(buildings.value, selectedCategory.value));
-const buildingName = (key) => props.factionBuildings[key]?.name ?? t(`buildingCatalog.${key}.name`);
+const availableExtensionBuildings = computed(() => buildingExtensionItems.filter((item) => props.factionBuildings[item.key]?.available !== false));
+const buildingName = (key) => props.factionBuildings[key]?.name ?? t(`${buildingExtensionItems.some((item) => item.key === key) ? 'extensionCatalog.items' : 'buildingCatalog'}.${key}.name`);
 
 function format(value) {
     return n(Number(value ?? 0), 'game');
@@ -225,13 +227,13 @@ function upgrade(building) {
                                     <article v-for="building in visibleBuildings" :key="building.key" class="card building-pos-card" :class="`rarity-${building.rarity}`">
                                         <div class="pos-product">
                                             <div class="img building-pos-image" :class="`${building.key}-building-icon`">
-                                                <img :src="building.factionImage ?? `/images/buildings/${building.code}.webp`" :alt="building.name" loading="lazy" @error="$event.currentTarget.hidden = true">
+                                                <img :src="building.factionImage ?? `/images/buildings/${building.key}.webp`" :alt="building.name" loading="lazy" @error="$event.currentTarget.hidden = true">
                                                 <span class="building-image-fallback" aria-hidden="true">{{ building.icon }}</span>
                                                 <RarityBadge class="building-rarity" :rarity="building.rarity" />
                                                 <span class="building-level">{{ t('common.level') }} {{ buildingLevel(building) }}</span>
                                             </div>
                                             <div class="building-pos-body">
-                                                <div class="building-title"><span class="building-code">{{ String(building.code).padStart(2, '0') }}</span><h3>{{ building.name }}</h3><ElementInfoButton :id="`building_${building.code}`" :name="building.name" :description="infosFr[`building_${building.code}`]?.description" :image-src="`/images/buildings/${building.code}.webp`" /></div>
+                                                <div class="building-title"><h3>{{ building.name }}</h3><ElementInfoButton :id="`building_${building.key}`" :name="building.name" :description="infosFr[`building_${building.key}`]?.description" :image-src="building.factionImage ?? `/images/buildings/${building.key}.webp`" /></div>
                                                 <div class="building-main">
                                                     <p>{{ building.description }}</p>
                                                     <p v-if="building.requirement" class="building-requirement">{{ building.requirement }}</p>
@@ -251,7 +253,11 @@ function upgrade(building) {
                     </div>
                 </section>
                 <CatalogLegend />
-                <ExpansionReferenceCatalog :items="buildingExtensionItems" :groups="buildingExtensionFilters" :title="t('extensionCatalog.buildingsHeading')" filter-namespace="buildingFilters" />
+                <ExpansionReferenceCatalog :items="availableExtensionBuildings" :groups="buildingExtensionFilters" :title="t('extensionCatalog.buildingsHeading')" filter-namespace="buildingFilters">
+                    <template #item="{ item, visible }">
+                        <ExtensionBuildingCard v-show="visible" :item="item" :planet="selectedPlanet" :faction="factionBuildings[item.key]" :busy="busyBuilding === item.key" @build="upgrade({ key: $event })" />
+                    </template>
+                </ExpansionReferenceCatalog>
             </section>
         </main>
     </GameLayout>

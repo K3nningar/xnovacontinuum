@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Implements the TechnologyTreeService application service.
  */
@@ -52,12 +52,12 @@ class TechnologyTreeService
             if (($factionBuildings[$key]['available'] ?? true) === false) {
                 continue;
             }
-            $level = (int) $planet->{$column};
+            $level = $code === 44 ? $production->missileSiloLevel($planet) : (int) $planet->{$column};
             $requirements = $this->requirements($building[3] ?? [], $planet, $user);
             $canUpgrade = (bool) ($buildingSnapshot['canUpgrade'][$key] ?? false)
                 && collect($requirements)->every(fn (array $requirement) => $requirement['current'] >= $requirement['required']);
             $elements[] = $this->element('building', $key, $code, $level, $level + 1,
-                $requirements, $buildingSnapshot['nextCosts'][$key] ?? [], $canUpgrade, $buildingRarities[$code]);
+                $requirements, $buildingSnapshot['nextCosts'][$key] ?? [], $canUpgrade, $buildingRarities[$key]);
         }
 
         foreach ($researches as $research) {
@@ -86,6 +86,26 @@ class TechnologyTreeService
             $elements[] = $this->element('officer', $officer['key'], $officer['code'], $officer['level'], $officer['level'] + 1,
                 $requirements, ['points' => 1], $officer['canRecruit'] && (int) $user->officer_points > 0, $officer['rarity']);
         }
+
+        // Resolve legacy prerequisite codes to namespaced, stable English identifiers.
+        $identifiers = [];
+        foreach (config('technology-tree.buildings') as [$key, $code]) {
+            $identifiers[$code] = 'building:'.$key;
+        }
+        foreach ($elements as $element) {
+            $identifiers[$element['code']] = $element['kind'].':'.$element['key'];
+        }
+
+        foreach ($elements as &$element) {
+            $element['legacyCode'] = $element['code'];
+            $element['id'] = $identifiers[$element['code']];
+            $element['code'] = $element['id'];
+            foreach ($element['requirements'] as &$requirement) {
+                $requirement['code'] = $identifiers[$requirement['code']] ?? $requirement['code'];
+            }
+            unset($requirement);
+        }
+        unset($element);
 
         return array_values($elements);
     }

@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Handles HTTP requests for MoonController operations.
  */
@@ -10,16 +10,16 @@
 namespace App\Http\Controllers;
 
 use App\Models\Planet;
+use App\Services\CelestialNames;
 use App\Services\ExplorationMissions;
 use App\Services\GalaxyMap;
 use App\Services\GameModules;
 use App\Services\MoonEconomy;
 use App\Services\PlanetEconomy;
 use App\Services\UnitProductionService;
-use App\Services\CelestialNames;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Response;
@@ -152,7 +152,7 @@ class MoonController extends Controller
     {
         $planet = $this->ownedPlanet($request, $planet);
         $map->ownedMoon($request->user(), $planet, $orbit);
-        $attributes = $request->validate(['building' => ['required', Rule::in(['moon_base', 'phalanx', 'jump_gate'])]]);
+        $attributes = $request->validate(['building' => ['required', Rule::in(['moon_base', 'phalanx', 'jump_gate', 'missile_silo'])]]);
         $moonEconomy->upgrade($request->user(), $planet, $orbit, $attributes['building']);
 
         return to_route('moon.buildings', ['planet' => $planet->id, 'orbit' => $orbit]);

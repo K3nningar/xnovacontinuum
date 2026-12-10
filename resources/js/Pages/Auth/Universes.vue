@@ -1,5 +1,5 @@
 <!--
-Author / Contributor : K3nningar
+Author / Contributor : Nicolas BOUTINAUD (Kenningar)
 Description : Lets an authenticated commander choose an existing empire or start in an active universe.
 -->
 

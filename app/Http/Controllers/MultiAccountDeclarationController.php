@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Handles HTTP requests for MultiAccountDeclarationController operations.
  */
@@ -15,6 +15,7 @@ use App\Services\AdminAccess;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -39,6 +40,7 @@ class MultiAccountDeclarationController extends Controller
     public function administration(Request $request): Response
     {
         $universes = app(AdminAccess::class)->manageableUniverseIds($request->user(), 1);
+
         return inertia('Admin/Declarations', ['declarations' => $this->declarations(null, $universes)]);
     }
 
@@ -88,7 +90,7 @@ class MultiAccountDeclarationController extends Controller
      *
      * A null declarant id returns all declarations for administration; a supplied id restricts results to its owner.
      */
-    private function declarations(?int $declarantId = null, ?\Illuminate\Support\Collection $universes = null): LengthAwarePaginator
+    private function declarations(?int $declarantId = null, ?Collection $universes = null): LengthAwarePaginator
     {
         $declarations = DB::table('multi_account_declarations as declarations')
             ->join('users as declarants', 'declarants.id', '=', 'declarations.declarant_id')

@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Defines the PlanetBuildingQueue Eloquent model.
  */
@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
  * @property int $universe_id
  * @property int $planet_id
  * @property string $building_key
- * @property int $building_code
+ * @property int|null $building_code
  * @property int $target_level
  * @property int $position
  * @property int $cost_metal
@@ -39,13 +39,13 @@ class PlanetBuildingQueue extends Model
      *
      * @return array<string, string>
      */
-	protected function casts(): array
-	{
-		return [
-			'starts_at'    => 'datetime',
-			'completes_at' => 'datetime',
-		];
-	}
+    protected function casts(): array
+    {
+        return [
+            'starts_at' => 'datetime',
+            'completes_at' => 'datetime',
+        ];
+    }
 
     /**
      * The planet whose serialized construction queue contains this entry.

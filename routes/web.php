@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Registers the application's web routes.
  */
@@ -13,6 +13,7 @@ use App\Http\Controllers\AccountUniverseController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminLicenseKeyController;
 use App\Http\Controllers\AnnouncementController;
+use App\Http\Controllers\ArtifactController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\RegisteredUserController;
@@ -24,8 +25,8 @@ use App\Http\Controllers\ExplorationMissionController;
 use App\Http\Controllers\FactionAdminController;
 use App\Http\Controllers\FactionController;
 use App\Http\Controllers\GalaxyController;
-use App\Http\Controllers\ModuleAdminController;
 use App\Http\Controllers\MerchantController;
+use App\Http\Controllers\ModuleAdminController;
 use App\Http\Controllers\MoonController;
 use App\Http\Controllers\MultiAccountDeclarationController;
 use App\Http\Controllers\OfficerController;
@@ -101,6 +102,9 @@ Route::middleware(['auth', 'verified', EnsureAccountIsActive::class, ProcessExpl
     Route::post('/multi-account-declarations', [MultiAccountDeclarationController::class, 'store'])
         ->middleware('throttle:multi-account-declaration')->name('multi-accounts.store');
     Route::get('/commandcenter', DashboardController::class)->name('dashboard');
+    Route::get('/artifacts', [ArtifactController::class, 'index'])->name('artifacts.index');
+    Route::post('/artifacts/draw', [ArtifactController::class, 'draw'])->middleware('throttle:game-action')->name('artifacts.draw');
+    Route::post('/artifacts/activate', [ArtifactController::class, 'activate'])->middleware('throttle:game-action')->name('artifacts.activate');
     Route::get('/factions', [FactionController::class, 'index'])->name('factions.index');
     Route::get('/galaxy', GalaxyController::class)->name('galaxy.index');
     Route::get('/moon-buildings', [MoonController::class, 'buildings'])->name('moon.buildings');

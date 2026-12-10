@@ -1,6 +1,6 @@
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Provides translated messages for the de moon interface.
  */
@@ -40,7 +40,8 @@ export default {
     "buildingDescriptions": {
       "moon_base": "Erweitert die Mondanlagen und erhöht die Anzahl verfügbarer Mondfelder.",
       "phalanx": "Scannt nahe Systeme nach Flotten.",
-      "jump_gate": "Transportiert Flotten sofort zwischen Mond-Sprungtoren."
+      "jump_gate": "Transportiert Flotten sofort zwischen Mond-Sprungtoren.",
+      "missile_silo": "Lagert Abfang- und Interplanetarraketen."
     },
     "fields": "Belegte Felder: {used} / {max}",
     "level": "Stufe {level}",
@@ -56,7 +57,7 @@ export default {
     "originMoon": "Start von",
     "originOrbit": "Startorbit",
     "moonOnOrigin": "Einer deiner Monde",
-    "buildingNames": { "moon_base": "Mondbasis", "phalanx": "Sensorphalanx", "jump_gate": "Sprungtor" },
+    "buildingNames": { "moon_base": "Mondbasis", "phalanx": "Sensorphalanx", "jump_gate": "Sprungtor", "missile_silo": "Raketensilo" },
     "stationedFleet": "Auf dem Mond stationierte Flotte",
     "storage": "Mondressourcen",
     "transfer": "Orbitaltransport",

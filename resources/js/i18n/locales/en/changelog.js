@@ -10,6 +10,12 @@ export default {
     "unreleased": "Unreleased",
     "baseline": "Initial development milestone, not a published release. Dates indicate when changes were made.",
     "entries": {
+      "artifactExcavation": "The excavator enables a daily artifact search: use artifacts to accelerate a fleet, boost production, or improve one ship type’s shields.",
+      "wonderBuildings": "The excavator and particle accelerator can be built when the World of Wonders expansion is enabled; the accelerator shortens advanced research.",
+      "lunarMissileSilos": "Missile silos are built on moons; their capacity limits existing and queued missiles around the planet.",
+      "technologyIdentifiers": "The technology tree uses stable identifiers for elements and their prerequisites, with updated rarity handling.",
+      "gameElementVisuals": "Game catalogs and detail cards use updated visuals and descriptions for buildings, research, officers, ships and defences.",
+      "responsiveText": "Improved text responsiveness across screen sizes.",
       "resumeExistingEmpire": "A main account visiting the command center can return to universe selection and resume its existing empire.",
       "merchantOfficerAndPage": "The Collector can be recruited and unlocks the Merchant page from Friday 19:00 to Monday 03:00 Zurich time; the feature is still in development. Administrators have access at all times.",
       "expansionControls": "Expansions can be enabled or disabled in administration globally or per universe, controlling their associated elements and effects.",

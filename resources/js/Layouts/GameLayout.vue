@@ -1,6 +1,6 @@
 <!--
-Author / Contributor : K3nningar
-Code Version : 0.3.0-alpha
+Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+Code Version : 0.4.0-alpha
 Revision : 34ddc84
 Description : Defines the shared GameLayout Vue layout.
 -->
@@ -74,6 +74,7 @@ function formatResource(value) {
             </button>
             <Link class="hud-brand" :href="route('dashboard')"><span class="hud-brand-mark" aria-hidden="true">X</span><span>XNOVA</span></Link>
             <div class="server-status"><span class="status-dot"></span> {{ t('nav.online') }}</div>
+            <Link v-if="page.props.artifactMenuAvailable" class="artifact-menu-link" :href="route('artifacts.index')"><i class="bi bi-gem" aria-hidden="true"></i> {{ t('artifacts.title') }}</Link>
             <div class="user-menu"><LocaleSwitcher /><span class="commander-label">{{ t('nav.commander') }}</span><Link class="hud-profile-link" :href="route('profile.show')"><img v-if="page.props.auth.user.avatar_url" class="hud-profile-avatar" :src="page.props.auth.user.avatar_url" alt=""><span v-else class="hud-profile-avatar hud-profile-avatar-fallback" aria-hidden="true">{{ page.props.auth.user.name.slice(0, 1).toUpperCase() }}</span><span class="hud-profile-identity"><strong>{{ page.props.auth.user.name }}</strong><span v-if="page.props.auth.user.faction" class="hud-profile-faction" :title="`${t('nav.faction')} : ${page.props.auth.user.faction.name}`">{{ t('nav.faction') }} · {{ page.props.auth.user.faction.name }}</span></span></Link><Link class="text-link" :href="route('logout')" method="post" as="button">{{ t('nav.logout') }}</Link></div>
         </header>
         <aside id="game-navigation" class="app-sidebar hud-sidebar">
@@ -106,3 +107,8 @@ function formatResource(value) {
 
 
 </template>
+
+<style scoped>
+.artifact-menu-link { color: var(--accent); white-space: nowrap; text-decoration: none; font-size: 12px; }
+.artifact-menu-link:hover { text-decoration: underline; }
+</style>

@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Tests the application's AdminPanelTest behavior.
  */
@@ -150,13 +150,13 @@ class AdminPanelTest extends TestCase
 
         $this->actingAs($admin)->get(route('admin.index', ['player' => $account->id]))
             ->assertOk()->assertInertia(fn (Assert $page) => $page
-                ->where('selectedPlayer.session.ip_address', '8.8.8.8')
-                ->where('selectedPlayer.session.user_agent', 'Current browser')
-                ->where('selectedPlayer.session.last_page', 'https://example.test/overview')
-                ->where('selectedPlayer.session.country', 'DE')
-                ->where('selectedPlayer.session.vpn', true)
-                ->where('selectedPlayer.session.is_online', true)
-                ->where('selectedPlayer.session.duration_seconds', 1800));
+            ->where('selectedPlayer.session.ip_address', '8.8.8.8')
+            ->where('selectedPlayer.session.user_agent', 'Current browser')
+            ->where('selectedPlayer.session.last_page', 'https://example.test/overview')
+            ->where('selectedPlayer.session.country', 'DE')
+            ->where('selectedPlayer.session.vpn', true)
+            ->where('selectedPlayer.session.is_online', true)
+            ->where('selectedPlayer.session.duration_seconds', 1800));
 
         Http::assertSent(fn ($request) => $request->url() === 'https://ipwho.is/8.8.8.8?fields=success%2Ccountry_code');
     }
@@ -208,8 +208,8 @@ class AdminPanelTest extends TestCase
 
         $this->actingAs($admin)->get(route('admin.index', ['player' => $account->id]))
             ->assertOk()->assertInertia(fn (Assert $page) => $page
-                ->where('selectedPlayer.session.is_online', false)
-                ->where('selectedPlayer.session.duration_seconds', 3600));
+            ->where('selectedPlayer.session.is_online', false)
+            ->where('selectedPlayer.session.duration_seconds', 3600));
     }
 
     public function test_overview_does_not_assume_missing_session_data_means_offline(): void

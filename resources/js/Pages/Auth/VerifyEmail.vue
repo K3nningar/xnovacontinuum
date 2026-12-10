@@ -1,5 +1,5 @@
 <!--
-Author / Contributor : K3nningar
+Author / Contributor : Nicolas BOUTINAUD (Kenningar)
 Description : Prompts a newly registered commander to verify their email address.
 -->
 

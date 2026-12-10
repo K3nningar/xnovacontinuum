@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Implements the CombatSimulatorService application service.
  */
@@ -112,11 +112,12 @@ class CombatSimulatorService
 
             for ($unit = 0; $unit < $count; $unit++) {
                 $id = count($side['units']);
+                $shieldMultiplier = in_array($definition['key'], $input['shieldSchematics'] ?? [], true) ? 1.08 : 1;
                 $side['units'][$id] = [
                     'code' => (int) $code,
                     'attack' => $definition['attack'] * $technologyBonuses['attack'],
-                    'maxShield' => $definition['shield'] * $technologyBonuses['shield'],
-                    'shield' => $definition['shield'] * $technologyBonuses['shield'],
+                    'maxShield' => $definition['shield'] * $technologyBonuses['shield'] * $shieldMultiplier,
+                    'shield' => $definition['shield'] * $technologyBonuses['shield'] * $shieldMultiplier,
                     'maxHull' => $definition['hull'] * $technologyBonuses['hull'],
                     'hull' => $definition['hull'] * $technologyBonuses['hull'],
                     'alive' => true,

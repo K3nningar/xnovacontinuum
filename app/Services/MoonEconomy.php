@@ -18,6 +18,7 @@ class MoonEconomy
         'moon_base' => ['code' => 41, 'label' => 'Base lunaire', 'cost' => [20000, 40000, 20000], 'factor' => 2, 'requirements' => []],
         'phalanx' => ['code' => 42, 'label' => 'Phalange sensorielle', 'cost' => [20000, 40000, 20000], 'factor' => 2, 'requirements' => [41 => 1]],
         'jump_gate' => ['code' => 43, 'label' => 'Porte de saut', 'cost' => [2000000, 4000000, 2000000], 'factor' => 2, 'requirements' => [41 => 1, 114 => 7]],
+        'missile_silo' => ['code' => 44, 'label' => 'Silo de missiles', 'cost' => [20000, 20000, 1000], 'factor' => 2, 'requirements' => [41 => 1]],
     ];
 
     public function snapshot(User $user, Planet $planet, array $moon, object $stock): array
@@ -35,7 +36,7 @@ class MoonEconomy
             $requirementsMet = $this->requirementsMet($key, $user, $stock);
             $buildings[] = [
                 'key' => $key,
-                'code' => $definition['code'],
+                'code' => $key,
                 'label' => $definition['label'],
                 'level' => $level,
                 'queued' => $queued,
@@ -55,7 +56,7 @@ class MoonEconomy
             'queue' => $queue->map(fn (MoonBuildingQueue $entry): array => [
                 'id' => $entry->id,
                 'key' => $entry->building_key,
-                'code' => (int) $entry->building_code,
+                'code' => $entry->building_key,
                 'targetLevel' => (int) $entry->target_level,
                 'position' => (int) $entry->position,
                 'startsAt' => $entry->starts_at->toIso8601String(),
@@ -72,7 +73,7 @@ class MoonEconomy
 
     /**
      * Returns the default storage capacity for each lunar resource.
-     * Moons currently have no silo buildings, so they use the level-zero capacity.
+     * Moons currently have no resource storage buildings, so they use the level-zero capacity.
      *
      * @return array{metal: int, crystal: int, deuterium: int}
      */
@@ -106,13 +107,13 @@ class MoonEconomy
             $queue = MoonBuildingQueue::query()->where('planet_id', $lockedPlanet->id)->where('orbit', $orbit)->orderBy('position')->get();
             $definition = self::BUILDINGS[$building];
             $nextLevel = (int) $stock->{$this->levelColumn($building)} + $queue->where('building_key', $building)->count() + 1;
-            $projected = [41 => (int) $stock->moon_base_level, 42 => (int) $stock->phalanx_level, 43 => (int) $stock->jump_gate_level];
+            $projected = ['moon_base' => (int) $stock->moon_base_level, 'phalanx' => (int) $stock->phalanx_level, 'jump_gate' => (int) $stock->jump_gate_level, 'missile_silo' => (int) $stock->missile_silo_level];
             foreach ($queue as $queued) {
-                $projected[(int) $queued->building_code] = max($projected[(int) $queued->building_code], (int) $queued->target_level);
+                $projected[$queued->building_key] = max($projected[$queued->building_key], (int) $queued->target_level);
             }
             foreach ($definition['requirements'] as $code => $required) {
                 $level = match ($code) {
-                    41 => $projected[41],
+                    41 => $projected['moon_base'],
                     114 => (int) $lockedUser->hyperspace_technology_level,
                     default => 0,
                 };
@@ -406,6 +407,7 @@ class MoonEconomy
             'moon_base' => true,
             'phalanx' => (int) $stock->moon_base_level >= 1,
             'jump_gate' => (int) $stock->moon_base_level >= 1 && (int) $user->hyperspace_technology_level >= 7,
+            'missile_silo' => (int) $stock->moon_base_level >= 1,
         };
     }
 
@@ -415,6 +417,7 @@ class MoonEconomy
             'moon_base' => 'moon_base_level',
             'phalanx' => 'phalanx_level',
             'jump_gate' => 'jump_gate_level',
+            'missile_silo' => 'missile_silo_level',
         };
     }
 

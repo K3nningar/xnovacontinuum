@@ -2,8 +2,8 @@
 <?php
 
 /*
- * Auteur / Contributeur : K3nningar
- * Version du code : 0.3.0-alpha
+ * Auteur / Contributeur : Nicolas BOUTINAUD (Kenningar)
+ * Version du code : 0.4.0-alpha
  * Révision : 34ddc84
  * Description : Provides the Laravel command-line entry point.
  */

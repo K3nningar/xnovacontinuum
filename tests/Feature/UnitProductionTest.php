@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Tests the application's UnitProductionTest behavior.
  */
@@ -13,11 +13,13 @@ use App\Models\Planet;
 use App\Models\ResearchQueue;
 use App\Models\Universe;
 use App\Models\User;
-use App\Services\ResearchService;
 use App\Services\GameModules;
+use App\Services\ResearchService;
 use App\Services\UnitProductionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -43,7 +45,7 @@ class UnitProductionTest extends TestCase
         try {
             $production->build($user, $planet, 'ships', 216, 1);
             $this->fail('Disabled extension unit was accepted.');
-        } catch (\Illuminate\Validation\ValidationException $exception) {
+        } catch (ValidationException $exception) {
             $this->assertArrayHasKey('unit', $exception->errors());
         }
         $production->complete($planet);
@@ -351,6 +353,44 @@ class UnitProductionTest extends TestCase
         $this->assertTrue(collect(collect($units)->firstWhere('code', 503)['requirements'])->contains('code', 44));
     }
 
+    public function test_missiles_use_the_highest_lunar_silo_and_share_its_capacity_with_queued_missiles(): void
+    {
+        $planet = $this->createPlanet([
+            'defence_center_level' => 1, 'robot_factory_level' => 1, 'metal' => 1000000,
+            'crystal' => 1000000, 'deuterium' => 1000000, 'unit_502' => 36,
+        ]);
+        DB::table('moon_stocks')->insert([
+            ['planet_id' => $planet->id, 'orbit' => 1, 'missile_silo_level' => 2],
+            ['planet_id' => $planet->id, 'orbit' => 2, 'missile_silo_level' => 4],
+        ]);
+        $production = app(UnitProductionService::class);
+        $missile = collect($production->defenceCatalog($planet, $planet->user)['units'])->firstWhere('code', 503);
+
+        $this->assertTrue($missile['requirementsMet']);
+        $this->assertSame(2, $missile['maxAffordable']);
+        $this->actingAs($planet->user)->post(route('planet.defences.store', $planet), ['code' => 503, 'quantity' => 1])
+            ->assertSessionHasNoErrors();
+        $this->post(route('planet.defences.store', $planet), ['code' => 503, 'quantity' => 2])
+            ->assertSessionHasErrors('unit');
+
+        $this->assertDatabaseHas('planet_unit_queues', ['planet_id' => $planet->id, 'unit_code' => 503, 'quantity' => 1]);
+        $this->assertSame(1, $planet->unitQueue()->count());
+        $missile = collect($production->defenceCatalog($planet->fresh(), $planet->user)['units'])->firstWhere('code', 503);
+        $this->assertSame(1, $missile['maxAffordable']);
+    }
+
+    public function test_planetary_missile_silos_cannot_be_upgraded(): void
+    {
+        $planet = $this->createPlanet(['missile_silo_level' => 4]);
+
+        $this->actingAs($planet->user)->post(route('planet.buildings.upgrade', $planet), ['building' => 'missile_silo'])
+            ->assertSessionHasErrors('building');
+
+        $this->assertSame(4, (int) $planet->fresh()->missile_silo_level);
+        $this->assertSame(4, app(UnitProductionService::class)->missileSiloLevel($planet));
+        $this->assertDatabaseCount('planet_building_queues', 0);
+    }
+
     public function test_production_rejects_missing_prerequisites_and_insufficient_resources(): void
     {
         $planet = $this->createPlanet(['hangar_level' => 0, 'robot_factory_level' => 0, 'metal' => 100, 'crystal' => 100]);
@@ -429,7 +469,7 @@ class UnitProductionTest extends TestCase
 
     public function test_merchant_officer_can_be_recruited_once_and_extension_disabling_refunds_queue(): void
     {
-        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-05 12:00:00', 'UTC'));
+        $this->travelTo(Carbon::parse('2026-12-05 12:00:00', 'UTC'));
         $planet = $this->createPlanet();
         $user = $planet->user;
         $user->forceFill(['officer_points' => 2])->save();
@@ -458,24 +498,24 @@ class UnitProductionTest extends TestCase
         config()->set('app.timezone', 'Europe/Paris');
         $planet = $this->createPlanet();
         $user = $planet->user;
-        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-05 00:00:00', 'Europe/Paris'));
+        $this->travelTo(Carbon::parse('2026-12-05 00:00:00', 'Europe/Paris'));
         $this->get(route('merchant.index'))->assertRedirect(route('login'));
         $this->actingAs($user)->get(route('merchant.index'))->assertForbidden();
         $this->get(route('officers.index'))->assertInertia(fn (Assert $page) => $page->where('merchantAvailable', false));
         $user->forceFill(['officer_merchant_level' => 1])->save();
 
         foreach (['2026-12-05 00:00:00', '2026-12-07 02:59:59'] as $date) {
-            $this->travelTo(\Illuminate\Support\Carbon::parse($date, 'Europe/Paris'));
+            $this->travelTo(Carbon::parse($date, 'Europe/Paris'));
             $this->actingAs($user->fresh())->get(route('merchant.index'))->assertOk()
                 ->assertInertia(fn (Assert $page) => $page->component('Merchant/Index')->where('merchantAvailable', true));
         }
         foreach (['2026-12-04 18:59:59', '2026-12-07 03:00:00'] as $date) {
-            $this->travelTo(\Illuminate\Support\Carbon::parse($date, 'Europe/Paris'));
+            $this->travelTo(Carbon::parse($date, 'Europe/Paris'));
             $this->actingAs($user->fresh())->get(route('merchant.index'))->assertForbidden();
             $this->get(route('officers.index'))->assertInertia(fn (Assert $page) => $page->where('merchantAvailable', false));
         }
 
-        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-05 12:00:00', 'Europe/Paris'));
+        $this->travelTo(Carbon::parse('2026-12-05 12:00:00', 'Europe/Paris'));
         foreach (['extension.trading_aces', 'module.officers', 'officer.616'] as $key) {
             DB::table('universe_module_settings')->insert(['universe_id' => $planet->universe_id, 'key' => $key, 'enabled' => false]);
             app(GameModules::class)->forgetOverrides();
@@ -489,7 +529,7 @@ class UnitProductionTest extends TestCase
 
     public function test_administrators_can_view_merchant_at_any_time_without_officer_or_enabled_modules(): void
     {
-        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-08 12:00:00', 'UTC'));
+        $this->travelTo(Carbon::parse('2026-12-08 12:00:00', 'UTC'));
         $planet = $this->createPlanet();
         $user = $planet->user;
         $account = User::factory()->create(['commander_id' => $user->commander_id]);
@@ -541,7 +581,7 @@ class UnitProductionTest extends TestCase
             ['2026-10-26 01:59:59', true], ['2026-10-26 02:00:00', false],
             ['2026-12-08 12:00:00', false],
         ] as [$date, $available]) {
-            $this->travelTo(\Illuminate\Support\Carbon::parse($date, 'UTC'));
+            $this->travelTo(Carbon::parse($date, 'UTC'));
             $response = $this->actingAs($user->fresh())->get(route('merchant.index'));
             if ($available) {
                 $response->assertOk()->assertInertia(fn (Assert $page) => $page->where('merchantAvailable', true));

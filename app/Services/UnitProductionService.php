@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Implements the UnitProductionService application service.
  */
@@ -221,6 +221,10 @@ class UnitProductionService
                 }
             }
             $maxAffordable = $maxAffordable === PHP_INT_MAX ? 0 : min(100000, $maxAffordable);
+            if (in_array($code, [502, 503], true)) {
+                $maxAffordable = min($maxAffordable, intdiv($this->availableMissileCapacity($planet), $code === 503 ? 2 : 1));
+                $affordable = $affordable && $maxAffordable > 0;
+            }
             $canBuild = $requirementsMet && $affordable && $uniqueEmpireAvailable && $planet->unitQueue()->count() < 5;
 
             $units[] = [
@@ -305,6 +309,11 @@ class UnitProductionService
 
             if ($lockedPlanet->unitQueue()->count() >= 5) {
                 throw ValidationException::withMessages(['unit' => 'La file de production est pleine.']);
+            }
+
+            if (in_array($code, [502, 503], true)
+                && $quantity * ($code === 503 ? 2 : 1) > $this->availableMissileCapacity($lockedPlanet)) {
+                throw ValidationException::withMessages(['unit' => 'La capacité du silo de missiles serait dépassée.']);
             }
 
             $quantity = ($definition['unique'] ?? false) ? 1 : $quantity;
@@ -554,9 +563,28 @@ class UnitProductionService
      */
     private function requirementLevel(int $code, Planet $planet, User $user): int
     {
+        if ($code === 44) {
+            return $this->missileSiloLevel($planet);
+        }
         [$scope, $column] = $this->requirementColumn($code);
 
         return (int) ($scope === 'user' ? $user->{$column} : $planet->{$column});
+    }
+
+    public function missileSiloLevel(Planet $planet): int
+    {
+        return max((int) $planet->missile_silo_level, (int) DB::table('moon_stocks')->where('planet_id', $planet->id)->max('missile_silo_level'));
+    }
+
+    private function availableMissileCapacity(Planet $planet): int
+    {
+        $used = (int) $planet->unit_502 + 2 * (int) $planet->unit_503;
+        $queued = $planet->unitQueue()->where('unit_type', 'defences')->whereIn('unit_code', [502, 503])->get();
+        foreach ($queued as $entry) {
+            $used += ((int) $entry->quantity - (int) $entry->quantity_completed) * ((int) $entry->unit_code === 503 ? 2 : 1);
+        }
+
+        return max(0, 10 * $this->missileSiloLevel($planet) - $used);
     }
 
     /**

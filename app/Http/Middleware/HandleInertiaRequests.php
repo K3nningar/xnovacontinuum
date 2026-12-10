@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Applies the HandleInertiaRequests HTTP middleware.
  */
@@ -13,6 +13,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Faction;
 use App\Services\AdminAccess;
+use App\Services\ArtifactExcavation;
 use App\Services\Changelog;
 use App\Services\FactionCatalog;
 use App\Services\GameModules;
@@ -104,6 +105,10 @@ class HandleInertiaRequests extends Middleware
             'merchantAvailable' => fn () => $request->user() && app(MerchantAccess::class)->available($request->user()),
             'factionsEnabled' => fn () => app(GameModules::class)->enabled('factions', $request->user()?->universe_id),
             'enabledExtensions' => fn () => collect(GameModules::EXTENSIONS)->filter(fn (string $extension): bool => app(GameModules::class)->extensionEnabled($extension, $request->user()?->universe_id))->values()->all(),
+            'artifactMenuAvailable' => fn (): bool => $authenticatedUser !== null
+                && $authenticatedUser->universe_id !== null
+                && app(GameModules::class)->extensionEnabled('world_of_wonders', $authenticatedUser->universe_id)
+                && app(ArtifactExcavation::class)->hasExcavator($authenticatedUser),
             'factionSettings' => fn () => $request->user() ? app(FactionCatalog::class)->settings($request->user()) : [],
             'gameVersion' => fn () => $request->user() ? $this->changelog->currentVersion() : null,
             'flash' => [

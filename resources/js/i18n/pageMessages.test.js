@@ -1,6 +1,6 @@
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Provides application localization support for pageMessages.test.
  */
@@ -125,15 +125,15 @@ test('officer information descriptions are localized for every officer', () => {
         assert.ok(getPageTranslations(translations, 'shared').nav.merchant);
         assert.ok(translations.officerNames.merchant);
         assert.ok(translations.officers.merchant);
-        for (let code = 601; code <= 616; code++) {
+        for (const key of ['geologist', 'admiral', 'engineer', 'technocrat', 'constructor', 'scientist', 'stockman', 'defender', 'bunker', 'spy', 'commander', 'destroyer', 'general', 'raider', 'emperor', 'merchant']) {
             assert.ok(
-                translations.elementDescriptions[`officer_${code}`],
-                `${locale} is missing the information text for officer ${code}`,
+                translations.elementDescriptions[`officer_${key}`],
+                `${locale} is missing the information text for officer ${key}`,
             );
         }
     }
 
-    assert.equal(getPageTranslations(fr, 'officers').elementDescriptions.officer_601, fr.elementDescriptions.officer_601);
+    assert.equal(getPageTranslations(fr, 'officers').elementDescriptions.officer_geologist, fr.elementDescriptions.officer_geologist);
 });
 
 test('the administration scope includes module settings and officer names', () => {

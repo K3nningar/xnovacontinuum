@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Handles HTTP requests for CombatSimulatorController operations.
  */
@@ -49,7 +49,7 @@ class CombatSimulatorController extends Controller
                 'shield' => $unit['shield'] ?? null,
                 'hull' => $unit['hull'],
                 'customProfile' => $unit['custom_profile'] ?? false,
-                'image' => '/legacy-assets/skins/xnova/gebaeude/'.$code.'.gif',
+                'image' => '/images/'.$unit['type'].'/'.$unit['key'].($unit['type'] === 'ships' ? '.webp' : '.gif'),
             ])->values();
         $presetFleet = $unitColumns->map(fn (string $column): int => (int) ($planet?->{$column} ?? 0))->all();
 

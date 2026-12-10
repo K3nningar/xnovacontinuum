@@ -3,14 +3,15 @@
 declare(strict_types=1);
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Handles HTTP requests for ChangelogController operations.
  */
 
 namespace App\Http\Controllers;
 
+use App\Services\AdminAccess;
 use App\Services\Changelog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,7 +72,7 @@ class ChangelogController extends Controller
             ], ['version'], ['published', 'updated_at']);
             DB::table('admin_audit_logs')->insert([
                 'actor_id' => $request->user()->id,
-                'actor_level' => app(\App\Services\AdminAccess::class)->highestLevel($request->user()),
+                'actor_level' => app(AdminAccess::class)->highestLevel($request->user()),
                 'universe_id' => $request->user()->universe_id,
                 'target_user_id' => null,
                 'planet_id' => null,
@@ -107,7 +108,7 @@ class ChangelogController extends Controller
             ]);
             DB::table('admin_audit_logs')->insert([
                 'actor_id' => $request->user()->id,
-                'actor_level' => app(\App\Services\AdminAccess::class)->highestLevel($request->user()),
+                'actor_level' => app(AdminAccess::class)->highestLevel($request->user()),
                 'universe_id' => $request->user()->universe_id,
                 'target_user_id' => null,
                 'planet_id' => null,

@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Implements the PlanetEconomy application service.
  */
@@ -20,7 +20,7 @@ class PlanetEconomy
     /**
      * Returns the canonical building definitions used by administrative element updates.
      *
-     * @return array<string, array{level: string, activity: ?string, resource: ?string, label: string, code: int}>
+     * @return array<string, array{level: string, activity: ?string, resource: ?string, label: string, code: ?int}>
      */
     public function administrativeBuildings(): array
     {
@@ -30,9 +30,9 @@ class PlanetEconomy
     /**
      * Returns the highest level accepted by the building upgrade workflow.
      */
-    public function maximumBuildingLevel(): int
+    public function maximumBuildingLevel(?string $building = null): int
     {
-        return self::MAX_BUILDING_LEVEL;
+        return self::BUILDINGS[$building]['max_level'] ?? self::MAX_BUILDING_LEVEL;
     }
 
     private const MAX_BUILDING_LEVEL = 30;
@@ -70,6 +70,8 @@ class PlanetEconomy
         'deuterium_storage' => ['level' => 'deuterium_storage_level', 'activity' => null, 'resource' => null, 'label' => 'Réservoir de deutérium', 'code' => 24],
         'terraformer' => ['level' => 'terraformer_level', 'activity' => null, 'resource' => null, 'label' => 'Terraformeur', 'code' => 33],
         'alliance_depot' => ['level' => 'alliance_depot_level', 'activity' => null, 'resource' => null, 'label' => 'Dépôt d’alliance', 'code' => 34],
+        'excavator' => ['level' => 'excavator_level', 'activity' => null, 'resource' => null, 'label' => 'Excavatrice', 'code' => null, 'max_level' => 1, 'extension' => 'world_of_wonders'],
+        'particle_accelerator' => ['level' => 'particle_accelerator_level', 'activity' => null, 'resource' => null, 'label' => 'Accélérateur de particules', 'code' => null, 'max_level' => 1, 'extension' => 'world_of_wonders'],
     ];
 
     private const LEGACY_PRICE_LIST = [
@@ -89,6 +91,8 @@ class PlanetEconomy
         'deuterium_storage' => ['cost' => ['metal' => 2000, 'crystal' => 2000, 'deuterium' => 0], 'factor' => 2],
         'terraformer' => ['cost' => ['metal' => 0, 'crystal' => 50000, 'deuterium' => 100000, 'energy' => 1000], 'factor' => 2],
         'alliance_depot' => ['cost' => ['metal' => 20000, 'crystal' => 40000, 'deuterium' => 0], 'factor' => 2],
+        'excavator' => ['cost' => ['metal' => 50_000, 'crystal' => 25_000, 'deuterium' => 10_000], 'factor' => 1],
+        'particle_accelerator' => ['cost' => ['metal' => 100_000, 'crystal' => 200_000, 'deuterium' => 50_000], 'factor' => 1],
     ];
 
     /**
@@ -117,7 +121,7 @@ class PlanetEconomy
      */
     public function snapshot(Planet $planet, int $energyTechnologyLevel = 0, int $computerTechnologyLevel = 0): array
     {
-        $snapshot = $planet->only('metal', 'crystal', 'deuterium', 'metal_mine_level', 'crystal_mine_level', 'deuterium_synthesizer_level', 'solar_plant_level', 'fusion_plant_level', 'laboratory_level', 'robot_factory_level', 'nano_factory_level', 'hangar_level', 'defence_center_level', 'missile_silo_level', 'metal_storage_level', 'crystal_storage_level', 'deuterium_storage_level', 'terraformer_level', 'alliance_depot_level', 'fields', 'laboratory_activity', 'metal_mine_activity', 'crystal_mine_activity', 'deuterium_synthesizer_activity', 'solar_plant_activity', 'fusion_plant_activity');
+        $snapshot = $planet->only('metal', 'crystal', 'deuterium', 'metal_mine_level', 'crystal_mine_level', 'deuterium_synthesizer_level', 'solar_plant_level', 'fusion_plant_level', 'laboratory_level', 'robot_factory_level', 'nano_factory_level', 'hangar_level', 'defence_center_level', 'missile_silo_level', 'metal_storage_level', 'crystal_storage_level', 'deuterium_storage_level', 'terraformer_level', 'alliance_depot_level', 'excavator_level', 'particle_accelerator_level', 'fields', 'laboratory_activity', 'metal_mine_activity', 'crystal_mine_activity', 'deuterium_synthesizer_activity', 'solar_plant_activity', 'fusion_plant_activity');
         $snapshot['production'] = [];
         $snapshot['nextCosts'] = [];
         $snapshot['canUpgrade'] = [];
@@ -131,6 +135,7 @@ class PlanetEconomy
             $snapshot['nextCosts'][$building]['energy'] = $building === 'terraformer' ? 1000 : 0;
             $cost = $snapshot['nextCosts'][$building];
             $requirementsMet = match ($building) {
+                'missile_silo' => false,
                 'fusion' => (int) $planet->deuterium_synthesizer_level >= 5 && $energyTechnologyLevel >= 3,
                 'nano_factory' => ((int) $planet->robot_factory_level + $planet->buildingQueue->where('building_key', 'robot_factory')->count()) >= 10 && $computerTechnologyLevel >= 10,
                 'terraformer' => $energyTechnologyLevel >= 12,
@@ -138,6 +143,8 @@ class PlanetEconomy
                 default => true,
             };
             $snapshot['canUpgrade'][$building] = $requirementsMet
+                && $projectedLevel < $this->maximumBuildingLevel($building)
+                && (! isset($definition['extension']) || app(GameModules::class)->extensionEnabled($definition['extension'], $planet->universe_id))
                 && (! isset($cost['energy']) || $this->energyBalance($planet)['supply'] >= $cost['energy'])
                 && (int) $planet->metal >= $cost['metal']
                 && (int) $planet->crystal >= $cost['crystal']
@@ -148,7 +155,7 @@ class PlanetEconomy
         $snapshot['requirements']['alliance_depot'] = 'Rejoignez une alliance pour construire un dépôt qui accepte le stationnement des flottes alliées.';
 
         $snapshot['queue'] = $planet->buildingQueue()->get()->map(fn (PlanetBuildingQueue $queuedBuilding) => [
-            ...$queuedBuilding->only('id', 'building_key', 'building_code', 'target_level', 'position'),
+            ...$queuedBuilding->only('id', 'building_key', 'target_level', 'position'),
             'starts_at' => $queuedBuilding->starts_at->toIso8601String(),
             'completes_at' => $queuedBuilding->completes_at->toIso8601String(),
             'duration_seconds' => max(1, $queuedBuilding->starts_at->diffInSeconds($queuedBuilding->completes_at)),
@@ -195,7 +202,7 @@ class PlanetEconomy
      */
     public function upgrade(Planet $planet, string $resource, int $energyTechnologyLevel = 0, int $computerTechnologyLevel = 0): Planet
     {
-        if (! array_key_exists($resource, self::BUILDINGS)) {
+        if ($resource === 'missile_silo' || ! array_key_exists($resource, self::BUILDINGS)) {
             throw ValidationException::withMessages(['building' => 'Ce bâtiment est inconnu.']);
         }
 
@@ -213,6 +220,9 @@ class PlanetEconomy
             }
 
             $definition = self::BUILDINGS[$resource];
+            if (isset($definition['extension']) && ! app(GameModules::class)->extensionEnabled($definition['extension'], $lockedPlanet->universe_id)) {
+                throw ValidationException::withMessages(['building' => 'Cette extension est désactivée.']);
+            }
             $levelColumn = $definition['level'];
             $level = (int) $lockedPlanet->{$levelColumn};
             $queue = $lockedPlanet->buildingQueue()->orderBy('position')->get();
@@ -220,7 +230,7 @@ class PlanetEconomy
             $queuedLevels = $queue->where('building_key', $resource)->count();
             $nextLevel = $level + $queuedLevels + 1;
 
-            if ($nextLevel > self::MAX_BUILDING_LEVEL) {
+            if ($nextLevel > $this->maximumBuildingLevel($resource)) {
                 throw ValidationException::withMessages(['building' => 'Ce bâtiment a atteint son niveau maximal.']);
             }
 
@@ -405,15 +415,15 @@ class PlanetEconomy
         }
 
         if ($building === 'metal') {
-            return (int) floor(30 * $level * (1.1 ** $level) * $activity * self::RESOURCE_MULTIPLIER * (int) $planet->metal_concentration / 100);
+            return (int) floor(30 * $level * (1.1 ** $level) * $activity * self::RESOURCE_MULTIPLIER * (int) $planet->metal_concentration / 100 * ($planet->user?->crystallium_bonus ? 1.05 : 1));
         }
 
         if ($building === 'crystal') {
-            return (int) floor(20 * $level * (1.1 ** $level) * $activity * self::RESOURCE_MULTIPLIER * (int) $planet->crystal_concentration / 100);
+            return (int) floor(20 * $level * (1.1 ** $level) * $activity * self::RESOURCE_MULTIPLIER * (int) $planet->crystal_concentration / 100 * ($planet->user?->crystallium_bonus ? 1.05 : 1));
         }
 
         if ($building === 'deuterium') {
-            return max(0, (int) floor(10 * $level * (1.1 ** $level) * (-0.002 * $planet->max_temperature + 1.28) * $activity * self::RESOURCE_MULTIPLIER * (int) $planet->deuterium_concentration / 100));
+            return max(0, (int) floor(10 * $level * (1.1 ** $level) * (-0.002 * $planet->max_temperature + 1.28) * $activity * self::RESOURCE_MULTIPLIER * (int) $planet->deuterium_concentration / 100 * ($planet->user?->crystallium_bonus ? 1.05 : 1)));
         }
 
         if ($building === 'solar') {

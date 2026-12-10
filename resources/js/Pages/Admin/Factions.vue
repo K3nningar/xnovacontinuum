@@ -36,7 +36,7 @@ function saveSettings() {
 }
 function setImageFile(form, event) { form.image_file = event.target.files?.[0] ?? null; }
 function elementName(category, item) {
-    return category === 'buildings' ? t(`buildingCatalog.${item.translationKey}.name`) : t(`unitNames.${item.translationKey}`);
+    return category === 'buildings' ? t(`${item.extension ? 'extensionCatalog.items' : 'buildingCatalog'}.${item.translationKey}.name`) : t(`unitNames.${item.translationKey}`);
 }
 </script>
 
@@ -82,7 +82,7 @@ function elementName(category, item) {
                         <div v-for="item in catalog[category]" :key="item.key" class="faction-editor-element">
                             <label class="faction-editor-availability">
                                 <input v-model="editor.elements[category][item.key].available" type="checkbox" />
-                                <span>{{ elementName(category, item) }} <small>#{{ item.code }}</small></span>
+                                <span>{{ elementName(category, item) }} <small v-if="item.code !== null">#{{ item.code }}</small></span>
                                 <span class="faction-editor-state">{{ t(editor.elements[category][item.key].available ? 'factionEditor.available' : 'factionEditor.unavailable') }}</span>
                             </label>
                             <details class="faction-editor-overrides">

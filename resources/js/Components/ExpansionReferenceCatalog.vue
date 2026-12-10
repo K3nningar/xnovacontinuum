@@ -1,6 +1,6 @@
 <!--
-Author / Contributor : K3nningar
-Code Version : 0.3.0-alpha
+Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+Code Version : 0.4.0-alpha
 Revision : 34ddc84
 Description : Displays non-operational extension records from the design spreadsheet.
 -->
@@ -35,12 +35,9 @@ const categories = computed(() => catalogCategories(visibleItems.value, props.gr
             <span class="panel-count">{{ visibleItems.length }}</span>
         </div>
         <CatalogGrid v-model="selectedCategory" :items="visibleItems" :groups="groups" :filter-namespace="filterNamespace" class="catalog-pos-wrap">
-            <CatalogReferenceCard
-                v-for="item in visibleItems"
-                v-show="matchesCatalogCategory(item, selectedCategory, categories)"
-                :key="item.code"
-                :item="item"
-            />
+            <slot v-for="item in visibleItems" :key="item.code" name="item" :item="item" :visible="matchesCatalogCategory(item, selectedCategory, categories)">
+                <CatalogReferenceCard v-show="matchesCatalogCategory(item, selectedCategory, categories)" :item="item" />
+            </slot>
         </CatalogGrid>
     </section>
 </template>

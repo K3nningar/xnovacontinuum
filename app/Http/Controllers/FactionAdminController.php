@@ -10,17 +10,19 @@ use App\Services\PlanetEconomy;
 use App\Services\UnitProductionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Illuminate\Support\Str;
 use Inertia\Response;
 
 class FactionAdminController extends Controller
 {
     private const MAX_FACTION_LOGO_DIMENSION = 1600;
+
     private const FACTION_LOGO_WEBP_QUALITY = 82;
 
     public function index(Universe $universe, PlanetEconomy $economy, UnitProductionService $production): Response
@@ -40,7 +42,7 @@ class FactionAdminController extends Controller
             'relations' => DB::table('faction_diplomacy')->where('universe_id', $universe->id)->get(['first_faction', 'second_faction', 'status']),
             'catalog' => [
                 'buildings' => collect($economy->administrativeBuildings())->map(fn (array $building, string $key): array => [
-                    'key' => $key, 'code' => $building['code'], 'translationKey' => $key, 'name' => $building['label'],
+                    'key' => $key, 'code' => $building['code'], 'translationKey' => $key, 'name' => $building['label'], 'extension' => $building['extension'] ?? null,
                 ])->values(),
                 ...collect($production->administrativeUnits())->map(fn (array $units) => collect($units)
                     ->map(fn (array $unit, int $code): array => [
@@ -169,7 +171,7 @@ class FactionAdminController extends Controller
         return '/storage/'.ltrim($path, '/');
     }
 
-    private function convertToWebp(\Illuminate\Http\UploadedFile $file): string
+    private function convertToWebp(UploadedFile $file): string
     {
         if (! function_exists('imagecreatefromstring') || ! function_exists('imagewebp')) {
             throw ValidationException::withMessages(['image_file' => 'La conversion WebP n’est pas disponible sur ce serveur.']);

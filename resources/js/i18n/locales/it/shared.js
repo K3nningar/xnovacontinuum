@@ -1,15 +1,18 @@
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Provides translated messages for the it shared interface.
  */
 
 export default {
+  "artifactNeedsExcavator": "Costruisci una scavatrice su uno dei tuoi pianeti per cercare artefatti.",
+  "artifactAccessHint": "La ricerca è disponibile nel menu Artefatti.",
+  "artifacts": { "title": "Artefatti", "drawDescription": "Una ricerca per giorno UTC e account: probabilità dello 0,1% di trovare un artefatto disponibile in questo universo. Si può possedere un solo artefatto alla volta.", "draw": "Cerca", "disabled": "L’estensione World of Wonders è disattivata.", "heldElsewhere": "Il tuo artefatto si trova in un altro universo.", "held": "Usa il tuo artefatto prima di cercare di nuovo.", "drawnToday": "Hai già cercato oggi.", "nothing": "Nessun artefatto trovato.", "found": "Artefatto trovato: {name}!", "used": "Artefatto utilizzato.", "inventory": "Inventario", "empty": "Nessun artefatto in questo universo.", "chooseFleet": "Flotta in viaggio", "chooseShip": "Tipo di nave posseduta (leggendaria o superiore)", "activate": "Usa artefatto", "permanentEffects": "Effetti permanenti", "noEffects": "Nessun effetto permanente." },
   "merchant": { "comingSoon": "Questa funzionalità è in fase di sviluppo e sarà disponibile in seguito." },
   "officers": { "merchant": "Sblocca il menu Mercante dal venerdì alle 19:00 al lunedì alle 03:00, ora di Zurigo." },
   "officerNames": { "merchant": "Axiom il Collezionista" },
-  "elementDescriptions": { "officer_616": "Sblocca il menu Mercante dal venerdì alle 19:00 al lunedì alle 03:00, ora di Zurigo." },
+  "elementDescriptions": { "officer_merchant": "Sblocca il menu Mercante dal venerdì alle 19:00 al lunedì alle 03:00, ora di Zurigo." },
   "factionEditor": { "imageUpload": "Carica file immagine", "imageChoose": "Scegli file", "imageNone": "Nessun file selezionato", "elements": "Elementi disponibili", "elementsHelp": "Deseleziona gli elementi non disponibili per questa fazione. Apri una categoria per modificare nomi e immagini.", "buildings": "Edifici", "ships": "Navi", "defences": "Difese", "available": "Disponibile", "unavailable": "Non disponibile", "customize": "Personalizza", "customName": "Nome personalizzato (facoltativo)", "customImage": "Immagine personalizzata (percorso locale facoltativo)", "statistics": "Moltiplicatori di combattimento", "statisticsHelp": "Da 0,1 a 10; 1 mantiene i valori normali.", "attack": "Attacco", "shield": "Scudo", "hull": "Scafo" },
   "factions": { "moduleDisabled": "Il modulo delle fazioni è attualmente disattivato.", "title": "Fazioni", "faction": "Fazione", "historical": "La fazione 0 mantiene le regole originali.", "universes": "Universi", "create": "Crea una fazione", "key": "Identificativo", "name": "Nome", "description": "Descrizione", "image": "Immagine (percorso locale)", "diplomacy": "Diplomazia", "hint": "Le fazioni senza una relazione definita sono neutrali. I membri della stessa fazione sono alleati, tranne nella fazione 0.", "other": "Altra fazione", "choose": "Seleziona", "relation": "Relazione", "war": "In guerra", "neutral": "Neutrale", "allied": "Alleato", "save": "Salva", "roster": "Membri e configurazione", "configure": "Configura", "elements": "Elementi (JSON)", "settingsHelp": "Categorie buildings, ships e defences: available, name, image. Moltiplicatori statistics: attack, shield, hull, da 0,1 a 10.", "opening": "Apertura", "openNow": "Apri subito", "configureBefore": "Configura prima di aprire", "membersPlanets": "{members} membri · {planets} pianeti" },
   "rarities": {
@@ -46,7 +49,7 @@ export default {
     "items": {
       "recruitment_center": { "name": "Centro di reclutamento" },
       "excavator": { "name": "Scavatrice", "effect": "Permette di estrarre artefatti." },
-      "particle_accelerator": { "name": "Acceleratore di particelle", "effect": "Dimezza il tempo di ricerca delle tecnologie avanzate." },
+      "particle_accelerator": { "name": "Acceleratore di particelle", "effect": "Dimezza il tempo delle ricerche epiche o superiori avviate su questo pianeta." },
       "spatial_dock": { "name": "Dock spaziale", "effect": "Ripara le flotte di ritorno su un pianeta dotato di luna." },
       "super_cargo": { "name": "Super trasportatore" },
       "colossal_cargo": { "name": "Trasportatore colossale" },
@@ -58,7 +61,7 @@ export default {
       "prospector": { "name": "Prospectrice Juno Karst (Raccoglitrice)", "effect": "Sblocca la Trivella." },
       "synchronous_metaflux": { "name": "Metaflusso sincronico", "effect": "Consente a una flotta di raggiungere immediatamente la destinazione scelta, una volta." },
       "crystallium_9": { "name": "Crystallium-9", "effect": "Aggiunge un bonus permanente del 5 % alla produzione delle miniere." },
-      "pyroplasma_nova": { "name": "Pyroplasma Nova", "effect": "Si aggiunge come schema a una nave di qualità Leggendaria o superiore e aumenta gli scudi dell'8 %." }
+      "pyroplasma_nova": { "name": "Pyroplasma Nova", "effect": "Installa uno schema su un tipo di nave posseduta di qualità leggendaria o superiore e ne aumenta gli scudi dell'8 %." }
     }
   },
   "elementInfo": {

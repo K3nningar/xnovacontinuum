@@ -1,6 +1,6 @@
 /*
- * Author / Contributor : K3nningar
- * Code Version : 0.3.0-alpha
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.4.0-alpha
  * Revision : 34ddc84
  * Description : Tests the technologyTreeLayout.test JavaScript module.
  */
@@ -66,6 +66,35 @@ test('technology tree details include direct prerequisites and dependents', () =
 
     assert.deepEqual(relationships.prerequisites.map(({ element, current, required }) => [element.code, current, required]), [[1, 3, 2]]);
     assert.deepEqual(relationships.dependencies.map(({ element, current, required }) => [element.code, current, required]), [[3, 1, 4]]);
+});
+
+test('English building keys connect to numeric research and unit codes', () => {
+    const catalog = [
+        { id: 'building:robot_factory', code: 'robot_factory', kind: 'building', requirements: [] },
+        { id: 'building:hangar', code: 'hangar', kind: 'building', requirements: [{ code: 'robot_factory' }] },
+        { id: 'ship:202', code: 202, kind: 'ship', requirements: [{ code: 'hangar' }] },
+    ];
+    const graph = layoutTechnologyTree(catalog);
+    const relationships = getTechnologyTreeRelationships(catalog, catalog[1]);
+
+    assert.ok(graph.byCode.robot_factory.x < graph.byCode.hangar.x);
+    assert.ok(graph.byCode.hangar.x < graph.byCode[202].x);
+    assert.equal(relationships.prerequisites[0].element.id, 'building:robot_factory');
+    assert.equal(relationships.dependencies[0].element.id, 'ship:202');
+});
+
+test('namespaced identities distinguish elements with the same English name', () => {
+    const catalog = [
+        { id: 'research:spy', code: 'research:spy', kind: 'research', requirements: [] },
+        { id: 'officer:spy', code: 'officer:spy', kind: 'officer', requirements: [{ code: 'research:spy' }] },
+        { id: 'ship:destroyer', code: 'ship:destroyer', kind: 'ship', requirements: [{ code: 'officer:spy' }] },
+        { id: 'officer:destroyer', code: 'officer:destroyer', kind: 'officer', requirements: [] },
+    ];
+    const graph = layoutTechnologyTree(catalog);
+
+    assert.ok(graph.byCode['research:spy'].x < graph.byCode['officer:spy'].x);
+    assert.ok(graph.byCode['officer:spy'].x < graph.byCode['ship:destroyer'].x);
+    assert.equal(getTechnologyTreeRelationships(catalog, catalog[1]).prerequisites[0].element.id, 'research:spy');
 });
 
 test('all technology tree buildings have localized catalog names', () => {

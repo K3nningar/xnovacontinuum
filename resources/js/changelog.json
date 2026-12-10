@@ -1,12 +1,22 @@
 [
     {
+        "version": "0.4.0-alpha",
+        "entries": [
+            { "date": "2026-12-10", "type": "NEW", "key": "artifactExcavation" },
+            { "date": "2026-12-10", "type": "NEW", "key": "wonderBuildings" },
+            { "date": "2026-12-10", "type": "NEW", "key": "lunarMissileSilos" },
+            { "date": "2026-12-10", "type": "CHANGE", "key": "technologyIdentifiers" },
+            { "date": "2026-12-10", "type": "CHANGE", "key": "gameElementVisuals" },
+            { "date": "2026-12-04", "type": "CHANGE", "key": "responsiveText" }
+        ]
+    },
+    {
         "version": "0.3.0-alpha",
         "entries": [
             { "date": "2026-12-01", "type": "HOTFIX", "key": "resumeExistingEmpire" },
             { "date": "2026-12-01", "type": "NEW", "key": "merchantOfficerAndPage" },
             { "date": "2026-12-01", "type": "NEW", "key": "expansionControls" },
             { "date": "2026-12-01", "type": "CHANGE", "key": "expansionCatalogs" },
-            { "date": "2026-12-01", "type": "KNOWN ISSUE", "key": "excavatorNotImplemented" },
             { "date": "2026-11-30", "type": "NEW", "key": "adminPlayerActivity" },
             { "date": "2026-11-27", "type": "NEW", "key": "registrationLicenseVerification" },
             { "date": "2026-11-27", "type": "NEW", "key": "welcomeEventBanner" },

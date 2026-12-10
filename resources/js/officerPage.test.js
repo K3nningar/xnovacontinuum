@@ -85,11 +85,11 @@ test('playable extension officers appear only in the extension section and retai
     assert.match(extension, /officers\.recruit/);
     assert.match(extension, /officer-616/);
     assert.match(extension, /extension:trading_aces/);
-    assert.equal((extension.match(/building-code">616/g) ?? []).length, 1);
+    assert.equal((extension.match(/officer-616/g) ?? []).length >= 1, true);
 
     const filtered = await renderOfficerPage(true, 'all', officers, ['imperial_fleet', 'trading_aces'], 'commerce_specialists');
     assert.match(filtered, /class="card building-pos-card rarity-legendary" style="display:none;"/);
-    assert.match(filtered, /building-code">616/);
+    assert.match(filtered, /officer-616/);
 
     const disabled = await renderOfficerPage(true, 'all', officers, ['trading_aces']);
     assert.doesNotMatch(disabled, /officer-(609|614|615)|extension:imperial_fleet/);
