@@ -1,6 +1,6 @@
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.4.0-alpha
+ * Code Version : 0.4.1-alpha
  * Revision : 34ddc84
  * Description : Assembles translated messages for the English locale.
  */

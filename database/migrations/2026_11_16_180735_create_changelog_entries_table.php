@@ -2,7 +2,7 @@
 
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.4.0-alpha
+ * Code Version : 0.4.1-alpha
  * Revision : 34ddc84
  * Description : Defines database schema changes for 2026_11_16_180735_create_changelog_entries_table.
  */

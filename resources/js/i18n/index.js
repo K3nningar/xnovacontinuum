@@ -3,7 +3,7 @@
  *
  * @author Nicolas BOUTINAUD (Kenningar)
  * @license MIT (declared in composer.json)
- * @version 0.4.0-alpha
+ * @version 0.4.1-alpha
  * @revision 1 (first documented revision)
  */
 import { createI18n } from 'vue-i18n';

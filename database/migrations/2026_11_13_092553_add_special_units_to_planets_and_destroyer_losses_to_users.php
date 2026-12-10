@@ -2,7 +2,7 @@
 
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.4.0-alpha
+ * Code Version : 0.4.1-alpha
  * Revision : 34ddc84
  * Description : Defines database schema changes for 2026_11_13_092553_add_special_units_to_planets_and_destroyer_losses_to_users.
  */

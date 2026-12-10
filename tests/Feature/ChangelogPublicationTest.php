@@ -2,7 +2,7 @@
 
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.4.0-alpha
+ * Code Version : 0.4.1-alpha
  * Revision : 34ddc84
  * Description : Tests the application's ChangelogPublicationTest behavior.
  */
@@ -29,7 +29,7 @@ class ChangelogPublicationTest extends TestCase
         $this->actingAs($player)->get(route('dashboard'))->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Dashboard')
-                ->where('gameVersion', '0.4.0-alpha'));
+                ->where('gameVersion', '0.4.1-alpha'));
         $this->get(route('changelog'))->assertInertia(fn (Assert $page) => $page->has('releases', 0));
     }
 
@@ -52,15 +52,17 @@ class ChangelogPublicationTest extends TestCase
         ];
 
         $this->actingAs($operator)->get(route('admin.changelog'))->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('releases.0.version', '0.4.0-alpha')
-            ->where('releases.1.version', '0.3.0-alpha')
-            ->where('releases.2.version', '0.2.0-alpha')
-            ->where('releases.3.version', '0.1.1-alpha')
-            ->where('releases.3.entries', function (Collection $entries) use ($expectedKeys): bool {
+            ->where('releases.0.version', '0.4.1-alpha')
+            ->where('releases.0.published', false)
+            ->where('releases.1.version', '0.4.0-alpha')
+            ->where('releases.2.version', '0.3.0-alpha')
+            ->where('releases.3.version', '0.2.0-alpha')
+            ->where('releases.4.version', '0.1.1-alpha')
+            ->where('releases.4.entries', function (Collection $entries) use ($expectedKeys): bool {
                 return $entries->pluck('key')->sort()->values()->all() === collect($expectedKeys)->sort()->values()->all();
             })
-            ->where('releases.4.version', '0.1.0-alpha.5')
-            ->where('releases.4.entries.0.key', 'moonLogistics'));
+            ->where('releases.5.version', '0.1.0-alpha.5')
+            ->where('releases.5.entries.0.key', 'moonLogistics'));
     }
 
     public function test_current_release_can_be_published_without_changing_the_previous_release(): void
@@ -68,14 +70,21 @@ class ChangelogPublicationTest extends TestCase
         $operator = User::factory()->create(['admin_level' => 3]);
 
         $this->actingAs($operator)->patch(route('admin.changelog.update'), [
-            'version' => '0.4.0-alpha', 'published' => true,
+            'version' => '0.4.1-alpha', 'published' => true,
         ])->assertRedirect(route('admin.changelog'));
 
         $this->get(route('changelog'))->assertInertia(fn (Assert $page) => $page
             ->has('releases', 1)
-            ->where('releases.0.version', '0.4.0-alpha')
-            ->where('releases.0.entries.0.key', 'artifactExcavation'));
-        $this->assertDatabaseMissing('changelog_release_states', ['version' => '0.3.0-alpha']);
+            ->where('releases.0.version', '0.4.1-alpha')
+            ->has('releases.0.entries', 3)
+            ->where('releases.0.entries.0.key', 'securityCarbon')
+            ->where('releases.0.entries.1.key', 'securityVueI18n')
+            ->where('releases.0.entries.2.key', 'securityWs'));
+        $this->assertDatabaseMissing('changelog_release_states', ['version' => '0.4.0-alpha']);
+        $this->get(route('admin.changelog'))->assertInertia(fn (Assert $page) => $page
+            ->where('releases.1.version', '0.4.0-alpha')
+            ->where('releases.1.entries', fn (Collection $entries): bool => $entries->pluck('key')
+                ->intersect(['securityCarbon', 'securityVueI18n', 'securityWs'])->isEmpty()));
     }
 
     public function test_unpublished_versions_are_hidden_from_public_pages_but_visible_to_administrators(): void
@@ -88,12 +97,14 @@ class ChangelogPublicationTest extends TestCase
         $this->actingAs($operator)->get(route('admin.changelog'))->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('administration', true)
-                ->where('releases.0.version', '0.4.0-alpha')
+                ->where('releases.0.version', '0.4.1-alpha')
                 ->where('releases.0.published', false)
-                ->where('releases.1.version', '0.3.0-alpha')
+                ->where('releases.1.version', '0.4.0-alpha')
                 ->where('releases.1.published', false)
-                ->where('releases.2.version', '0.2.0-alpha')
+                ->where('releases.2.version', '0.3.0-alpha')
                 ->where('releases.2.published', false)
+                ->where('releases.3.version', '0.2.0-alpha')
+                ->where('releases.3.published', false)
                 ->has('releases.0.entries'));
     }
 
@@ -112,24 +123,26 @@ class ChangelogPublicationTest extends TestCase
         $this->get(route('changelog'))->assertInertia(fn (Assert $page) => $page
             ->has('releases', 1)->where('releases.0.version', '0.1.0-alpha.1'));
         $this->actingAs($operator)->get(route('admin.changelog'))->assertInertia(fn (Assert $page) => $page
-            ->where('releases.0.version', '0.4.0-alpha')
+            ->where('releases.0.version', '0.4.1-alpha')
             ->where('releases.0.published', false)
-            ->where('releases.1.version', '0.3.0-alpha')
+            ->where('releases.1.version', '0.4.0-alpha')
             ->where('releases.1.published', false)
-            ->where('releases.2.version', '0.2.0-alpha')
+            ->where('releases.2.version', '0.3.0-alpha')
             ->where('releases.2.published', false)
-            ->where('releases.3.version', '0.1.1-alpha')
+            ->where('releases.3.version', '0.2.0-alpha')
             ->where('releases.3.published', false)
-            ->where('releases.4.version', '0.1.0-alpha.5')
+            ->where('releases.4.version', '0.1.1-alpha')
             ->where('releases.4.published', false)
-            ->where('releases.5.version', '0.1.0-alpha.4')
+            ->where('releases.5.version', '0.1.0-alpha.5')
             ->where('releases.5.published', false)
-            ->where('releases.6.version', '0.1.0-alpha.3')
+            ->where('releases.6.version', '0.1.0-alpha.4')
             ->where('releases.6.published', false)
-            ->where('releases.7.version', '0.1.0-alpha.2')
+            ->where('releases.7.version', '0.1.0-alpha.3')
             ->where('releases.7.published', false)
-            ->where('releases.8.version', '0.1.0-alpha.1')
-            ->where('releases.8.published', true));
+            ->where('releases.8.version', '0.1.0-alpha.2')
+            ->where('releases.8.published', false)
+            ->where('releases.9.version', '0.1.0-alpha.1')
+            ->where('releases.9.published', true));
     }
 
     public function test_an_administrator_can_publish_and_hide_a_version(): void
@@ -204,10 +217,10 @@ class ChangelogPublicationTest extends TestCase
             'action' => 'changelog_entry_added',
         ]);
         $this->get(route('admin.changelog'))->assertInertia(fn (Assert $page) => $page
-            ->where('releases.7.version', '0.1.0-alpha.2')
-            ->where('releases.7.entries.0.text', 'A manually recorded fix')
-            ->where('releases.7.entries.0.date', '2026-11-17')
-            ->where('releases.7.entries.0.type', 'HOTFIX'));
+            ->where('releases.8.version', '0.1.0-alpha.2')
+            ->where('releases.8.entries.0.text', 'A manually recorded fix')
+            ->where('releases.8.entries.0.date', '2026-11-17')
+            ->where('releases.8.entries.0.type', 'HOTFIX'));
     }
 
     public static function manual_entry_levels(): array
