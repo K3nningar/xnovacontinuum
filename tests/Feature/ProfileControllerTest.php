@@ -260,6 +260,34 @@ class ProfileControllerTest extends TestCase
         $this->assertTrue($totp->verify($secret, $totp->currentCode($secret, now()->timestamp)));
     }
 
+    public function test_totp_code_cannot_complete_multiple_login_challenges(): void
+    {
+        $secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+        $account = User::factory()->create([
+            'email' => 'replay-factor@example.test',
+            'password' => 'original-password',
+            'two_factor_secret' => $secret,
+            'two_factor_enabled_at' => now(),
+        ]);
+        $totp = app(TotpAuthenticator::class);
+        $this->travelTo('2026-11-20 12:00:00');
+        $code = $totp->currentCode($secret);
+
+        $this->post(route('login'), ['email' => $account->email, 'password' => 'original-password'])->assertRedirect();
+        $this->post(route('login'), ['code' => $code])->assertRedirect(route('account.universes'));
+        $this->assertAuthenticatedAs($account);
+        $this->assertNotNull($account->fresh()->two_factor_last_used_counter);
+
+        $this->post(route('logout'));
+        $this->post(route('login'), ['email' => $account->email, 'password' => 'original-password'])->assertRedirect();
+        $this->post(route('login'), ['code' => $code])->assertSessionHasErrors('code');
+        $this->assertGuest();
+
+        $this->travel(30)->seconds();
+        $this->post(route('login'), ['code' => $totp->currentCode($secret)])->assertRedirect(route('account.universes'));
+        $this->assertAuthenticatedAs($account);
+    }
+
     public function test_two_factor_challenge_expires_after_five_minutes(): void
     {
         $account = User::factory()->create([

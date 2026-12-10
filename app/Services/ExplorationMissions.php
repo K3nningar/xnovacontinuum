@@ -56,6 +56,10 @@ class ExplorationMissions
         if (! in_array($mission, ['transport', 'attack', 'station', 'spy', 'colonize', 'recycle', 'destroy_moon', 'destroy_planet', 'expedition'], true)) {
             throw ValidationException::withMessages(['mission' => 'Mission inconnue.']);
         }
+        if (in_array($mission, ['attack', 'destroy_moon', 'destroy_planet'], true)
+            && array_sum($ships) > (int) config('combat.max_units_per_side')) {
+            throw ValidationException::withMessages(['ships' => 'La flotte dépasse la limite de combat de cet univers.']);
+        }
         $this->processDue();
         $this->research->complete($user);
 
@@ -138,12 +142,11 @@ class ExplorationMissions
             if (($options['origin_target_type'] ?? 'planet') === 'moon') {
                 $moon = $this->map->ownedMoon($user, $planet, (int) $options['origin_moon_orbit']);
                 $moonStock = $this->moonEconomy()->stock($planet, $moon);
-                if ($mission !== 'transport' && (int) $moonStock->deuterium < $fuel) {
+                if ((int) $moonStock->deuterium < $fuel) {
                     throw ValidationException::withMessages(['ships' => 'Deutérium lunaire insuffisant pour le voyage.']);
                 }
-                if ($mission !== 'transport') {
-                    DB::table('moon_stocks')->where('id', $moonStock->id)->decrement('deuterium', $fuel);
-                }
+                $moonStock->deuterium -= $fuel;
+                DB::table('moon_stocks')->where('id', $moonStock->id)->decrement('deuterium', $fuel);
             }
             foreach ($cargo as $resource => $amount) {
                 if ($mission === 'transport' && ($options['origin_target_type'] ?? 'planet') !== 'moon' && (int) $planet->{$resource} < $amount) {
@@ -533,6 +536,14 @@ class ExplorationMissions
                 return;
             }
         }
+        if (in_array($fleet->mission, ['attack', 'destroy_moon', 'destroy_planet'], true)
+            && array_sum($fleet->ships) > (int) config('combat.max_units_per_side')) {
+            $fleet->status = 'returning';
+            $fleet->outcome = 'combat_limit_exceeded';
+            $fleet->save();
+
+            return;
+        }
         if (in_array($fleet->mission, ['moon_deposit', 'moon_withdraw'], true)) {
             $this->arriveMoon($fleet);
 
@@ -830,9 +841,6 @@ class ExplorationMissions
         $fleet->mission_report = ['espionage' => ['probeCount' => $probeCount, 'visibilityLevel' => $level, 'detected' => $detected, 'intelligence' => $details]];
         $fleet->ships = $detected ? [] : $fleet->ships;
         if ($fleet->origin_orbit) {
-            if ($detected) {
-                $this->moonEconomy()->removeShips($fleet->originPlanet, (int) $fleet->origin_orbit, [210 => $probeCount]);
-            }
             $fleet->ships = [];
         }
         $fleet->outcome = $detected ? 'spy_detected' : 'spy_success';
