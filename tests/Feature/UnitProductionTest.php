@@ -9,6 +9,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Fleet;
 use App\Models\Planet;
 use App\Models\ResearchQueue;
 use App\Models\Universe;
@@ -266,6 +267,46 @@ class UnitProductionTest extends TestCase
         $this->assertSame(1, (int) $firstPlanet->fresh()->unit_217);
         $this->actingAs($user)->from(route('shipyard.index'))->post(route('planet.ships.store', $secondPlanet), ['code' => 217, 'quantity' => 1])
             ->assertSessionHasErrors(['unit' => 'Cette unité ne peut être construite qu’une seule fois à l’échelle de l’empire.']);
+        $this->assertDatabaseCount('planet_unit_queues', 0);
+    }
+
+    public function test_planetary_destroyer_cannot_be_queued_while_one_is_in_a_fleet(): void
+    {
+        $planet = $this->createPlanet(['hangar_level' => 1, 'robot_factory_level' => 1]);
+        $secondPlanet = $this->createAdditionalPlanet($planet->user);
+        $secondPlanet->forceFill(['hangar_level' => 1, 'robot_factory_level' => 1])->save();
+        $planet->user->forceFill(['officer_emperor_level' => 1])->save();
+        $fleet = new Fleet;
+        $fleet->forceFill([
+            'universe_id' => $planet->universe_id, 'user_id' => $planet->user_id,
+            'origin_planet_id' => $planet->id, 'target_galaxy' => 1, 'target_system' => 2, 'target_position' => 9,
+            'mission' => 'destroy_planet', 'ships' => [217 => 1], 'status' => 'outbound',
+            'arrives_at' => now()->addHour(), 'returns_at' => now()->addHours(2),
+        ])->save();
+
+        $this->actingAs($planet->user)->from(route('shipyard.index'))->post(route('planet.ships.store', $secondPlanet), [
+            'code' => 217, 'quantity' => 1,
+        ])->assertSessionHasErrors(['unit' => 'Cette unité ne peut être construite qu’une seule fois à l’échelle de l’empire.']);
+
+        $this->assertSame(1, $fleet->fresh()->ships[217]);
+        $this->assertDatabaseCount('planet_unit_queues', 0);
+    }
+
+    public function test_planetary_destroyer_cannot_be_queued_while_one_is_stored_on_a_moon(): void
+    {
+        $planet = $this->createPlanet(['hangar_level' => 1, 'robot_factory_level' => 1]);
+        $secondPlanet = $this->createAdditionalPlanet($planet->user);
+        $secondPlanet->forceFill(['hangar_level' => 1, 'robot_factory_level' => 1])->save();
+        $planet->user->forceFill(['officer_emperor_level' => 1])->save();
+        DB::table('moon_stocks')->insert([
+            'planet_id' => $planet->id, 'orbit' => 1, 'unit_stock' => json_encode([217 => 1]),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $this->actingAs($planet->user)->from(route('shipyard.index'))->post(route('planet.ships.store', $secondPlanet), [
+            'code' => 217, 'quantity' => 1,
+        ])->assertSessionHasErrors(['unit' => 'Cette unité ne peut être construite qu’une seule fois à l’échelle de l’empire.']);
+
         $this->assertDatabaseCount('planet_unit_queues', 0);
     }
 

@@ -594,6 +594,25 @@ class ExplorationMissionsTest extends TestCase
             ->where('systemVisible', true)->where('slots.'.($position - 2).'.planet.name', $generatedName));
     }
 
+    public function test_duplicate_colonization_failures_do_not_block_due_fleet_processing(): void
+    {
+        [$user, $home] = $this->player();
+        $home->forceFill(['unit_208' => 2])->save();
+        [$system, $position] = $this->emptyPlanetPosition($user);
+        $payload = ['mission' => 'colonize', 'galaxy' => 1, 'system' => $system, 'position' => $position, 'ships' => [208 => 1]];
+
+        $this->actingAs($user)->post(route('planet.missions.store', $home), $payload)->assertRedirect();
+        $this->post(route('planet.missions.store', $home), $payload)->assertRedirect();
+        $fleets = Fleet::query()->where('mission', 'colonize')->orderBy('id')->get();
+        $this->travelTo($fleets->last()->arrives_at->addSecond());
+
+        app(ExplorationMissions::class)->processDue();
+
+        $this->assertSame('colonized', $fleets->first()->fresh()->outcome);
+        $this->assertSame('field_unavailable', $fleets->last()->fresh()->outcome);
+        $this->assertSame('returning', $fleets->last()->fresh()->status);
+    }
+
     public function test_existing_planet_without_visual_index_has_a_stable_visual(): void
     {
         [$user, $planet] = $this->player();

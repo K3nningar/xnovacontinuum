@@ -22,6 +22,7 @@ class AccountUniverseController extends Controller
                 Auth::login($account, $request->session()->pull('auth.remember', false));
                 $request->session()->regenerate();
                 $request->session()->put('activeCommanderUserId', $account->id);
+                $request->session()->put('password_hash_'.Auth::getDefaultDriver(), $account->getAuthPassword());
             }
         }
 
@@ -85,6 +86,7 @@ class AccountUniverseController extends Controller
             Auth::login($profile, $request->session()->pull('auth.remember', false));
             $request->session()->regenerate();
             $request->session()->put('activeCommanderUserId', $account->id);
+            $request->session()->put('password_hash_'.Auth::getDefaultDriver(), $profile->getAuthPassword());
             $request->session()->forget(['onboardingUniverseId', 'onboardingCommanderId', 'onboardingCommanderUserId']);
 
             return redirect()->route('dashboard');

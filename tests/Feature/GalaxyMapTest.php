@@ -186,6 +186,45 @@ class GalaxyMapTest extends TestCase
             ->where('fleets.0.targetName', null)->where('reports.0.reportHidden', true));
     }
 
+    public function test_fleet_names_and_reports_hide_positions_outside_espionage_range(): void
+    {
+        $universe = Universe::create(['name' => 'Test', 'slug' => 'test']);
+        $user = User::factory()->create(['universe_id' => $universe->id, 'spy_technology_level' => 0]);
+        $enemy = User::factory()->create(['universe_id' => $universe->id]);
+        $origin = $this->planet($user, 8, 'Home');
+        $target = $this->planet($enemy, 14, 'Hidden destination');
+        $fleet = new Fleet;
+        $fleet->forceFill([
+            'universe_id' => $universe->id, 'user_id' => $user->id, 'origin_planet_id' => $origin->id,
+            'target_planet_id' => $target->id, 'target_galaxy' => 1, 'target_system' => 1, 'target_position' => 14,
+            'mission' => 'spy', 'ships' => [], 'status' => 'completed', 'outcome' => 'spy_success',
+            'arrives_at' => now()->subHour(), 'returns_at' => now()->subMinutes(30),
+            'mission_report' => ['espionage' => ['intelligence' => ['name' => 'Hidden intelligence']]],
+        ])->save();
+        $activeFleet = new Fleet;
+        $activeFleet->forceFill([
+            'universe_id' => $universe->id, 'user_id' => $user->id, 'origin_planet_id' => $origin->id,
+            'target_planet_id' => $target->id, 'target_galaxy' => 1, 'target_system' => 1, 'target_position' => 14,
+            'mission' => 'spy', 'ships' => [], 'status' => 'outbound',
+            'arrives_at' => now()->addHour(), 'returns_at' => now()->addHours(2),
+            'mission_report' => ['espionage' => ['intelligence' => ['name' => 'Hidden intelligence']]],
+        ])->save();
+
+        $response = $this->actingAs($user)->get(route('fleet.index'));
+
+        $response->assertInertia(fn (Assert $page) => $page
+            ->where('fleets.0.targetName', null)
+            ->where('fleets.0.report', null)
+            ->where('reports.0.reportHidden', true)
+            ->where('reports.0.report', null));
+        $serialized = json_encode($response->inertiaProps(), JSON_THROW_ON_ERROR);
+        $this->assertStringNotContainsString('Hidden destination', $serialized);
+        $this->assertStringNotContainsString('Hidden intelligence', $serialized);
+
+        $this->assertModelExists($fleet);
+        $this->assertModelExists($activeFleet);
+    }
+
     public function test_system_generation_is_stable_and_contains_diverse_bodies_and_moons(): void
     {
         $universe = Universe::create(['name' => 'Test', 'slug' => 'test']);

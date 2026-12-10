@@ -45,6 +45,23 @@ class EmailVerificationTest extends TestCase
                 ->where('status', null));
     }
 
+    public function test_registration_rejects_untrusted_hosts_before_sending_verification_links(): void
+    {
+        Notification::fake();
+        LicenseKey::query()->create(['key_hash' => LicenseKey::digest(self::LICENSE_KEY)]);
+
+        $this->post('http://attacker.example/register', [
+            'license_key' => self::LICENSE_KEY,
+            'name' => 'Nova Pilot',
+            'email' => 'nova@example.test',
+            'password' => 'secure-password-123',
+            'password_confirmation' => 'secure-password-123',
+        ])->assertStatus(400);
+
+        $this->assertDatabaseMissing('users', ['email' => 'nova@example.test']);
+        Notification::assertNothingSent();
+    }
+
     public function test_a_signed_confirmation_verifies_the_account_and_restores_access(): void
     {
         $account = User::factory()->unverified()->create();

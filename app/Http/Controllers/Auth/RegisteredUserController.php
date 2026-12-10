@@ -38,6 +38,9 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $applicationHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+        abort_unless(is_string($applicationHost) && strcasecmp($request->getHost(), $applicationHost) === 0, 400);
+
         $attributes = $request->validate([
             'license_key' => ['required', 'string', 'max:64', 'regex:/\AXNOVA(?:-[A-F0-9]{8}){4}\z/i'],
             'name' => ['required', 'string', 'max:80'],

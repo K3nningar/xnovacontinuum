@@ -25,7 +25,9 @@ class ProfileControllerTest extends TestCase
     public function test_player_can_update_account_password_from_any_universe_profile(): void
     {
         $account = User::factory()->create(['email' => 'profile@example.test', 'password' => 'original-password']);
+        $account->forceFill(['remember_token' => 'account-remember-token'])->save();
         $profile = $this->createGameProfile($account);
+        $profile->forceFill(['remember_token' => 'profile-remember-token'])->save();
 
         $this->actingAs($profile)->patch(route('profile.password'), [
             'current_password' => 'original-password',
@@ -33,8 +35,12 @@ class ProfileControllerTest extends TestCase
             'password_confirmation' => 'new-secure-password',
         ])->assertRedirect();
 
+        $this->assertAuthenticatedAs($profile);
+        $this->get(route('profile.show'))->assertOk();
         $this->assertTrue(Hash::check('new-secure-password', $account->fresh()->password));
-        $this->assertFalse(Hash::check('new-secure-password', $profile->fresh()->password));
+        $this->assertTrue(Hash::check('new-secure-password', $profile->fresh()->password));
+        $this->assertNotSame('account-remember-token', $account->fresh()->remember_token);
+        $this->assertNotSame('profile-remember-token', $profile->fresh()->remember_token);
     }
 
     public function test_password_change_rejects_incorrect_current_password_and_confirmation(): void
@@ -85,6 +91,7 @@ class ProfileControllerTest extends TestCase
         $profile = $this->createGameProfile($account);
         config(['filesystems.disks.public.driver' => 'local']);
 
+        config(['app.url' => 'https://xnovalaravel.test']);
         URL::forceRootUrl('https://xnovalaravel.test');
         URL::forceScheme('https');
         $this->actingAs($profile)->get(route('profile.show'))
@@ -117,6 +124,9 @@ class ProfileControllerTest extends TestCase
             'email' => 'two-factor@example.test',
             'password' => 'original-password',
         ]);
+        $profile = $this->createGameProfile($account);
+        $account->forceFill(['remember_token' => 'account-remember-token'])->save();
+        $profile->forceFill(['remember_token' => 'profile-remember-token'])->save();
         $totp = app(TotpAuthenticator::class);
         $this->travelTo('2026-11-20 12:00:00');
 
@@ -129,6 +139,9 @@ class ProfileControllerTest extends TestCase
 
         $this->post(route('profile.two-factor.enable'), ['code' => $totp->currentCode($secret)])->assertRedirect();
         $this->assertNotNull($account->fresh()->two_factor_enabled_at);
+        $this->assertNotSame('account-remember-token', $account->fresh()->remember_token);
+        $this->assertNotSame('profile-remember-token', $profile->fresh()->remember_token);
+        $this->assertSame($account->fresh()->two_factor_enabled_at->timestamp, session('auth.two_factor_verified_at'));
 
         $this->post(route('logout'));
         $this->get(route('login'))->assertInertia(fn (Assert $page) => $page
@@ -174,7 +187,44 @@ class ProfileControllerTest extends TestCase
             'code' => $totp->currentCode($account->fresh()->two_factor_secret),
         ])->assertRedirect(route('account.universes'));
         $this->assertAuthenticatedAs($account);
-        $this->assertTrue(session('auth.remember'));
+        $this->assertFalse(session('auth.remember'));
+        $this->get(route('account.universes'))->assertOk();
+    }
+
+    public function test_pending_two_factor_setup_cannot_replace_an_authenticator_enabled_elsewhere(): void
+    {
+        $account = User::factory()->create();
+        $totp = app(TotpAuthenticator::class);
+        $ownerSecret = 'JBSWY3DPEHPK3PXP';
+
+        $this->actingAs($account)->post(route('profile.two-factor.setup'))->assertRedirect();
+        $pendingSecret = session('profile.pending_two_factor_secret');
+        $account->forceFill([
+            'two_factor_secret' => $ownerSecret,
+            'two_factor_enabled_at' => now(),
+        ])->save();
+
+        $this->withSession(['auth.two_factor_verified_at' => $account->fresh()->two_factor_enabled_at->timestamp])
+            ->post(route('profile.two-factor.enable'), ['code' => $totp->currentCode($pendingSecret)])
+            ->assertSessionHasErrors('code');
+
+        $this->assertSame($ownerSecret, $account->fresh()->two_factor_secret);
+    }
+
+    public function test_sessions_authenticated_before_two_factor_enablement_are_revoked(): void
+    {
+        $account = User::factory()->create();
+        $profile = $this->createGameProfile($account);
+
+        $this->actingAs($profile)->get(route('dashboard'));
+        $account->forceFill([
+            'two_factor_secret' => 'JBSWY3DPEHPK3PXP',
+            'two_factor_enabled_at' => now(),
+        ])->save();
+
+        $this->get(route('dashboard'))->assertRedirect(route('login'));
+
+        $this->assertGuest();
     }
 
     public function test_player_can_disable_two_factor_with_password_and_code(): void

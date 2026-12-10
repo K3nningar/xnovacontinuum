@@ -62,10 +62,24 @@ class ProductionController extends Controller
             return to_route('dashboard');
         }
 
-        $visibleSystems = $planets->filter(fn (Planet $planet): bool => $planet->destroyed_at === null)
-            ->mapWithKeys(fn (Planet $planet): array => ["{$planet->galaxy}:{$planet->system}" => true]);
+        $sensorPositionsBySystem = [];
+        foreach ($planets->filter(fn (Planet $planet): bool => $planet->destroyed_at === null) as $planet) {
+            $sensorPositionsBySystem["{$planet->galaxy}:{$planet->system}"][] = (int) $planet->position;
+        }
+        $visibleSystems = collect($sensorPositionsBySystem)->mapWithKeys(fn ($positions, $system): array => [$system => true]);
+        $visiblePositions = [];
+        foreach ($sensorPositionsBySystem as $system => $sensorPositions) {
+            foreach (range(2, 15) as $position) {
+                if (in_array($position, $sensorPositions, true)
+                    || min(array_map(fn (int $sensorPosition): int => abs($position - $sensorPosition), $sensorPositions)) <= (int) $user->spy_technology_level) {
+                    $visiblePositions["{$system}:{$position}"] = true;
+                }
+            }
+        }
         $targetSystemVisible = fn ($fleet): bool => $visibleSystems->has("{$fleet->target_galaxy}:{$fleet->target_system}");
-        $hideTargetReport = fn ($fleet): bool => ! $targetSystemVisible($fleet)
+        $targetPositionVisible = fn ($fleet): bool => $targetSystemVisible($fleet)
+            && isset($visiblePositions["{$fleet->target_galaxy}:{$fleet->target_system}:{$fleet->target_position}"]);
+        $hideTargetReport = fn ($fleet): bool => ! $targetPositionVisible($fleet)
             && in_array($fleet->mission, ['attack', 'spy', 'station', 'colonize', 'destroy_moon', 'destroy_planet'], true);
 
         $shipColumns = [202 => 'unit_202', 203 => 'unit_203', 204 => 'unit_204', 205 => 'unit_205', 206 => 'unit_206', 207 => 'unit_207', 208 => 'unit_208', 209 => 'unit_209', 210 => 'unit_210', 211 => 'unit_211', 212 => 'unit_212', 213 => 'unit_213', 214 => 'unit_214', 215 => 'unit_215', 216 => 'unit_216', 217 => 'unit_217'];
@@ -130,7 +144,7 @@ class ProductionController extends Controller
                     'stationed' => $fleet->status === 'stationed',
                     'arrivesAt' => $fleet->arrives_at->toIso8601String(), 'returnsAt' => $fleet->returns_at?->toIso8601String(),
                     'origin' => $fleet->originPlanet?->coordinates, 'originName' => $fleet->originPlanet?->name,
-                    'target' => $fleet->target_position ? "{$fleet->target_galaxy}:{$fleet->target_system}:{$fleet->target_position}" : $fleet->targetPlanet?->coordinates, 'targetName' => $targetSystemVisible($fleet) ? $fleet->targetPlanet?->name : null,
+                    'target' => $fleet->target_position ? "{$fleet->target_galaxy}:{$fleet->target_system}:{$fleet->target_position}" : $fleet->targetPlanet?->coordinates, 'targetName' => $targetPositionVisible($fleet) ? $fleet->targetPlanet?->name : null,
                 ])->values(),
             'reports' => $user->fleets()->where('universe_id', $user->universe_id)->where('status', 'completed')
                 ->whereNotNull('target_position')->latest('updated_at')->limit(20)->get()
