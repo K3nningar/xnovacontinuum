@@ -855,10 +855,19 @@ class ExplorationMissions
 
     private function resolveColonization(Fleet $fleet): void
     {
+        Universe::query()->whereKey($fleet->universe_id)->lockForUpdate()->firstOrFail();
         $slot = $this->map->system($fleet->universe, $fleet->user, $fleet->target_galaxy, $fleet->target_system, $fleet->target_position)['slots'][$fleet->target_position - 2];
-        abort_if($slot['kind'] !== 'planet' || Planet::query()->where('universe_id', $fleet->universe_id)->where('galaxy', $fleet->target_galaxy)->where('system', $fleet->target_system)->where('position', $fleet->target_position)->exists(), 409);
+        $positionOccupied = Planet::query()->where('universe_id', $fleet->universe_id)
+            ->where('galaxy', $fleet->target_galaxy)->where('system', $fleet->target_system)
+            ->where('position', $fleet->target_position)->exists();
         $user = User::query()->whereKey($fleet->user_id)->lockForUpdate()->firstOrFail();
-        abort_if($user->planets()->where('universe_id', $fleet->universe_id)->count() >= 21, 409);
+        if ($slot['kind'] !== 'planet' || $positionOccupied
+            || $user->planets()->where('universe_id', $fleet->universe_id)->count() >= 21) {
+            $fleet->outcome = 'field_unavailable';
+
+            return;
+        }
+
         $concentrations = $this->map->planetConcentrations($fleet->universe, $fleet->target_galaxy, $fleet->target_system, $fleet->target_position);
         $planet = new Planet(['name' => $slot['generatedName']]);
         $planet->forceFill([

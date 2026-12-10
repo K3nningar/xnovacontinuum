@@ -37,6 +37,7 @@ use App\Http\Controllers\ResearchController;
 use App\Http\Controllers\UnitProductionController;
 use App\Http\Controllers\UniverseController;
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\EnsureTwoFactorIsVerified;
 use App\Http\Middleware\ProcessExplorationMissions;
 use Illuminate\Support\Facades\Route;
 
@@ -55,7 +56,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [RegisteredUserController::class, 'store'])->middleware('throttle:registration');
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
     Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
         ->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
@@ -64,7 +65,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 });
 
-Route::middleware(['auth', 'verified', EnsureAccountIsActive::class, ProcessExplorationMissions::class])->group(function () {
+Route::middleware(['auth', 'auth.session', 'verified', EnsureAccountIsActive::class, EnsureTwoFactorIsVerified::class, ProcessExplorationMissions::class])->group(function () {
     Route::prefix('admin')->name('admin.')->middleware('admin:1')->group(function () {
         Route::get('/', [AdminController::class, 'index'])->name('index');
         Route::get('/changelog', [ChangelogController::class, 'administration'])->middleware('admin:3')->name('changelog');

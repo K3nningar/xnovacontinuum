@@ -118,9 +118,9 @@ class AuthenticatedSessionController extends Controller
             throw ValidationException::withMessages(['email' => 'Ce compte est temporairement suspendu.']);
         }
 
-        $remember = $request->session()->pull('auth.two_factor_remember', false);
+        $request->session()->forget('auth.two_factor_remember');
 
-        return $this->completeLogin($request, $account, (bool) $remember);
+        return $this->completeLogin($request, $account, false);
     }
 
     private function completeLogin(Request $request, User $user, bool $remember): RedirectResponse
@@ -130,6 +130,11 @@ class AuthenticatedSessionController extends Controller
         $request->session()->put('auth.remember', $remember);
         $request->session()->put('auth.logged_in_at', now()->timestamp);
         $request->session()->put('activeCommanderUserId', $user->id);
+        if ($user->two_factor_enabled_at) {
+            $request->session()->put('auth.two_factor_verified_at', $user->two_factor_enabled_at->timestamp);
+        } else {
+            $request->session()->forget('auth.two_factor_verified_at');
+        }
         $request->session()->forget([
             'auth.two_factor_user_id', 'auth.two_factor_started_at', 'auth.two_factor_challenge', 'auth.two_factor_remember',
             'onboardingUniverseId', 'onboardingCommanderId', 'onboardingCommanderUserId',

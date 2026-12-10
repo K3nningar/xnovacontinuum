@@ -9,6 +9,7 @@
 
 namespace App\Services;
 
+use App\Models\Fleet;
 use App\Models\Planet;
 use App\Models\PlanetUnitQueue;
 use App\Models\User;
@@ -176,7 +177,8 @@ class UnitProductionService
                 $queueCount = (int) PlanetUnitQueue::query()->where('unit_code', $code)->where('unit_type', $type)
                     ->whereHas('planet', fn ($query) => $query->where('user_id', $user->id)->where('universe_id', $user->universe_id))
                     ->selectRaw('COALESCE(SUM(quantity - quantity_completed), 0) as remaining')->value('remaining');
-                $uniqueEmpireAvailable = $count === 0 && $queueCount === 0;
+                $uniqueEmpireAvailable = $count === 0 && $queueCount === 0
+                    && ! $this->uniqueEmpireUnitInUse($user, (int) $code);
             }
 
             $requirements = [];
@@ -299,11 +301,7 @@ class UnitProductionService
             }
 
             if (($definition['uniqueEmpire'] ?? false)
-                && (Planet::query()->where('user_id', $lockedUser->id)->where('universe_id', $lockedUser->universe_id)
-                    ->where($column, '>', 0)->exists()
-                    || PlanetUnitQueue::query()->where('unit_code', $code)->where('unit_type', $type)
-                        ->whereHas('planet', fn ($query) => $query->where('user_id', $lockedUser->id)->where('universe_id', $lockedUser->universe_id))
-                        ->exists())) {
+                && $this->uniqueEmpireUnitInUse($lockedUser, $code)) {
                 throw ValidationException::withMessages(['unit' => 'Cette unité ne peut être construite qu’une seule fois à l’échelle de l’empire.']);
             }
 
@@ -585,6 +583,23 @@ class UnitProductionService
         }
 
         return max(0, 10 * $this->missileSiloLevel($planet) - $used);
+    }
+
+    private function uniqueEmpireUnitInUse(User $user, int $code): bool
+    {
+        $column = self::COLUMNS[$code];
+
+        return Planet::query()->where('user_id', $user->id)->where('universe_id', $user->universe_id)
+            ->where($column, '>', 0)->exists()
+            || PlanetUnitQueue::query()->where('unit_code', $code)->where('unit_type', 'ships')
+                ->whereHas('planet', fn ($query) => $query->where('user_id', $user->id)->where('universe_id', $user->universe_id))
+                ->exists()
+            || Fleet::query()->where('user_id', $user->id)->where('universe_id', $user->universe_id)
+                ->whereIn('status', ['outbound', 'returning', 'stationed'])
+                ->where("ships->{$code}", '>', 0)->exists()
+            || DB::table('moon_stocks')->where('unit_stock->'.$code, '>', 0)
+                ->whereIn('planet_id', Planet::query()->select('id')
+                    ->where('user_id', $user->id)->where('universe_id', $user->universe_id))->exists();
     }
 
     /**

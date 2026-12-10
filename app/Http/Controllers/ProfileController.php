@@ -7,8 +7,11 @@ use App\Services\PublicAvatarUrl;
 use App\Services\TotpAuthenticator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Response;
 
@@ -42,11 +45,24 @@ class ProfileController extends Controller
             'password' => ['required', 'string', 'confirmed', 'min:12', 'max:255'],
         ]);
 
-        if (! Hash::check($attributes['current_password'], $account->password)) {
-            throw ValidationException::withMessages(['current_password' => __('The current password is incorrect.')]);
-        }
+        DB::transaction(function () use ($account, $attributes): void {
+            $profiles = User::query()->where('commander_id', $account->commander_id)
+                ->orderBy('id')->lockForUpdate()->get();
+            $commander = $profiles->firstWhere('universe_id', null);
 
-        $account->update(['password' => $attributes['password']]);
+            if (! $commander || ! Hash::check($attributes['current_password'], $commander->password)) {
+                throw ValidationException::withMessages(['current_password' => __('The current password is incorrect.')]);
+            }
+
+            foreach ($profiles as $profile) {
+                $profile->forceFill([
+                    'password' => $attributes['password'],
+                    'remember_token' => Str::random(60),
+                ])->save();
+            }
+        });
+        $request->user()->refresh();
+        $request->session()->put('password_hash_'.Auth::getDefaultDriver(), $request->user()->getAuthPassword());
 
         return back()->with('success', __('Password updated.'));
     }
@@ -108,10 +124,38 @@ class ProfileController extends Controller
             throw ValidationException::withMessages(['code' => __('The authenticator code is invalid. Start setup again if the key has expired.')]);
         }
 
-        $account->forceFill([
-            'two_factor_secret' => $secret,
-            'two_factor_enabled_at' => now(),
-        ])->save();
+        $enabled = DB::transaction(function () use ($account, $secret): bool {
+            $profiles = User::query()->where('commander_id', $account->commander_id)
+                ->orderBy('id')->lockForUpdate()->get();
+            $commander = $profiles->firstWhere('universe_id', null);
+
+            if (! $commander || $commander->two_factor_enabled_at) {
+                return false;
+            }
+
+            $commander->forceFill([
+                'two_factor_secret' => $secret,
+                'two_factor_enabled_at' => now(),
+                'remember_token' => Str::random(60),
+            ])->save();
+
+            foreach ($profiles as $profile) {
+                if ($profile->is($commander)) {
+                    continue;
+                }
+
+                $profile->forceFill(['remember_token' => Str::random(60)])->save();
+            }
+
+            return true;
+        });
+        if (! $enabled) {
+            $request->session()->forget('profile.pending_two_factor_secret');
+
+            throw ValidationException::withMessages(['code' => __('Two-factor authentication is already enabled. Start setup again if needed.')]);
+        }
+
+        $request->session()->put('auth.two_factor_verified_at', $account->fresh()->two_factor_enabled_at->timestamp);
         $request->session()->forget('profile.pending_two_factor_secret');
 
         return back()->with('success', __('Two-factor authentication enabled.'));
