@@ -493,6 +493,39 @@ class ExplorationMissionsTest extends TestCase
         $this->assertDatabaseHas('orbital_debris', ['universe_id' => $attacker->universe_id, 'galaxy' => 1, 'system' => 1, 'position' => 9]);
     }
 
+    public function test_combat_dispatch_rejects_fleets_over_the_universe_limit(): void
+    {
+        [$attacker, $home] = $this->player();
+        $this->opponent($attacker);
+        $home->forceFill(['unit_204' => 501])->save();
+
+        $this->actingAs($attacker)->post(route('planet.missions.store', $home), [
+            'mission' => 'attack', 'galaxy' => 1, 'system' => 1, 'position' => 9, 'ships' => [204 => 501],
+        ])->assertSessionHasErrors('ships');
+
+        $this->assertDatabaseCount('fleets', 0);
+        $this->assertSame(501, (int) $home->fresh()->unit_204);
+    }
+
+    public function test_oversized_legacy_combat_fleets_return_without_blocking_due_processing(): void
+    {
+        [$attacker, $home] = $this->player();
+        $this->opponent($attacker);
+        $home->forceFill(['unit_204' => 500])->save();
+
+        $this->actingAs($attacker)->post(route('planet.missions.store', $home), [
+            'mission' => 'attack', 'galaxy' => 1, 'system' => 1, 'position' => 9, 'ships' => [204 => 500],
+        ])->assertRedirect();
+        $fleet = Fleet::firstOrFail();
+        $fleet->forceFill(['ships' => [204 => 501], 'arrives_at' => now()->subSecond()])->save();
+
+        app(ExplorationMissions::class)->processDue();
+
+        $this->assertSame('returning', $fleet->fresh()->status);
+        $this->assertSame('combat_limit_exceeded', $fleet->fresh()->outcome);
+        $this->assertNull($fleet->fresh()->combat_report);
+    }
+
     public function test_attack_preserves_each_defender_unit_type_when_garrison_exceeds_combat_limit(): void
     {
         [$attacker, $home] = $this->player();
@@ -517,6 +550,33 @@ class ExplorationMissionsTest extends TestCase
         ));
         $this->assertSame(1201 - $fleet->combat_report['defender']['totalLosses'], (int) $target->fresh()->unit_202
             + (int) $target->fresh()->unit_401 + (int) $target->fresh()->unit_409);
+    }
+
+    public function test_moon_transport_requires_and_deducts_deuterium_fuel(): void
+    {
+        [$user, $origin] = $this->player();
+        $orbit = $this->moonOrbit($user, $origin);
+        $destination = $this->planetAt($user, 9, 'Colony');
+        $destination->forceFill(['system' => $origin->system])->save();
+        $economy = app(MoonEconomy::class);
+        $stock = $economy->stock($origin, ['orbit' => $orbit]);
+        $economy->setShips($origin, $orbit, [202 => 1]);
+        DB::table('moon_stocks')->where('id', $stock->id)->update(['metal' => 1000, 'deuterium' => 0]);
+        $payload = [
+            'mission' => 'transport', 'galaxy' => 1, 'system' => $origin->system, 'position' => 9,
+            'ships' => [202 => 1], 'origin_target_type' => 'moon', 'origin_moon_orbit' => $orbit,
+            'cargo' => ['metal' => 100],
+        ];
+
+        $this->actingAs($user)->post(route('planet.missions.store', $origin), $payload)->assertSessionHasErrors('ships');
+        $this->assertDatabaseCount('fleets', 0);
+        $this->assertSame([202 => 1], $economy->ships($origin, $orbit));
+
+        DB::table('moon_stocks')->where('id', $stock->id)->update(['deuterium' => 10]);
+        $this->post(route('planet.missions.store', $origin), $payload)->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('moon_stocks', ['id' => $stock->id, 'metal' => 900, 'deuterium' => 8]);
+        $this->assertSame([], $economy->ships($origin, $orbit));
     }
 
     public function test_stationing_requires_same_alliance_and_active_recipient_depot(): void
@@ -560,6 +620,34 @@ class ExplorationMissionsTest extends TestCase
         $this->assertSame(9876, $report['intelligence']['resources']['metal']);
         $this->assertArrayNotHasKey('research', $report['intelligence']);
         $this->assertSame('spy_success', $fleet->fresh()->outcome);
+    }
+
+    public function test_detected_moon_espionage_does_not_deduct_probes_twice(): void
+    {
+        [$user, $origin] = $this->player();
+        $orbit = $this->moonOrbit($user, $origin);
+        $enemy = User::factory()->create(['universe_id' => $user->universe_id]);
+        $target = new Planet(['name' => 'Enemy']);
+        $target->forceFill([
+            'universe_id' => $user->universe_id, 'user_id' => $enemy->id, 'galaxy' => 1,
+            'system' => $origin->system, 'position' => 9, 'resources_updated_at' => now(),
+        ])->save();
+        $economy = app(MoonEconomy::class);
+        $stock = $economy->stock($origin, ['orbit' => $orbit]);
+        $economy->setShips($origin, $orbit, [210 => 1]);
+        DB::table('moon_stocks')->where('id', $stock->id)->update(['deuterium' => 1000]);
+
+        $fleet = app(ExplorationMissions::class)->send($user, $origin, 'spy', 1, $origin->system, 9, [210 => 1], [
+            'target_type' => 'planet', 'origin_target_type' => 'moon', 'origin_moon_orbit' => $orbit,
+        ]);
+        $this->assertSame([], $economy->ships($origin, $orbit));
+
+        $this->travelTo($fleet->arrives_at->addSecond());
+        app(ExplorationMissions::class)->processDue();
+
+        $this->assertSame('spy_detected', $fleet->fresh()->outcome);
+        $this->assertSame('returning', $fleet->fresh()->status);
+        $this->assertSame([], $economy->ships($origin, $orbit));
     }
 
     public function test_colonization_consumes_one_colony_ship_and_rejects_occupied_positions(): void

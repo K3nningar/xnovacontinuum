@@ -39,13 +39,18 @@ class TotpAuthenticator
 
     public function verify(string $secret, string $code, ?int $timestamp = null): bool
     {
+        return $this->counterForCode($secret, $code, $timestamp) !== null;
+    }
+
+    public function counterForCode(string $secret, string $code, ?int $timestamp = null): ?int
+    {
         if (! preg_match('/^\d{6}$/', $code)) {
-            return false;
+            return null;
         }
 
-        $counter = intdiv($timestamp ?? now()->timestamp, 30);
+        $counter = $this->currentCounter($timestamp);
 
-        return hash_equals($this->codeAt($secret, $counter), $code);
+        return hash_equals($this->codeAt($secret, $counter), $code) ? $counter : null;
     }
 
     public function provisioningUri(string $secret, string $email): string
