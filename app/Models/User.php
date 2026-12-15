@@ -159,6 +159,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'registered_vpn' => 'boolean',
             'two_factor_secret' => 'encrypted',
             'two_factor_enabled_at' => 'datetime',
+            'two_factor_last_used_counter' => 'integer',
         ];
     }
 

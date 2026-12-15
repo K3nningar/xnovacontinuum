@@ -136,6 +136,7 @@ class ProfileController extends Controller
             $commander->forceFill([
                 'two_factor_secret' => $secret,
                 'two_factor_enabled_at' => now(),
+                'two_factor_last_used_counter' => null,
                 'remember_token' => Str::random(60),
             ])->save();
 

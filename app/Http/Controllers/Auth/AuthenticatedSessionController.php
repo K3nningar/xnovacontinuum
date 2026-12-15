@@ -15,6 +15,7 @@ use App\Services\TotpAuthenticator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class AuthenticatedSessionController extends Controller
@@ -94,29 +95,37 @@ class AuthenticatedSessionController extends Controller
         $code = $attributes['code'];
         $userId = (int) $request->session()->get('auth.two_factor_user_id', 0);
         $startedAt = (int) $request->session()->get('auth.two_factor_started_at', 0);
-        $account = User::query()->whereKey($userId)->whereNull('universe_id')->first();
+        $account = DB::transaction(function () use ($request, $totp, $code, $userId, $startedAt): User {
+            $account = User::query()->whereKey($userId)->whereNull('universe_id')->lockForUpdate()->first();
 
-        if (! $account?->two_factor_enabled_at || ! $account->two_factor_secret) {
-            $request->session()->forget(['auth.two_factor_user_id', 'auth.two_factor_started_at', 'auth.two_factor_challenge', 'auth.two_factor_remember']);
+            if (! $account?->two_factor_enabled_at || ! $account->two_factor_secret) {
+                $request->session()->forget(['auth.two_factor_user_id', 'auth.two_factor_started_at', 'auth.two_factor_challenge', 'auth.two_factor_remember']);
 
-            throw ValidationException::withMessages(['code' => 'L’authentification à deux facteurs n’est plus configurée. Recommencez la connexion.']);
-        }
+                throw ValidationException::withMessages(['code' => 'L’authentification à deux facteurs n’est plus configurée. Recommencez la connexion.']);
+            }
 
-        if ($startedAt < now()->subMinutes(5)->timestamp) {
-            $request->session()->forget(['auth.two_factor_user_id', 'auth.two_factor_started_at', 'auth.two_factor_challenge', 'auth.two_factor_remember']);
+            if ($startedAt < now()->subMinutes(5)->timestamp) {
+                $request->session()->forget(['auth.two_factor_user_id', 'auth.two_factor_started_at', 'auth.two_factor_challenge', 'auth.two_factor_remember']);
 
-            throw ValidationException::withMessages(['code' => 'La vérification a expiré. Recommencez la connexion.']);
-        }
+                throw ValidationException::withMessages(['code' => 'La vérification a expiré. Recommencez la connexion.']);
+            }
 
-        if (! $totp->verify($account->two_factor_secret, $code)) {
-            throw ValidationException::withMessages(['code' => 'Le code d’authentification à deux facteurs est invalide ou expiré.']);
-        }
+            $counter = $totp->counterForCode($account->two_factor_secret, $code);
+            if ($counter === null || ($account->two_factor_last_used_counter !== null
+                && $counter <= (int) $account->two_factor_last_used_counter)) {
+                throw ValidationException::withMessages(['code' => 'Le code d’authentification à deux facteurs est invalide ou expiré.']);
+            }
 
-        if ($account->isSuspended()) {
-            $request->session()->forget(['auth.two_factor_user_id', 'auth.two_factor_started_at', 'auth.two_factor_challenge']);
+            if ($account->isSuspended()) {
+                $request->session()->forget(['auth.two_factor_user_id', 'auth.two_factor_started_at', 'auth.two_factor_challenge']);
 
-            throw ValidationException::withMessages(['email' => 'Ce compte est temporairement suspendu.']);
-        }
+                throw ValidationException::withMessages(['email' => 'Ce compte est temporairement suspendu.']);
+            }
+
+            $account->forceFill(['two_factor_last_used_counter' => $counter])->save();
+
+            return $account;
+        });
 
         $request->session()->forget('auth.two_factor_remember');
 
