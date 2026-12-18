@@ -22,7 +22,8 @@ test('native reference cards show their rarity without an extension badge', asyn
 
     assert.match(html, /extensionCatalog\.items\.drill\.name/);
     assert.match(html, /rarity:remarkable/);
-    assert.match(html, /extensionCatalog\.referenceOnly/);
+    assert.match(html, /extensionCatalog\.productionUnavailable/);
+    assert.match(html, /\bis-unavailable\b/);
     assert.doesNotMatch(html, /extension:/);
 });
 
@@ -73,7 +74,7 @@ test('reference cards apply every rarity class and share the colored catalog cor
     for (const rarity of rarities) {
         const html = await renderCard({ ...shipNativeItems[0], rarity });
 
-        assert.match(html, new RegExp(`class="card catalog-reference-card rarity-${rarity}"`));
+        assert.match(html, new RegExp(`class="card catalog-reference-card rarity-${rarity}(?: |")`));
         assert.match(css, new RegExp(String.raw`\.rarity-${rarity}\s*\{[^}]*color:`));
     }
 

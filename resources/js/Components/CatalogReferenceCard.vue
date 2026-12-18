@@ -9,7 +9,7 @@ const { t } = useI18n();
 </script>
 
 <template>
-    <article class="card catalog-reference-card" :class="`rarity-${item.rarity}`">
+    <article class="card catalog-reference-card" :class="[`rarity-${item.rarity}`, { 'is-unavailable': item.unavailable }]">
         <div class="img building-pos-image catalog-reference-image">
             <img v-if="referenceElementImage(item)" :src="referenceElementImage(item)" :alt="t(`extensionCatalog.items.${item.key}.name`)" loading="lazy" @error="$event.currentTarget.hidden = true">
             <i class="bi building-image-fallback" :class="item.extension ? 'bi-puzzle' : 'bi-grid'" aria-hidden="true"></i>
@@ -20,7 +20,8 @@ const { t } = useI18n();
             <h3>{{ t(`extensionCatalog.items.${item.key}.name`) }}</h3>
         </div>
         <p v-if="item.effectKey">{{ t(`extensionCatalog.items.${item.effectKey}.effect`) }}</p>
-        <small>{{ t(item.key === 'excavator' ? 'artifactAccessHint' : 'extensionCatalog.referenceOnly') }}</small>
+        <small v-if="item.unavailable" class="catalog-unavailable">{{ t('extensionCatalog.productionUnavailable') }}</small>
+        <small v-else>{{ t(item.key === 'excavator' ? 'artifactAccessHint' : 'extensionCatalog.referenceOnly') }}</small>
     </article>
 </template>
 
@@ -31,4 +32,7 @@ const { t } = useI18n();
 .catalog-reference-heading h3 { margin: 0; color: var(--text); font-size: 14px; }
 .catalog-reference-card p, .catalog-reference-card small { margin: 0; color: #aab8c7; font-size: 11px; line-height: 1.6; }
 .catalog-reference-card small { color: #8291a2; }
+.catalog-reference-card.is-unavailable { filter: grayscale(1); }
+.catalog-reference-card.is-unavailable .catalog-reference-image { opacity: .6; }
+.catalog-reference-card .catalog-unavailable { color: #d3dae0; font-weight: 600; }
 </style>

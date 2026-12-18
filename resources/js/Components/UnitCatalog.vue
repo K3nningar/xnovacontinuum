@@ -18,10 +18,11 @@ import ExpansionBadge from './ExpansionBadge.vue';
 import CatalogGrid from './CatalogGrid.vue';
 import CatalogLegend from './CatalogLegend.vue';
 import CatalogReferenceCard from './CatalogReferenceCard.vue';
+import HudCatalogLayout from './HudCatalogLayout.vue';
 import { catalogCategories, defenceFilters, matchesCatalogCategory, shipFilters } from '../catalogFilters.js';
 import { extensionForItem, unitCatalogSections } from '../expansionCatalog.js';
 
-const props = defineProps({ units: Array, queue: Array, planet: Object, unitType: String, title: String });
+const props = defineProps({ units: Array, queue: Array, planet: Object, unitType: String, title: String, eyebrow: String, heading: String, subtitle: String, icon: String });
 const page = usePage();
 const { t, n, locale } = useI18n();
 // Keep independent selections for the base and extension catalogs.
@@ -52,9 +53,17 @@ function build(unit, event) {
 </script>
 
 <template>
-    <section class="data-panel unit-catalog">
-        <template v-for="section in sections" :key="section.key">
-        <div class="panel-heading" :class="{ 'extension-heading': section.key === 'extension' }"><div><span class="panel-kicker">{{ t(section.key === 'base' ? 'production.installations' : 'extensionCatalog.extensionLabel') }}</span><h2>{{ section.key === 'base' ? title : t('extensionCatalog.shipsHeading') }}</h2></div><span class="panel-count">{{ visibleCount(section) }} / {{ section.items.length }}</span></div>
+    <HudCatalogLayout :eyebrow="eyebrow" :title="heading" :subtitle="subtitle" :icon="icon">
+        <template #sidebar>
+            <section class="production-queue">
+                <div class="panel-heading"><div><span class="panel-kicker">{{ t('production.planetarySite') }}</span><h2>{{ t('production.queue') }}</h2></div><span class="panel-count">{{ queue.length }} / 5</span></div>
+                <article v-for="entry in queue" :key="entry.id" class="unit-queue-row"><span class="queue-position">{{ entry.position }}</span><div><strong>{{ unitName({ code: entry.code, name: entry.name }) }} × {{ entry.quantity }}</strong><small>{{ entry.completed }} {{ t('production.finished') }} · {{ t('production.finish') }} {{ formatDate(entry.completesAt) }}</small><strong class="unit-queue-time">{{ t('units.seconds', { count: format(entry.remainingSeconds) }) }}</strong></div></article>
+                <p v-if="!queue.length" class="queue-empty">{{ t('production.noneInProduction') }}</p>
+            </section>
+        </template>
+        <section v-for="section in sections" :key="section.key" class="data-panel unit-catalog">
+        <div class="panel-heading"><div><span class="panel-kicker">{{ t(section.key === 'base' ? 'production.installations' : 'extensionCatalog.extensionLabel') }}</span><h2>{{ section.key === 'base' ? title : t('extensionCatalog.shipsHeading') }}</h2></div><span class="panel-count">{{ visibleCount(section) }} / {{ section.items.length }}</span></div>
+        <details v-if="section.key === 'base'" class="hud-legend"><summary>{{ t('extensionCatalog.legendTitle') }}</summary><CatalogLegend /></details>
         <CatalogGrid v-model="selectedCategory[section.key]" :items="section.items" :groups="groups" class="catalog-pos-wrap">
             <template v-for="unit in section.items" :key="unit.code">
             <article v-if="typeof unit.code === 'number'" v-show="matchesCatalogCategory(unit, selectedCategory[section.key], sectionCategories(section))" class="card building-pos-card" :class="`rarity-${unit.rarity}`">
@@ -82,16 +91,17 @@ function build(unit, event) {
             <CatalogReferenceCard v-else v-show="matchesCatalogCategory(unit, selectedCategory[section.key], sectionCategories(section))" :item="unit" />
             </template>
         </CatalogGrid>
-        <CatalogLegend v-if="section.key === 'base'" />
-        </template>
-    </section>
-    <section class="data-panel production-queue">
-        <div class="panel-heading"><div><span class="panel-kicker">{{ t('production.planetarySite') }}</span><h2>{{ t('production.queue') }}</h2></div><span class="panel-count">{{ queue.length }} / 5</span></div>
-        <article v-for="entry in queue" :key="entry.id" class="unit-queue-row"><span class="queue-position">{{ entry.position }}</span><div><strong>{{ unitName({ code: entry.code, name: entry.name }) }} × {{ entry.quantity }}</strong><small>{{ entry.completed }} {{ t('production.finished') }} · {{ t('production.finish') }} {{ formatDate(entry.completesAt) }}</small></div><strong class="unit-queue-time">{{ t('units.seconds', { count: format(entry.remainingSeconds) }) }}</strong></article>
-        <p v-if="!queue.length" class="queue-empty">{{ t('production.noneInProduction') }}</p>
-    </section>
+        </section>
+    </HudCatalogLayout>
 </template>
 
 <style scoped>
-.extension-heading { margin-top: 16px; }
+.production-queue { margin: 0; padding-top: 20px; border-top: 1px solid rgba(205, 222, 230, .14); }
+.production-queue .panel-heading { padding: 0 0 10px; }
+.unit-queue-row { grid-template-columns: 25px minmax(0, 1fr); padding: 14px 0; }
+.queue-empty { padding: 14px 0; }
+.hud-legend { padding: 12px 18px 0; }
+.hud-legend summary { color: #b8c8d0; font-size: 11px; cursor: pointer; }
+.hud-legend summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.hud-legend :deep(.catalog-legend) { margin-bottom: 0; }
 </style>

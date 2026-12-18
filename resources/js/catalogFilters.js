@@ -29,7 +29,7 @@ export const defenceFilters = [
 ];
 
 export const officerFilters = [
-    { key: 'production_specialists', icon: 'bi-bar-chart', codes: [601, 603, 605, 607, 'officer:prospector'] },
+    { key: 'production_specialists', icon: 'bi-bar-chart', codes: [601, 603, 605, 607, 'officer:collector'] },
     { key: 'military_specialists', icon: 'bi-crosshair', codes: [602] },
     { key: 'fleet_specialists', icon: 'bi-rocket-takeoff', codes: [604, 610, 611, 612, 613] },
     { key: 'commerce_specialists', icon: 'bi-currency-exchange', codes: [616, 'officer:merchant'] },

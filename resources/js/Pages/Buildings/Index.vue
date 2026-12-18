@@ -17,6 +17,7 @@ import RarityBadge from '../../Components/RarityBadge.vue';
 import CatalogLegend from '../../Components/CatalogLegend.vue';
 import ExpansionReferenceCatalog from '../../Components/ExpansionReferenceCatalog.vue';
 import ExtensionBuildingCard from '../../Components/ExtensionBuildingCard.vue';
+import HudCatalogLayout from '../../Components/HudCatalogLayout.vue';
 import infosFr from '../../i18n/infos-fr.json';
 import { buildingCatalog, buildingCategories, buildingsInCategory } from '../../buildingCatalog.js';
 import { buildingExtensionFilters, buildingExtensionItems } from '../../expansionCatalog.js';
@@ -157,16 +158,16 @@ function upgrade(building) {
 </script>
 
 <template>
+    <div>
     <Head :title="t('buildings.title')" />
     <GameLayout>
         <main class="command-layout">
             <section class="command-content">
                 <div v-if="page.props.flash?.success" class="flash-message" role="status">{{ page.props.flash.success }}</div>
                 <div v-if="Object.keys(page.props.errors || {}).length" class="form-alert" role="alert">{{ Object.values(page.props.errors)[0] }}</div>
-                <div class="command-heading buildings-heading">
-                    <div><p class="eyebrow"><span class="eyebrow-line"></span> {{ t('buildings.eyebrow') }}</p><h1>{{ t('buildings.heading') }}</h1><p class="command-subtitle">{{ t('buildings.subtitle') }}</p></div>
+                <HudCatalogLayout :eyebrow="t('buildings.eyebrow')" :title="t('buildings.heading')" :subtitle="t('buildings.subtitle')" icon="bi-buildings">
+                    <template #sidebar>
                     <label class="planet-select-label" for="selected-planet">{{ t('buildings.planet') }}<select id="selected-planet" :value="selectedPlanet.id" @change="(event) => router.get(route('buildings.index'), { planet: event.target.value }, { preserveState: true })"><option v-for="planet in planets" :key="planet.id" :value="planet.id">{{ planet.name }} · {{ planet.coordinates }}</option></select></label>
-                </div>
                 <section class="building-queue">
                     <div class="queue-summary">
                         <div class="queue-summary-copy">
@@ -210,8 +211,10 @@ function upgrade(building) {
                     </div>
                     <div class="energy-track"><span :style="{ width: `${selectedPlanet.energy.productionLevel}%` }"></span></div>
                 </div>
+                    </template>
                 <section class="buildings-section">
                     <div class="buildings-section-heading"><div><span class="panel-kicker">{{ t('buildings.productionSector') }}</span><h2>{{ t('buildings.availableFacilities') }}</h2></div><span class="panel-count">{{ visibleBuildings.length }} / {{ buildings.length }}</span></div>
+                    <details class="hud-legend"><summary>{{ t('extensionCatalog.legendTitle') }}</summary><CatalogLegend /></details>
                     <div class="pos building-pos">
                         <div class="pos-container">
                             <nav class="pos-menu building-filters" :aria-label="t('buildingFilters.label')">
@@ -252,18 +255,31 @@ function upgrade(building) {
                         </div>
                     </div>
                 </section>
-                <CatalogLegend />
                 <ExpansionReferenceCatalog :items="availableExtensionBuildings" :groups="buildingExtensionFilters" :title="t('extensionCatalog.buildingsHeading')" filter-namespace="buildingFilters">
                     <template #item="{ item, visible }">
                         <ExtensionBuildingCard v-show="visible" :item="item" :planet="selectedPlanet" :faction="factionBuildings[item.key]" :busy="busyBuilding === item.key" @build="upgrade({ key: $event })" />
                     </template>
                 </ExpansionReferenceCatalog>
+                </HudCatalogLayout>
             </section>
         </main>
     </GameLayout>
+    </div>
 </template>
 
 <style scoped>
+.planet-select-label { min-width: 0; width: 100%; }
+.planet-select-label select { width: 100%; min-width: 0; }
+.queue-summary { flex-direction: column; align-items: stretch; }
+.building-queue { margin: 0; }
+.energy-head { grid-template-columns: 1fr 1fr; gap: 14px; }
+.energy-head > div:first-child { grid-column: 1 / -1; }
+.buildings-section { margin-top: 0; }
+.hud-legend { padding-bottom: 12px; }
+.hud-legend summary { color: #b8c8d0; font-size: 11px; cursor: pointer; }
+.hud-legend summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.hud-legend :deep(.catalog-legend) { margin-bottom: 0; }
+:deep(.extension-reference) { margin-top: 0; }
 .building-pos { height: auto; background: transparent; }
 .building-pos .pos-container { display: flex; height: auto; align-items: flex-start; gap: 18px; }
 .building-pos .pos-menu { width: 175px; flex: 0 0 175px; align-items: stretch; gap: 5px; overflow: visible; }
@@ -278,8 +294,8 @@ function upgrade(building) {
 .building-pos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 14px; }
 .building-pos-card { min-width: 0; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); background: rgba(5, 20, 24, .65); }
 .building-pos-card .pos-product { height: 100%; color: var(--text); }
-.building-pos-card .building-pos-image { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; color: var(--accent); background: radial-gradient(circle, rgba(86, 214, 194, .18), #071418); font-size: 40px; }
-.building-pos-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.building-pos-card .building-pos-image { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 80 / 69; overflow: hidden; color: var(--accent); background: radial-gradient(circle, rgba(86, 214, 194, .18), #071418); font-size: 40px; }
+.building-pos-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .building-pos-image img:not([hidden]) + .building-image-fallback { display: none; }
 .building-rarity { position: absolute; top: 10px; left: 10px; padding: 4px 8px; border-radius: 2px; background: rgba(4, 12, 16, .9); font-size: 10px; }
 .building-level { position: absolute; top: 10px; right: 10px; padding: 4px 8px; border: 1px solid rgba(232, 190, 104, .6); color: #e8be68; background: rgba(4, 12, 16, .9); font-size: 10px; }

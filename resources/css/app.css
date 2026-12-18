@@ -260,6 +260,70 @@ h1, h2, h3, p { margin-top: 0; }
     .command-layout { min-height: 0; display: block; padding: 23px 0 35px; }.game-nav { flex-direction: row; gap: 0; margin-bottom: 24px; padding: 0 0 8px; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); }.game-nav > .nav-caption, .nav-universe { display: none; }.game-nav-link { min-height: 37px; flex: 0 0 auto; gap: 6px; margin: 0; padding: 0 10px; font-size: 9px; }.game-nav-link > span { font-size: 12px; }.game-nav-link.active { border-left: 0; border-bottom: 2px solid var(--accent); }.command-heading { align-items: flex-start; flex-direction: column; gap: 11px; margin-bottom: 18px; }.command-heading h1 { font-size: 29px; }.online-pill { margin: 0; }.resource-grid { grid-template-columns: 1fr 1fr; gap: 8px; }.resource-card { min-height: 119px; padding: 13px; }.resource-card strong { margin-top: 14px; font-size: 21px; }.resource-symbol { top: 11px; right: 11px; }.command-panels { margin-top: 10px; }.notice-bar { align-items: flex-start; flex-wrap: wrap; }.notice-bar p { flex: 1; line-height: 1.6; }.notice-status { width: 100%; margin-left: 22px; }
 }
 
+/* Shared in-game HUD shell. */
+.hud-app {
+    --line: rgba(167, 193, 201, .18);
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 75% 0, rgba(47, 93, 93, .12), transparent 42%), #111d26;
+}
+.hud-app .hud-header { gap: 16px; padding: 0 20px; border-bottom: 1px solid rgba(167, 193, 201, .13); background: rgba(23, 35, 44, .97); box-shadow: 0 3px 20px rgba(0, 0, 0, .2); }
+.hud-app .hud-brand { min-width: 233px; gap: 10px; font-size: 15px; letter-spacing: .12em; }
+.hud-app .hud-brand-mark { width: 30px; height: 30px; border: 0; color: #10251f; background: var(--accent); box-shadow: none; font-size: 17px; }
+.hud-app .hud-header .server-status { color: #a7bbb9; font-size: 10px; }
+.hud-app .hud-header .user-menu { display: flex; align-items: center; gap: 14px; }
+.hud-app .hud-header .language-picker select { min-height: 31px; border-color: rgba(167, 193, 201, .2); background: rgba(255, 255, 255, .035); font-size: 11px; }
+.hud-header-action { position: relative; display: inline-flex; width: 38px; height: 38px; align-items: center; justify-content: center; color: #c4d2d3; font-size: 18px; }
+.hud-header-action:hover, .hud-header-action:focus-visible { color: var(--accent); }
+.hud-header-badge, .hud-menu-badge { display: inline-flex; min-width: 19px; height: 19px; align-items: center; justify-content: center; padding: 0 5px; border-radius: 10px; color: #08251d; background: var(--accent); font-size: 10px; font-weight: 700; }
+.hud-header-badge { position: absolute; top: 0; right: -3px; }
+.hud-menu-badge { margin-left: auto; }
+.hud-app .hud-profile-link { gap: 9px; color: #e4efed; }
+.hud-app .hud-profile-avatar { width: 34px; height: 34px; border-color: rgba(129, 199, 186, .4); }
+.hud-app .hud-profile-identity strong { font-size: 12px; font-weight: 600; }
+.hud-app .hud-profile-faction { margin-top: 1px; color: #8da7a6; font-size: 10px; }
+.hud-app .hud-logout { display: inline-flex; align-items: center; gap: 6px; color: #a8bbbc; }
+.hud-app .hud-logout i { font-size: 15px; }
+.hud-app .hud-sidebar { border-right: 1px solid rgba(167, 193, 201, .12); background: rgba(14, 26, 34, .94); }
+.hud-app .hud-sidebar .app-sidebar-content { padding: 8px 0 24px; scrollbar-color: rgba(137, 173, 174, .3) transparent; scrollbar-width: thin; }
+.hud-app .hud-sidebar .menu-header { padding: 18px 20px 7px; color: #829b9c; font-size: 10px; letter-spacing: .11em; }
+.hud-app .hud-sidebar .menu-item .menu-link { min-height: 38px; gap: 4px; padding: 7px 18px; border-left: 2px solid transparent; color: #b1c2c1; font-size: 13px; }
+.hud-app .hud-sidebar .menu-icon { color: #8aa6a5; }
+.hud-app .hud-sidebar .menu-item .menu-link:hover { color: #f0faf7; background: rgba(144, 196, 184, .06); }
+.hud-app .hud-sidebar .menu-item.active .menu-link { border-left-color: var(--accent); color: #e6fff7; background: linear-gradient(90deg, rgba(68, 217, 173, .16), rgba(68, 217, 173, .025)); }
+.hud-app .hud-sidebar .menu-item.active .menu-icon { color: var(--accent); }
+.hud-app .hud-content { padding-top: 24px; }
+.hud-app .hud-content .header-resources { width: 100%; gap: 0; padding: 0 16px; border-color: rgba(167, 193, 201, .16); background: rgba(24, 42, 48, .72); }
+.hud-app .header-resource-scope { flex: 1 1 150px; max-width: none; padding: 13px 15px 13px 0; color: #a9bfbb; font-size: 11px; }
+.hud-app .hud-content .header-resource { flex: 0 1 auto; gap: 9px; min-height: 54px; padding: 8px 18px; border-left: 1px solid rgba(167, 193, 201, .13); }
+.hud-app .header-resource i { font-size: 17px; }
+.hud-app .header-resource > span { display: grid; gap: 2px; }
+.hud-app .header-resource small { color: #91aaa8; font-size: 10px; line-height: 1.1; }
+.hud-app .header-resource strong { color: #e4f2ef; font-size: 13px; font-weight: 600; line-height: 1.2; }
+.hud-app .hud-content .command-layout { padding-top: 24px; }
+.hud-app .hud-content .data-panel, .hud-app .hud-content .resource-card { border-color: rgba(151, 190, 188, .22); background: linear-gradient(145deg, rgba(27, 47, 53, .88), rgba(15, 30, 37, .92)); box-shadow: inset 0 1px rgba(255, 255, 255, .025); }
+.hud-app .hud-content .panel-heading { border-color: rgba(151, 190, 188, .15); }
+.hud-app .hud-content .footer { color: #8da3a3; border-color: rgba(151, 190, 188, .16); }
+.hud-app .hud-header-action:focus-visible, .hud-app .hud-profile-link:focus-visible, .hud-app .hud-logout:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 767px) {
+    .hud-app .hud-header { gap: 8px; padding: 0 10px; }
+    .hud-app .hud-brand { min-width: 0; font-size: 12px; }
+    .hud-app .hud-header .user-menu { gap: 7px; }
+    .hud-app .hud-content { padding-top: 16px; }
+    .hud-app .hud-content .header-resources { flex-wrap: nowrap; overflow-x: auto; padding: 0 10px; }
+    .hud-app .header-resource-scope { flex: 0 0 auto; max-width: 110px; padding: 10px 10px 10px 0; }
+    .hud-app .hud-content .header-resource { flex: 0 0 auto; min-width: 0; padding: 8px 10px; }
+    .hud-app .header-resource strong { font-size: 11px; }
+    .hud-app .header-resource small { font-size: 9px; }
+}
+@media (max-width: 575px) {
+    .hud-app .artifact-menu-link span { display: none; }
+    .hud-app .hud-profile-identity, .hud-app .hud-logout span { display: none; }
+    .hud-app .hud-header .user-menu { gap: 5px; }
+    .hud-app .hud-header-action { width: 32px; }
+    .hud-app .hud-profile-avatar { width: 30px; height: 30px; }
+    .hud-app .hud-logout { padding: 5px; }
+}
+
 .onboarding-panel { max-width: 760px; min-height: 440px; padding: 35px; border: 1px solid var(--line); background: radial-gradient(ellipse at 90% 5%, rgba(32, 104, 102, .14), transparent 42%), linear-gradient(145deg, #0e1721, #0a1119); }
 .onboarding-panel h2 { margin: 18px 0 11px; font-size: clamp(34px, 4vw, 48px); font-weight: 500; letter-spacing: -.055em; line-height: 1.05; }
 .onboarding-panel h2 span { color: var(--accent); }

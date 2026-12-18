@@ -50,14 +50,14 @@ test('the disabled officer module only displays its warning', async () => {
     const html = await renderOfficerPage(false);
 
     assert.match(html, /role="alert"[^>]*>officers\.moduleDisabled/);
-    assert.doesNotMatch(html, /production-queue|officer-points|officers\.staff/);
+    assert.doesNotMatch(html, /officers-queue|officers-points|officers\.staff/);
 });
 
 test('native officer references follow the main catalog filter', async () => {
     const html = await renderOfficerPage(true, 'scientific_specialists');
 
     assert.match(html, /<span>pioneer<\/span>/);
-    assert.match(html, /<span style="display:none;">prospector<\/span>/);
+    assert.match(html, /<span style="display:none;">collector<\/span>/);
 });
 
 test('the enabled officer module displays its catalog and recruitment queue', async () => {
@@ -65,10 +65,10 @@ test('the enabled officer module displays its catalog and recruitment queue', as
 
     assert.doesNotMatch(html, /officers\.moduleDisabled/);
     assert.match(html, /officers\.staff/);
-    assert.match(html, /production-queue/);
-    assert.match(html, /officer-points/);
+    assert.match(html, /officers-queue/);
+    assert.match(html, /officers-points/);
     assert.match(html, /pioneer/);
-    assert.match(html, /prospector/);
+    assert.match(html, /collector/);
 });
 
 test('playable extension officers appear only in the extension section and retain recruitment controls', async () => {
@@ -88,7 +88,7 @@ test('playable extension officers appear only in the extension section and retai
     assert.equal((extension.match(/officer-616/g) ?? []).length >= 1, true);
 
     const filtered = await renderOfficerPage(true, 'all', officers, ['imperial_fleet', 'trading_aces'], 'commerce_specialists');
-    assert.match(filtered, /class="card building-pos-card rarity-legendary" style="display:none;"/);
+    assert.match(filtered, /class="card building-pos-card officers-card rarity-legendary" style="display:none;"/);
     assert.match(filtered, /officer-616/);
 
     const disabled = await renderOfficerPage(true, 'all', officers, ['trading_aces']);

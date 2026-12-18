@@ -94,7 +94,7 @@ test('native references are not extensions and appear in the main catalog catego
     ]);
     assert.deepEqual(officerNativeItems.map(({ key, category, rarity }) => [key, category, rarity]), [
         ['pioneer', 'scientific_specialists', 'legendary'],
-        ['prospector', 'production_specialists', 'legendary'],
+        ['collector', 'production_specialists', 'legendary'],
     ]);
     assert.ok([...moonNativeItems, ...shipNativeItems, ...officerNativeItems].every((item) => !item.extension));
 

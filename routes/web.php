@@ -26,6 +26,7 @@ use App\Http\Controllers\FactionAdminController;
 use App\Http\Controllers\FactionController;
 use App\Http\Controllers\GalaxyController;
 use App\Http\Controllers\MerchantController;
+use App\Http\Controllers\MessageController;
 use App\Http\Controllers\ModuleAdminController;
 use App\Http\Controllers\MoonController;
 use App\Http\Controllers\MultiAccountDeclarationController;
@@ -63,6 +64,13 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::post('/email/verification-notification', [EmailVerificationController::class, 'send'])
         ->middleware('throttle:6,1')->name('verification.send');
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+});
+
+Route::middleware(['auth', 'auth.session', 'verified', EnsureAccountIsActive::class, EnsureTwoFactorIsVerified::class])->group(function () {
+    Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
+    Route::get('/messages/unread', [MessageController::class, 'unread'])->name('messages.unread');
+    Route::post('/messages', [MessageController::class, 'store'])->middleware('throttle:game-action')->name('messages.store');
+    Route::post('/messages/{player}/read', [MessageController::class, 'read'])->whereNumber('player')->name('messages.read');
 });
 
 Route::middleware(['auth', 'auth.session', 'verified', EnsureAccountIsActive::class, EnsureTwoFactorIsVerified::class, ProcessExplorationMissions::class])->group(function () {

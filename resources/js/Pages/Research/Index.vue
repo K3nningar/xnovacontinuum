@@ -7,7 +7,7 @@ Description : Renders the Index Inertia page.
 
 <script setup>
 import { computed, ref } from 'vue';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { route as ziggyRoute } from 'ziggy-js';
 import { useI18n } from 'vue-i18n';
 import GameLayout from '../../Layouts/GameLayout.vue';
@@ -15,6 +15,7 @@ import ElementInfoButton from '../../Components/ElementInfoButton.vue';
 import RarityBadge from '../../Components/RarityBadge.vue';
 import CatalogGrid from '../../Components/CatalogGrid.vue';
 import CatalogLegend from '../../Components/CatalogLegend.vue';
+import HudCatalogLayout from '../../Components/HudCatalogLayout.vue';
 import { catalogCategories, matchesCatalogCategory, researchFilters } from '../../catalogFilters.js';
 import infosFr from '../../i18n/infos-fr.json';
 import { elementImage } from '../../elementImages.js';
@@ -40,16 +41,20 @@ function cancel() { router.delete(route('researches.destroy'), { preserveScroll:
 </script>
 
 <template>
+    <div>
     <Head :title="t('research.title')" />
     <GameLayout>
         <main class="command-layout"><section class="command-content research-content">
             <div v-if="Object.keys(page.props.errors || {}).length" class="form-alert" role="alert">{{ Object.values(page.props.errors)[0] }}</div>
-            <div class="command-heading"><div><p class="eyebrow"><span class="eyebrow-line"></span>{{ t('research.eyebrow') }}</p><h1>{{ t('research.heading') }}</h1><p class="command-subtitle">{{ t('research.subtitle') }}</p><Link class="button button-outline" :href="route('research.tree', { planet: planet.id })">{{ t('nav.technologyTree') }}</Link></div><label class="research-planet-picker" for="research-planet"><span>{{ t('research.activePlanet') }}</span><select id="research-planet" :value="planet.id" @change="router.get(route('research.index'), { planet: $event.target.value }, { preserveState: true, preserveScroll: true })"><option v-for="item in planets" :key="item.id" :value="item.id">{{ item.name }} · {{ item.coordinates }}</option></select></label></div>
+            <HudCatalogLayout :eyebrow="t('research.eyebrow')" :title="t('research.heading')" :subtitle="t('research.subtitle')" icon="bi-beaker">
+                <template #sidebar>
+            <label class="research-planet-picker" for="research-planet"><span>{{ t('research.activePlanet') }}</span><select id="research-planet" :value="planet.id" @change="router.get(route('research.index'), { planet: $event.target.value }, { preserveState: true, preserveScroll: true })"><option v-for="item in planets" :key="item.id" :value="item.id">{{ item.name }} · {{ item.coordinates }}</option></select></label>
             <div class="research-resource-strip"><span><strong>{{ planet.name }}</strong> · {{ t('research.laboratory', { level: planet.laboratory_level }) }}</span><span class="metal-symbol">▰ {{ format(planet.metal) }}</span><span class="crystal-symbol">◇ {{ format(planet.crystal) }}</span><span class="deut-symbol">⬡ {{ format(planet.deuterium) }}</span><span class="energy-positive">ϟ {{ format(planet.energy) }} {{ t('common.energy').toLowerCase() }}</span></div>
             <section v-if="activeResearch" class="research-active-panel"><div class="research-active-icon">⌘</div><div class="research-active-details"><span class="panel-kicker">{{ t('research.inProgress', { level: activeResearch.targetLevel }) }}</span><h2>{{ activeResearch.technologyKey === 'sensors' ? t('galaxy.sensors') : details[activeResearch.technologyKey]?.name }}</h2><p>{{ t('research.laboratoryOf', { planet: activeResearch.planetName, date: date(activeResearch.completesAt) }) }}</p><p v-if="activeResearch.technologyKey === 'sensors'">{{ t('galaxyLegacySensors') }}</p><small>{{ t('research.remaining', { time: duration(activeResearch.remainingSeconds) }) }}</small></div><button class="button button-outline research-cancel" @click="cancel">{{ t('research.cancelRefund') }}</button></section>
+                </template>
             <section class="data-panel research-catalog">
                 <div class="panel-heading"><div><span class="panel-kicker">{{ t('research.available') }}</span><h2>{{ t('research.study') }}</h2></div><span class="panel-count">{{ visibleCount }} / {{ researches.length }}</span></div>
-                <CatalogLegend />
+                <details class="hud-legend"><summary>{{ t('extensionCatalog.legendTitle') }}</summary><CatalogLegend /></details>
                 <CatalogGrid v-model="selectedCategory" :items="researches" :groups="researchFilters" class="catalog-pos-wrap">
                     <article v-for="item in researches" v-show="matchesCatalogCategory(item, selectedCategory, categories)" :key="item.key" class="card building-pos-card" :class="`rarity-${item.rarity}`">
                         <div class="pos-product">
@@ -74,6 +79,20 @@ function cancel() { router.delete(route('researches.destroy'), { preserveScroll:
                     </article>
                 </CatalogGrid>
             </section>
+            </HudCatalogLayout>
         </section></main>
     </GameLayout>
+    </div>
 </template>
+
+<style scoped>
+.research-planet-picker { min-width: 0; }
+.research-planet-picker select { min-width: 0; width: 100%; }
+.research-resource-strip { display: grid; gap: 10px; margin: 0; }
+.research-active-panel { flex-direction: column; align-items: flex-start; margin: 0; }
+.research-cancel { max-width: 100%; margin-left: 0; }
+.hud-legend { padding: 12px 18px 0; }
+.hud-legend summary { color: #b8c8d0; font-size: 11px; cursor: pointer; }
+.hud-legend summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.hud-legend :deep(.catalog-legend) { margin-bottom: 0; }
+</style>

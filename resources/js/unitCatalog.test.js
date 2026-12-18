@@ -23,12 +23,13 @@ async function renderCatalog(enabledExtensions, extensionCategory = 'all') {
         setup: () => ({
             sections, selectedCategory, sectionCategories, matchesCatalogCategory, extensionForItem,
             visibleCount: (section) => section.items.filter((item) => matchesCatalogCategory(item, selectedCategory[section.key], sectionCategories(section))).length,
-            groups: shipFilters, unitType: 'ships', props: { unitType: 'ships' }, title: 'ships', queue: [],
+            groups: shipFilters, unitType: 'ships', props: { unitType: 'ships' }, title: 'ships', eyebrow: '', heading: '', subtitle: '', icon: '', queue: [],
             unitName: (item) => item.key ?? item.name, format: String, formatDate: String,
             requirementName: String, elementImage: () => '', infosFr: {}, build: () => {}, t: (key) => key,
         }),
     });
     app.component('CatalogGrid', { render() { return h('div', this.$slots.default?.()); } });
+    app.component('HudCatalogLayout', { render() { return h('div', [this.$slots.sidebar?.(), this.$slots.default?.()]); } });
     app.component('CatalogReferenceCard', { props: ['item'], render() { return h('span', this.item.key); } });
     app.component('CatalogLegend', { render: () => null });
     app.component('ElementInfoButton', { render: () => null });

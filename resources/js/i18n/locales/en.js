@@ -7,6 +7,11 @@
 
 import mergeMessages from './mergeMessages.js';
 import shared from './en/shared.js';
+import messages from './en/messages.js';
+import artifacts from './en/artifacts.js';
+import factions from './en/factions.js';
+import merchant from './en/merchant.js';
+import extensions from './en/extensions.js';
 import welcome from './en/welcome.js';
 import auth from './en/auth.js';
 import changelog from './en/changelog.js';
@@ -25,4 +30,4 @@ import unitCatalog from './en/unit-catalog.js';
 import shipyard from './en/shipyard.js';
 import defences from './en/defences.js';
 
-export default mergeMessages(shared, welcome, auth, changelog, overview, admin, announcements, declarations, galaxy, moon, buildings, research, combat, fleet, officers, unitCatalog, shipyard, defences);
+export default mergeMessages(shared, messages, artifacts, factions, merchant, extensions, welcome, auth, changelog, overview, admin, announcements, declarations, galaxy, moon, buildings, research, combat, fleet, officers, unitCatalog, shipyard, defences);
