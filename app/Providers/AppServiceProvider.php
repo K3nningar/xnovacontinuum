@@ -28,12 +28,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        RateLimiter::for('login', fn ($request) => Limit::perMinute(5)->by(
-            ((bool) $request->session()->get('auth.two_factor_challenge', false)
-                ? 'two-factor:'.(string) $request->session()->get('auth.two_factor_user_id')
-                : 'login:'.strtolower((string) $request->input('email')))
-            .'|'.$request->ip(),
-        ));
+        RateLimiter::for('login', function ($request) {
+            if ((bool) $request->session()->get('auth.two_factor_challenge', false)) {
+                $accountId = (string) $request->session()->get('auth.two_factor_user_id');
+
+                return [
+                    Limit::perMinute(5)->by('two-factor:'.$accountId.'|'.$request->ip()),
+                    Limit::perHour(5)->by('two-factor-account:'.$accountId),
+                ];
+            }
+
+            return Limit::perMinute(5)->by('login:'.strtolower((string) $request->input('email')).'|'.$request->ip());
+        });
         RateLimiter::for('registration', fn ($request) => Limit::perMinute(20)->by($request->ip()));
         RateLimiter::for('account-universe-select', fn ($request) => Limit::perMinute(30)->by(
             ($request->user()?->commander_id ?? (string) $request->user()?->getAuthIdentifier()).'|'.$request->ip(),
