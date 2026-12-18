@@ -1,3 +1,10 @@
+/*
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.5.0-alpha
+ * Revision : ca395f1
+ * Description : Resolves localized faction catalogs.
+ */
+
 import mergeMessages from './locales/mergeMessages.js';
 
 const domainOrder = ['shared', 'messages', 'artifacts', 'factions', 'merchant', 'extensions', 'welcome', 'auth', 'changelog', 'overview', 'announcements', 'declarations', 'galaxy', 'moon', 'buildings', 'research', 'combat', 'fleet', 'officers', 'unit-catalog', 'shipyard', 'defences'];

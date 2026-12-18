@@ -2,6 +2,13 @@
 
 declare(strict_types=1);
 
+/*
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.5.0-alpha
+ * Revision : ca395f1
+ * Description : Handles private messages between players.
+ */
+
 namespace App\Http\Controllers;
 
 use App\Models\User;

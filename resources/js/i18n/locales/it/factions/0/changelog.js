@@ -10,6 +10,13 @@ export default {
     "unreleased": "Non pubblicato",
     "baseline": "Primo traguardo di sviluppo, non una versione pubblicata. Le date indicano quando sono state apportate le modifiche.",
     "entries": {
+      "securityTwoFactorFleet": "Rafforzati i limiti dei tentativi di autenticazione a due fattori e la gestione delle flotte quando una luna viene distrutta.",
+      "securityTotpFleet": "Impedito il riutilizzo dei codici di autenticazione a due fattori e corretti errori nell’elaborazione delle flotte.",
+      "playerMessaging": "Messaggi privati tra giocatori dello stesso universo, con conversazioni, cronologia e indicatori dei messaggi non letti.",
+      "hudGameInterface": "Interfaccia HUD rinnovata per navigazione, profilo e cataloghi di edifici, ricerca, ufficiali, navi e difese, con accesso dedicato all’albero tecnologico.",
+      "factionTranslations": "Traduzioni organizzate per lingua e fazione, con ripiego sulla fazione di riferimento e amministrazione condivisa.",
+      "unavailableShips": "Trivella, esploratore, mietitore, super trasporto e trasporto colossale sono disattivati e non possono essere prodotti.",
+      "securityAuthenticationProduction": "Rafforzati autenticazione, controlli di visibilità e produzione e gestione delle flotte.",
       "securityCarbon": "Carbon è stato aggiornato alla versione 3.15.2 per correggere due vulnerabilità di esaurimento della CPU (CVE-2026-141398 e CVE-2026-140253).",
       "securityVueI18n": "Vue I18n è stato aggiornato alla versione 11.4.28 per correggere una vulnerabilità XSS legata al rendering lato server (CVE-2026-144406).",
       "securityWs": "La dipendenza indiretta opzionale ws è stata aggiornata alla versione 8.23.2 per correggere una vulnerabilità di denial of service dovuta all’esaurimento della memoria (CVE-2026-140009).",

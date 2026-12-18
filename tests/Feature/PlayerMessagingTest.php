@@ -2,6 +2,13 @@
 
 declare(strict_types=1);
 
+/*
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.5.0-alpha
+ * Revision : ca395f1
+ * Description : Tests private player messaging.
+ */
+
 namespace Tests\Feature;
 
 use App\Models\Universe;
@@ -9,6 +16,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class PlayerMessagingTest extends TestCase
@@ -70,6 +78,21 @@ class PlayerMessagingTest extends TestCase
         $this->actingAs($account)->get(route('messages.index'))->assertForbidden();
         $this->post(route('messages.store'), [])->assertForbidden();
         $this->getJson(route('messages.unread'))->assertJsonPath('count', 0);
+    }
+
+    #[TestWith(['GET', 'messages.index'])]
+    #[TestWith(['GET', 'messages.unread'])]
+    #[TestWith(['POST', 'messages.store'])]
+    #[TestWith(['POST', 'messages.read'])]
+    public function test_messaging_requires_verified_two_factor_session(string $method, string $routeName): void
+    {
+        $universe = Universe::query()->create(['name' => 'Test', 'slug' => 'test']);
+        $account = User::factory()->create(['two_factor_enabled_at' => now()]);
+        $player = User::factory()->create(['universe_id' => $universe->id, 'commander_id' => $account->commander_id]);
+
+        $this->actingAs($player)->call($method, route($routeName, $routeName === 'messages.read' ? ['player' => 1] : []))
+            ->assertRedirect(route('login'));
+        $this->assertGuest();
     }
 
     public function test_conversation_history_is_paginated_and_replies_can_target_a_player_id(): void
