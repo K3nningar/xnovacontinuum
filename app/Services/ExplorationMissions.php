@@ -213,7 +213,7 @@ class ExplorationMissions
             default => 'planet',
         };
         $expectedType = match ($mission) {
-            'destroy_moon' => 'moon',
+            'destroy_moon' => in_array($targetType, ['moon', 'planet'], true) ? $targetType : null,
             'recycle' => in_array($targetType, ['asteroid', 'debris'], true) ? $targetType : null,
             'station' => in_array($targetType, ['depot', 'planet', 'moon'], true) ? $targetType : null,
             'transport', 'attack', 'spy' => in_array($targetType, ['planet', 'moon'], true) ? $targetType : null,
@@ -295,6 +295,9 @@ class ExplorationMissions
             && (! $target || (int) $target->user_id === (int) $user->id || $target->destroyed_at)) {
             throw ValidationException::withMessages(['target' => 'La mission nécessite une planète appartenant à un autre commandant.']);
         }
+        if ($mission === 'destroy_moon' && $target && (int) $target->user_id === (int) $user->id) {
+            throw ValidationException::withMessages(['target' => 'La planète ou la lune ciblée doit appartenir à un joueur ennemi.']);
+        }
         if ($target && (int) $target->user_id !== (int) $user->id
             && in_array($mission, ['attack', 'spy', 'destroy_moon', 'destroy_planet'], true)
             && app(FactionDiplomacy::class)->relation($user, $target->user) === 'allied') {
@@ -346,7 +349,7 @@ class ExplorationMissions
                 throw ValidationException::withMessages(['target' => 'Aucun débris orbital n’est présent à cette position.']);
             }
         }
-        if ($targetType === 'moon') {
+        if ($targetType === 'moon' || $mission === 'destroy_moon') {
             if (! in_array($mission, ['transport', 'attack', 'spy', 'station', 'destroy_moon'], true)) {
                 throw ValidationException::withMessages(['target_type' => 'Cette mission ne peut pas cibler une lune.']);
             }
@@ -927,9 +930,6 @@ class ExplorationMissions
         }
         $orbit = (int) $fleet->moon_orbit;
         $fleet->mission_report = ['moonDestruction' => ['destroyed' => $destroyed, 'chancePercent' => $chance, 'orbit' => $orbit, 'type' => 'moon']];
-        if ($fleet->origin_orbit && $deathStars > 0) {
-            $this->moonEconomy()->removeShips($fleet->originPlanet, (int) $fleet->origin_orbit, [214 => $deathStars]);
-        }
         $fleet->ships = [];
         $fleet->outcome = $destroyed ? 'moon_destroyed' : 'moon_survived';
     }

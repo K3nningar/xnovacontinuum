@@ -8,6 +8,7 @@ use App\Services\TotpAuthenticator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -286,6 +287,70 @@ class ProfileControllerTest extends TestCase
         $this->travel(30)->seconds();
         $this->post(route('login'), ['code' => $totp->currentCode($secret)])->assertRedirect(route('account.universes'));
         $this->assertAuthenticatedAs($account);
+    }
+
+    public function test_two_factor_attempts_are_limited_per_account_across_challenge_restarts_and_ips(): void
+    {
+        $this->travelTo('2026-11-20 12:00:00');
+        $account = User::factory()->create([
+            'email' => 'limited-factor@example.test',
+            'password' => 'original-password',
+            'two_factor_secret' => 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',
+            'two_factor_enabled_at' => now(),
+        ]);
+        $totp = app(TotpAuthenticator::class);
+        $invalidCode = str_pad((string) (((int) $totp->currentCode($account->two_factor_secret) + 1) % 1_000_000), 6, '0', STR_PAD_LEFT);
+        RateLimiter::clear('two-factor-account:'.$account->id);
+
+        for ($attempt = 1; $attempt <= 5; $attempt++) {
+            $ip = '192.0.2.'.$attempt;
+            if ($attempt > 1) {
+                $this->withServerVariables(['REMOTE_ADDR' => $ip])
+                    ->get(route('login', ['restart_two_factor' => 1]))
+                    ->assertRedirect(route('login'));
+            }
+            $this->withServerVariables(['REMOTE_ADDR' => $ip])
+                ->post(route('login'), ['email' => $account->email, 'password' => 'original-password'])
+                ->assertRedirect();
+            $this->withServerVariables(['REMOTE_ADDR' => $ip])
+                ->post(route('login'), ['code' => $invalidCode])
+                ->assertSessionHasErrors('code');
+        }
+
+        $this->travel(6)->minutes();
+        $ip = '192.0.2.6';
+        $this->withServerVariables(['REMOTE_ADDR' => $ip])
+            ->get(route('login', ['restart_two_factor' => 1]))
+            ->assertRedirect(route('login'));
+        $this->withServerVariables(['REMOTE_ADDR' => $ip])
+            ->post(route('login'), ['email' => $account->email, 'password' => 'original-password'])
+            ->assertRedirect();
+
+        $this->withServerVariables(['REMOTE_ADDR' => $ip])
+            ->post(route('login'), ['code' => $invalidCode])
+            ->assertTooManyRequests();
+
+        $this->assertGuest();
+    }
+
+    public function test_password_login_attempts_remain_limited_per_ip(): void
+    {
+        $email = 'ip-limited-login@example.test';
+        $ip = '192.0.2.20';
+        User::factory()->create(['email' => $email, 'password' => 'original-password']);
+        RateLimiter::clear('login:'.$email.'|'.$ip);
+
+        for ($attempt = 1; $attempt <= 5; $attempt++) {
+            $this->withServerVariables(['REMOTE_ADDR' => $ip])
+                ->post(route('login'), ['email' => $email, 'password' => 'wrong-password'])
+                ->assertSessionHasErrors('email');
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => $ip])
+            ->post(route('login'), ['email' => $email, 'password' => 'wrong-password'])
+            ->assertTooManyRequests();
+
+        $this->assertGuest();
     }
 
     public function test_two_factor_challenge_expires_after_five_minutes(): void

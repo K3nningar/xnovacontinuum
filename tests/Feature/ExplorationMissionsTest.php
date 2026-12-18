@@ -757,6 +757,68 @@ class ExplorationMissionsTest extends TestCase
         ])->assertSessionHasErrors('moon_orbit');
     }
 
+    public function test_deathstars_dispatched_from_a_moon_are_not_debited_again_on_arrival(): void
+    {
+        $this->forceOutcome(1);
+        [$attacker, $home] = $this->player();
+        [, $target] = $this->opponent($attacker);
+        $originOrbit = $this->moonOrbit($attacker, $home);
+        $targetOrbit = $this->moonOrbit($attacker, $target);
+        $attacker->forceFill([
+            'military_technology_level' => 100,
+            'spy_technology_level' => abs($target->position - $home->position),
+        ])->save();
+        $economy = app(MoonEconomy::class);
+        $originStock = $economy->stock($home, ['orbit' => $originOrbit]);
+        $economy->setShips($home, $originOrbit, [214 => 1]);
+        DB::table('moon_stocks')->where('id', $originStock->id)->update(['deuterium' => 100]);
+
+        $fleet = app(ExplorationMissions::class)->send($attacker, $home, 'destroy_moon', 1, $target->system, $target->position, [214 => 1], [
+            'target_type' => 'moon',
+            'moon_orbit' => $targetOrbit,
+            'origin_target_type' => 'moon',
+            'origin_moon_orbit' => $originOrbit,
+        ]);
+        $this->assertSame([], $economy->ships($home, $originOrbit));
+
+        $this->travelTo($fleet->arrives_at->addSecond());
+        app(ExplorationMissions::class)->processDue();
+
+        $this->assertSame('returning', $fleet->fresh()->status);
+        $this->assertSame([], $economy->ships($home, $originOrbit));
+
+        $this->travelTo($fleet->returns_at->addSecond());
+        app(ExplorationMissions::class)->processDue();
+
+        $this->assertSame('completed', $fleet->fresh()->status);
+        $this->assertSame([214 => 1], $economy->ships($home, $originOrbit));
+    }
+
+    public function test_destroy_moon_rejects_targets_in_the_players_own_empire_at_dispatch(): void
+    {
+        [$attacker, $home] = $this->player();
+        $attacker->forceFill(['spy_technology_level' => 0])->save();
+        $home->forceFill(['unit_214' => 1])->save();
+        $orbit = $this->moonOrbit($attacker, $home);
+        $payload = [
+            'mission' => 'destroy_moon',
+            'galaxy' => 1,
+            'system' => $home->system,
+            'position' => $home->position,
+            'moon_orbit' => $orbit,
+            'ships' => [214 => 1],
+        ];
+
+        foreach (['moon', 'planet'] as $targetType) {
+            $this->actingAs($attacker)->from(route('galaxy.index'))
+                ->post(route('planet.missions.store', $home), [...$payload, 'target_type' => $targetType])
+                ->assertSessionHasErrors('target');
+        }
+
+        $this->assertDatabaseCount('fleets', 0);
+        $this->assertSame(1, (int) $home->fresh()->unit_214);
+    }
+
     public function test_experimental_destroyer_is_disabled_by_default_and_requires_feature_flag(): void
     {
         [$attacker, $home] = $this->player();
