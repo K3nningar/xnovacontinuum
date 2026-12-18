@@ -12,6 +12,10 @@ import en from './locales/en.js';
 import de from './locales/de.js';
 import es from './locales/es.js';
 import it from './locales/it.js';
+import { setFactionMessages } from './factionMessages.js';
+
+const baseMessagesByLocale = { fr, en, de, es, it };
+let activeFaction;
 
 // Keep the supported-locale allowlist in one place for the picker and saved-value validation.
 export const supportedLocales = ['en', 'fr', 'de', 'es', 'it'];
@@ -37,7 +41,7 @@ export const i18n = createI18n({
     locale: initialLocale(),
     // English is the fallback for any translation key missing from the selected locale.
     fallbackLocale: 'en',
-    messages: { fr, en, de, es, it },
+    messages: { ...baseMessagesByLocale },
     // The "game" format keeps displayed resource and counter values grouped and integer-only.
     numberFormats: {
         fr: { game: { style: 'decimal', useGrouping: true, maximumFractionDigits: 0 } },
@@ -47,6 +51,14 @@ export const i18n = createI18n({
         it: { game: { style: 'decimal', useGrouping: true, maximumFractionDigits: 0 } },
     },
 });
+
+export function setFaction(factionKey, modules) {
+    const nextFaction = factionKey == null ? null : String(factionKey);
+    if (activeFaction === nextFaction) return;
+
+    setFactionMessages(i18n.global, baseMessagesByLocale, modules, nextFaction);
+    activeFaction = nextFaction;
+}
 
 export function setLocale(locale) {
     // Do not update the UI or persistence layers for a locale outside the application allowlist.

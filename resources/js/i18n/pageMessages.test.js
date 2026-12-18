@@ -29,6 +29,45 @@ test('locale dictionaries are physically split by page type', () => {
     assert.equal(Object.hasOwn(frResearch, 'dashboard'), false);
 });
 
+test('domain files own their translations without changing the assembled catalogs', async () => {
+    const extensionItems = {
+        buildings: ['recruitment_center', 'excavator', 'particle_accelerator'],
+        moon: ['spatial_dock'],
+        shipyard: ['super_cargo', 'colossal_cargo', 'drill', 'scout', 'reaper'],
+        officers: ['merchant', 'pioneer', 'collector'],
+        artifacts: ['synchronous_metaflux', 'crystallium_9', 'pyroplasma_nova'],
+    };
+
+    for (const [locale, translations] of Object.entries(locales)) {
+        const shared = (await import(`./locales/${locale}/shared.js`)).default;
+        for (const namespace of ['messages', 'artifacts', 'factions', 'factionEditor', 'merchant', 'extensionCatalog', 'officers', 'officerNames', 'elementDescriptions']) {
+            assert.equal(Object.hasOwn(shared, namespace), false, `${locale} shared still contains ${namespace}`);
+        }
+
+        for (const [domain, keys] of Object.entries(extensionItems)) {
+            const file = (await import(`./locales/${locale}/${domain}.js`)).default;
+            for (const key of keys) {
+                assert.ok(file.extensionCatalog.items[key], `${locale} ${domain} is missing ${key}`);
+                assert.deepEqual(file.extensionCatalog.items[key], translations.extensionCatalog.items[key], `${locale} ${domain} is missing ${key}`);
+            }
+        }
+
+        for (const [domain, namespaces] of Object.entries({ messages: ['messages'], artifacts: ['artifacts', 'artifactNeedsExcavator', 'artifactAccessHint'], factions: ['factions', 'factionEditor'], merchant: ['merchant'] })) {
+            const file = (await import(`./locales/${locale}/${domain}.js`)).default;
+            for (const namespace of namespaces) {
+                assert.deepEqual(file[namespace], translations[namespace], `${locale} ${domain} is missing ${namespace}`);
+            }
+        }
+
+        const extensions = (await import(`./locales/${locale}/extensions.js`)).default;
+        const officers = (await import(`./locales/${locale}/officers.js`)).default;
+        assert.deepEqual(extensions.extensionCatalog.packs, translations.extensionCatalog.packs);
+        assert.equal(officers.officers.merchant, translations.officers.merchant);
+        assert.equal(officers.officerNames.merchant, translations.officerNames.merchant);
+        assert.equal(officers.elementDescriptions.officer_merchant, translations.elementDescriptions.officer_merchant);
+    }
+});
+
 test('page translation output contains only the namespaces assigned to that page', () => {
     const messages = getPageTranslations(fr, 'galaxy');
 
@@ -66,8 +105,8 @@ test('welcome and changelog scopes include current release translations in every
 
 test('extension legends, item effects, and category labels are localized for every catalog page', () => {
     const catalogPages = ['buildings', 'moonBuildings', 'research', 'shipyard', 'defences', 'officers'];
-    const effectKeys = ['excavator', 'particle_accelerator', 'spatial_dock', 'collector', 'pioneer', 'prospector', 'synchronous_metaflux', 'crystallium_9', 'pyroplasma_nova'];
-    const itemKeys = ['recruitment_center', 'excavator', 'particle_accelerator', 'spatial_dock', 'super_cargo', 'colossal_cargo', 'drill', 'scout', 'reaper', 'collector', 'pioneer', 'prospector', 'synchronous_metaflux', 'crystallium_9', 'pyroplasma_nova'];
+    const effectKeys = ['excavator', 'particle_accelerator', 'spatial_dock', 'merchant', 'pioneer', 'collector', 'synchronous_metaflux', 'crystallium_9', 'pyroplasma_nova'];
+    const itemKeys = ['recruitment_center', 'excavator', 'particle_accelerator', 'spatial_dock', 'super_cargo', 'colossal_cargo', 'drill', 'scout', 'reaper', 'merchant', 'pioneer', 'collector', 'synchronous_metaflux', 'crystallium_9', 'pyroplasma_nova'];
     const catalogFilterKeys = ['advanced', 'basic', 'weapons', 'engines', 'cargo_ships', 'civilian_ships', 'fighters', 'line_ships', 'support', 'siege_ships', 'interceptors', 'flagships', 'military_defence', 'civilian_defence', 'production_specialists', 'military_specialists', 'fleet_specialists', 'commerce_specialists', 'scientific_specialists', 'defence_specialists', 'special_officers'];
 
     for (const [locale, translations] of Object.entries(locales)) {
@@ -134,6 +173,19 @@ test('officer information descriptions are localized for every officer', () => {
     }
 
     assert.equal(getPageTranslations(fr, 'officers').elementDescriptions.officer_geologist, fr.elementDescriptions.officer_geologist);
+});
+
+test('merchant and collector extension labels refer to the correct officers', () => {
+    for (const [locale, translations] of Object.entries(locales)) {
+        const items = translations.extensionCatalog.items;
+        assert.equal(items.merchant.name, translations.officerNames.merchant, `${locale} merchant name differs`);
+        assert.ok(items.collector.name, `${locale} collector name is missing`);
+        assert.ok(items.collector.effect, `${locale} collector effect is missing`);
+        assert.equal(Object.hasOwn(items, 'prospector'), false);
+    }
+
+    assert.equal(fr.extensionCatalog.items.merchant.name, 'Axiom Le Collectionneur');
+    assert.equal(fr.extensionCatalog.items.collector.name, 'Prospectrice Juno Karst (Collecteur)');
 });
 
 test('the administration scope includes module settings and officer names', () => {

@@ -25,21 +25,21 @@ export const moonNativeItems = [
 ];
 
 export const shipExtensionItems = [
-    { key: 'super_cargo', code: 'ship:super_cargo', category: 'cargo_ships', extension: 'trading_aces', rarity: 'exceptional' },
-    { key: 'colossal_cargo', code: 'ship:colossal_cargo', category: 'cargo_ships', extension: 'trading_aces', rarity: 'epic' },
+    { key: 'super_cargo', code: 'ship:super_cargo', category: 'cargo_ships', extension: 'trading_aces', rarity: 'exceptional', unavailable: true },
+    { key: 'colossal_cargo', code: 'ship:colossal_cargo', category: 'cargo_ships', extension: 'trading_aces', rarity: 'epic', unavailable: true },
 ];
 
 export const shipNativeItems = [
-    { key: 'drill', code: 'ship:drill', category: 'civilian_ships', rarity: 'remarkable' },
-    { key: 'scout', code: 'ship:scout', category: 'civilian_ships', rarity: 'remarkable' },
-    { key: 'reaper', code: 'ship:reaper', category: 'siege_ships', rarity: 'legendary' },
+    { key: 'drill', code: 'ship:drill', category: 'civilian_ships', rarity: 'remarkable', unavailable: true },
+    { key: 'scout', code: 'ship:scout', category: 'civilian_ships', rarity: 'remarkable', unavailable: true },
+    { key: 'reaper', code: 'ship:reaper', category: 'siege_ships', rarity: 'legendary', unavailable: true },
 ];
 
 export const officerExtensionItems = [];
 
 export const officerNativeItems = [
     { key: 'pioneer', code: 'officer:pioneer', category: 'scientific_specialists', rarity: 'legendary', effectKey: 'pioneer' },
-    { key: 'prospector', code: 'officer:prospector', category: 'production_specialists', rarity: 'legendary', effectKey: 'prospector' },
+    { key: 'collector', code: 'officer:collector', category: 'production_specialists', rarity: 'legendary', effectKey: 'collector' },
 ];
 
 export const artifactExtensionItems = [

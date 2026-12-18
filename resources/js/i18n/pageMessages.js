@@ -39,6 +39,7 @@ export const pageTranslationPaths = {
     dashboard: ['dashboard', 'overviewClock', 'overviewIncoming', 'overviewView', 'overviewDefences', 'overview', 'galaxyMoon', 'factions'],
     admin: ['admin', 'adminModules', 'extensionSettings', 'extensionCatalog.packs', 'adminFlights', 'adminStats', 'adminLevels', 'adminPlayerDetails', 'adminAudit', 'adminModeration', 'adminUniverses', 'licenseKeys', 'changelogManual', 'changelogPublication', 'factions', 'factionEditor', 'buildingCatalog', 'unitNames', 'officerNames'],
     announcements: ['announcements', 'admin.previous', 'admin.next'],
+    messages: ['messages'],
     declarations: ['multiAccounts', 'admin.previous', 'admin.next'],
     galaxy: ['galaxyLegacySensors', 'galaxyMap', 'galaxyCombatLimit', 'galaxyEncounter', 'galaxyEarlyReturn', 'galaxyMoon', 'galaxyShipsFound', 'galaxyMissions', 'galaxyConcentrationNote', 'galaxy', 'unitNames', 'fleet.ship', 'common.select', 'factions'],
     moon: ['moonLogistics', 'galaxyMissions', 'galaxyMoon', 'fleet.ship', 'buildingCatalog', 'overview.returning', 'overview.outbound', 'units.endsAt'],

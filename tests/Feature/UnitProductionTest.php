@@ -22,11 +22,43 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class UnitProductionTest extends TestCase
 {
     use RefreshDatabase;
+
+    #[TestWith(['ship:drill'])]
+    #[TestWith(['ship:scout'])]
+    #[TestWith(['ship:reaper'])]
+    #[TestWith(['ship:super_cargo'])]
+    #[TestWith(['ship:colossal_cargo'])]
+    public function test_reference_ships_cannot_be_produced_with_forged_requests(string $code): void
+    {
+        $planet = $this->createPlanet(['hangar_level' => 20, 'robot_factory_level' => 20, 'metal' => 1000000, 'crystal' => 1000000, 'deuterium' => 1000000]);
+
+        $this->actingAs($planet->user)->from(route('shipyard.index'))
+            ->post(route('planet.ships.store', $planet), ['code' => $code, 'quantity' => 1])
+            ->assertRedirect(route('shipyard.index'))
+            ->assertSessionHasErrors('code');
+
+        $this->assertDatabaseCount('planet_unit_queues', 0);
+        $this->assertDatabaseHas('planets', ['id' => $planet->id, 'metal' => 1000000, 'crystal' => 1000000, 'deuterium' => 1000000]);
+    }
+
+    public function test_unknown_numeric_ship_codes_cannot_be_produced(): void
+    {
+        $planet = $this->createPlanet(['hangar_level' => 20, 'robot_factory_level' => 20, 'metal' => 1000000, 'crystal' => 1000000, 'deuterium' => 1000000]);
+
+        $this->actingAs($planet->user)->from(route('shipyard.index'))
+            ->post(route('planet.ships.store', $planet), ['code' => 999999, 'quantity' => 1])
+            ->assertRedirect(route('shipyard.index'))
+            ->assertSessionHasErrors(['unit' => 'Cette unité ou quantité est invalide.']);
+
+        $this->assertDatabaseCount('planet_unit_queues', 0);
+        $this->assertDatabaseHas('planets', ['id' => $planet->id, 'metal' => 1000000, 'crystal' => 1000000, 'deuterium' => 1000000]);
+    }
 
     public function test_disabled_extension_blocks_production_and_preserves_pending_units_until_reenabled(): void
     {

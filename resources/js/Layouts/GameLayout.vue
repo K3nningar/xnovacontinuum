@@ -6,7 +6,7 @@ Description : Defines the shared GameLayout Vue layout.
 -->
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Link, usePage } from '@inertiajs/vue3';
 import LocaleSwitcher from '../Components/LocaleSwitcher.vue';
@@ -17,6 +17,29 @@ const props = defineProps({ livePlanets: { type: Array, default: null }, liveMoo
 const { t, n } = useI18n();
 const route = (name, params) => ziggyRoute(name, params, true, page.props.ziggy);
 const menuOpen = ref(false);
+const unreadMessages = ref(0);
+let unreadTimer;
+
+async function refreshUnreadMessages() {
+    if (!page.props.auth?.user?.universe_id || document.hidden) return;
+    try {
+        const response = await fetch(route('messages.unread'), { headers: { Accept: 'application/json' } });
+        if (response.ok) unreadMessages.value = (await response.json()).count;
+    } catch {
+        // The next refresh will retry after a transient connection failure.
+    }
+}
+
+onMounted(() => {
+    refreshUnreadMessages();
+    unreadTimer = window.setInterval(refreshUnreadMessages, 10000);
+    document.addEventListener('visibilitychange', refreshUnreadMessages);
+});
+onUnmounted(() => {
+    window.clearInterval(unreadTimer);
+    document.removeEventListener('visibilitychange', refreshUnreadMessages);
+});
+watch(() => page.url, refreshUnreadMessages);
 // Admin navigation is exposed only when the shared Inertia user payload meets the minimum admin level.
 const navigation = computed(() => [
     { route: 'dashboard', component: 'Dashboard', label: 'nav.command', icon: 'bi-cpu' },
@@ -31,6 +54,7 @@ const navigation = computed(() => [
     { route: 'research.tree', component: 'Research/TechnologyGraph', label: 'nav.technologyTree', icon: 'bi-diagram-3' },
     { route: 'fleet.index', component: 'Fleet/Index', label: 'nav.fleet', icon: 'bi-send' },
     { route: 'combat-simulator.index', component: 'Combat/Index', label: 'nav.combatSimulator', icon: 'bi-crosshair' },
+    ...(page.props.auth?.user?.universe_id ? [{ route: 'messages.index', component: 'Messages/Index', label: 'messages.title', icon: 'bi-envelope' }] : []),
     { route: 'announcements.index', component: 'Announcements/Index', label: 'announcements.title', icon: 'bi-megaphone' },
     { route: 'multi-accounts.index', component: 'MultiAccounts/Index', label: 'nav.multiAccounts', icon: 'bi-person-lines-fill' },
     ...(Number(page.props.auth?.user?.admin_level ?? 0) >= 1
@@ -40,6 +64,15 @@ const navigation = computed(() => [
         ? [{ route: 'admin.license-keys', component: 'Admin/LicenseKeys', label: 'nav.licenseKeys', icon: 'bi-key' }]
         : []),
 ]);
+const navigationGroups = computed(() => [
+    { label: 'hud.technologyGroup', routes: ['research.tree'] },
+    { label: 'hud.commandGroup', routes: ['dashboard', 'galaxy.index'] },
+    { label: 'hud.empireGroup', routes: ['buildings.index', 'moon.buildings', 'research.index', 'shipyard.index', 'defences.index', 'officers.index', 'merchant.index'] },
+    { label: 'hud.operationsGroup', routes: ['fleet.index', 'combat-simulator.index'] },
+    { label: 'hud.communityGroup', routes: ['messages.index', 'announcements.index', 'multi-accounts.index'] },
+    { label: 'admin.title', routes: ['admin.index', 'admin.license-keys'] },
+].map((group) => ({ ...group, items: group.routes.map((name) => navigation.value.find((item) => item.route === name)).filter(Boolean) }))
+    .filter((group) => group.items.length));
 // Show the selected world's stock when scoped to a planet; admin and empire views aggregate all planets.
 const resources = computed(() => {
     const planets = props.livePlanets ?? page.props.planets ?? [];
@@ -74,19 +107,29 @@ function formatResource(value) {
             </button>
             <Link class="hud-brand" :href="route('dashboard')"><span class="hud-brand-mark" aria-hidden="true">X</span><span>XNOVA</span></Link>
             <div class="server-status"><span class="status-dot"></span> {{ t('nav.online') }}</div>
-            <Link v-if="page.props.artifactMenuAvailable" class="artifact-menu-link" :href="route('artifacts.index')"><i class="bi bi-gem" aria-hidden="true"></i> {{ t('artifacts.title') }}</Link>
-            <div class="user-menu"><LocaleSwitcher /><span class="commander-label">{{ t('nav.commander') }}</span><Link class="hud-profile-link" :href="route('profile.show')"><img v-if="page.props.auth.user.avatar_url" class="hud-profile-avatar" :src="page.props.auth.user.avatar_url" alt=""><span v-else class="hud-profile-avatar hud-profile-avatar-fallback" aria-hidden="true">{{ page.props.auth.user.name.slice(0, 1).toUpperCase() }}</span><span class="hud-profile-identity"><strong>{{ page.props.auth.user.name }}</strong><span v-if="page.props.auth.user.faction" class="hud-profile-faction" :title="`${t('nav.faction')} : ${page.props.auth.user.faction.name}`">{{ t('nav.faction') }} · {{ page.props.auth.user.faction.name }}</span></span></Link><Link class="text-link" :href="route('logout')" method="post" as="button">{{ t('nav.logout') }}</Link></div>
+            <Link v-if="page.props.artifactMenuAvailable" class="artifact-menu-link" :href="route('artifacts.index')" :aria-label="t('artifacts.title')" :title="t('artifacts.title')"><i class="bi bi-gem" aria-hidden="true"></i> <span>{{ t('artifacts.title') }}</span></Link>
+            <div class="user-menu">
+                <Link v-if="page.props.auth.user.universe_id" class="hud-header-action" :href="route('messages.index')" :aria-label="unreadMessages ? t('messages.unread', { count: unreadMessages }) : t('messages.title')" :title="t('messages.title')">
+                    <i class="bi bi-envelope" aria-hidden="true"></i><span v-if="unreadMessages" class="hud-header-badge" aria-hidden="true">{{ unreadMessages }}</span>
+                </Link>
+                <LocaleSwitcher />
+                <Link class="hud-profile-link" :href="route('profile.show')"><img v-if="page.props.auth.user.avatar_url" class="hud-profile-avatar" :src="page.props.auth.user.avatar_url" alt=""><span v-else class="hud-profile-avatar hud-profile-avatar-fallback" aria-hidden="true">{{ page.props.auth.user.name.slice(0, 1).toUpperCase() }}</span><span class="hud-profile-identity"><strong>{{ page.props.auth.user.name }}</strong><span class="hud-profile-faction" :title="page.props.auth.user.faction?.name">{{ page.props.auth.user.faction?.name ?? t('nav.commander') }}</span></span></Link>
+                <Link class="text-link hud-logout" :href="route('logout')" method="post" as="button" :aria-label="t('nav.logout')" :title="t('nav.logout')"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>{{ t('nav.logout') }}</span></Link>
+            </div>
         </header>
         <aside id="game-navigation" class="app-sidebar hud-sidebar">
             <div class="app-sidebar-content">
                 <nav class="menu" :aria-label="t('hud.navigation')">
-                    <div class="menu-header">{{ t('hud.navigation') }}</div>
-                    <div v-for="item in navigation" :key="item.route" class="menu-item" :class="{ active: page.component === item.component }">
-                        <Link class="menu-link" :href="route(item.route, item.route === 'moon.buildings' && page.props.planet && page.props.moon ? { planet: page.props.planet.id, orbit: page.props.moon.orbit } : undefined)" :aria-current="page.component === item.component ? 'page' : undefined" @click="menuOpen = false">
+                    <template v-for="group in navigationGroups" :key="group.label">
+                    <div class="menu-header">{{ t(group.label) }}</div>
+                    <div v-for="item in group.items" :key="item.route" class="menu-item" :class="{ active: page.component === item.component }">
+                        <Link class="menu-link" :href="route(item.route, item.route === 'moon.buildings' && page.props.planet && page.props.moon ? { planet: page.props.planet.id, orbit: page.props.moon.orbit } : item.route === 'research.tree' && page.props.selectedPlanetId ? { planet: page.props.selectedPlanetId } : undefined)" :aria-current="page.component === item.component ? 'page' : undefined" @click="menuOpen = false">
                             <span class="menu-icon"><i class="bi" :class="item.icon" aria-hidden="true"></i></span>
                             <span class="menu-text">{{ t(item.label) }}</span>
+                            <span v-if="item.route === 'messages.index' && unreadMessages" class="hud-menu-badge" role="status" :aria-label="t('messages.unread', { count: unreadMessages })">{{ unreadMessages }}</span>
                         </Link>
                     </div>
+                    </template>
                 </nav>
             </div>
         </aside>
@@ -94,9 +137,9 @@ function formatResource(value) {
         <div class="app-content hud-content">
             <div v-if="resources.scope" class="header-resources" :aria-label="t('nav.resourcesOf', { scope: resources.scope })">
                 <span class="header-resource-scope">{{ resources.scope }}</span>
-                <span class="header-resource metal-symbol" :title="t('common.metal')"><i>▰</i>{{ formatResource(resources.metal) }}</span>
-                <span class="header-resource crystal-symbol" :title="t('common.crystal')"><i>◇</i>{{ formatResource(resources.crystal) }}</span>
-                <span class="header-resource deut-symbol" :title="t('common.deuterium')"><i>⬡</i>{{ formatResource(resources.deuterium) }}</span>
+                <span class="header-resource metal-symbol"><i aria-hidden="true">▰</i><span><small>{{ t('common.metal') }}</small><strong>{{ formatResource(resources.metal) }}</strong></span></span>
+                <span class="header-resource crystal-symbol"><i aria-hidden="true">◇</i><span><small>{{ t('common.crystal') }}</small><strong>{{ formatResource(resources.crystal) }}</strong></span></span>
+                <span class="header-resource deut-symbol"><i aria-hidden="true">⬡</i><span><small>{{ t('common.deuterium') }}</small><strong>{{ formatResource(resources.deuterium) }}</strong></span></span>
             </div>
             <div v-if="page.props.flash?.success" class="flash-message" role="status">{{ page.props.flash.success }}</div>
             <div v-if="page.props.flash?.error" class="flash-message error" role="alert">{{ page.props.flash.error }}</div>

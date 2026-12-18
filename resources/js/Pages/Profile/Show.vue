@@ -28,24 +28,42 @@ function updatePassword() {
 </script>
 
 <template>
+    <div>
     <Head :title="t('profile.title')" />
     <main class="command-layout profile-page">
-        <section class="command-content">
-            <header class="profile-cover">
-                <div class="profile-cover-grid" aria-hidden="true"></div>
-                <div class="profile-cover-content">
-                    <div class="profile-large-avatar">
+        <section class="command-content profile-hud-shell">
+            <aside class="profile-hud-sidebar">
+                <div class="profile-hud-sticky">
+                    <div class="profile-hud-avatar">
                         <img v-if="avatarPreview" :src="avatarPreview" :alt="t('profile.avatarAlt', { name: profile.name })">
                         <span v-else aria-hidden="true">{{ profile.name.slice(0, 1).toUpperCase() }}</span>
                     </div>
-                    <div class="profile-identity"><p class="panel-kicker">{{ t('profile.commanderProfile') }}</p><h1>{{ profile.name }}</h1><p>{{ profile.email }}</p><span class="profile-status"><i aria-hidden="true"></i>{{ t('profile.activeCommander') }}</span></div>
-                    <Link class="button button-outline profile-universes-link" :href="route('account.universes')"><i class="bi bi-globe2" aria-hidden="true"></i>{{ t('profile.myUniverses') }}</Link>
-                </div>
-            </header>
+                    <p class="panel-kicker profile-hud-kicker">{{ t('profile.commanderProfile') }}</p>
+                    <h1 class="profile-hud-name">{{ profile.name }}</h1>
+                    <p class="profile-hud-id">#{{ user.id }}</p>
+                    <span class="profile-status"><i aria-hidden="true"></i>{{ t('profile.activeCommander') }}</span>
+                    <Link class="button button-outline profile-hud-universes" :href="route('account.universes')"><i class="bi bi-globe2" aria-hidden="true"></i>{{ t('profile.myUniverses') }}</Link>
 
-            <div class="profile-columns">
-                <div class="profile-main-column">
-                    <section class="data-panel profile-panel">
+                    <section class="profile-hud-details" aria-labelledby="profile-account-title">
+                        <h2 id="profile-account-title">{{ t('profile.accountDetails') }}</h2>
+                        <dl>
+                            <div><dt>{{ t('profile.email') }}</dt><dd>{{ profile.email }}</dd></div>
+                            <div><dt>{{ t('profile.emailStatus') }}</dt><dd><span class="profile-detail-status" :class="{ 'is-unverified': !profile.emailVerified }">{{ profile.emailVerified ? t('profile.verified') : t('profile.unverified') }}</span></dd></div>
+                        </dl>
+                    </section>
+                </div>
+            </aside>
+
+            <div class="profile-hud-content">
+                <nav class="profile-hud-nav" :aria-label="t('profile.title')">
+                    <a href="#profile-avatar"><i class="bi bi-person-bounding-box" aria-hidden="true"></i>{{ t('profile.avatarTitle') }}</a>
+                    <a href="#profile-password"><i class="bi bi-key" aria-hidden="true"></i>{{ t('profile.passwordTitle') }}</a>
+                    <a href="#profile-two-factor"><i class="bi bi-shield-lock" aria-hidden="true"></i>{{ t('profile.twoFactorTitle') }}</a>
+                    <a href="#profile-achievements"><i class="bi bi-award" aria-hidden="true"></i>{{ t('profile.achievementsTitle') }}</a>
+                </nav>
+                <div class="profile-hud-body">
+                  <div class="profile-main-column">
+                    <section id="profile-avatar" class="data-panel profile-panel">
                         <div class="panel-heading"><div><p class="panel-kicker">{{ t('profile.account') }}</p><h2>{{ t('profile.avatarTitle') }}</h2></div><i class="bi bi-person-bounding-box profile-panel-icon" aria-hidden="true"></i></div>
                         <div class="profile-panel-body">
                             <p class="profile-description">{{ t('profile.avatarDescription') }}</p>
@@ -59,7 +77,7 @@ function updatePassword() {
                         </div>
                     </section>
 
-                    <section class="data-panel profile-panel">
+                    <section id="profile-password" class="data-panel profile-panel">
                         <div class="panel-heading"><div><p class="panel-kicker">{{ t('profile.security') }}</p><h2>{{ t('profile.passwordTitle') }}</h2></div><i class="bi bi-key profile-panel-icon" aria-hidden="true"></i></div>
                         <form class="profile-panel-body profile-form" @submit.prevent="updatePassword">
                             <p class="profile-description">{{ t('profile.passwordDescription') }}</p>
@@ -72,7 +90,7 @@ function updatePassword() {
                         </form>
                     </section>
 
-                    <section class="data-panel profile-panel">
+                    <section id="profile-two-factor" class="data-panel profile-panel">
                         <div class="panel-heading"><div><p class="panel-kicker">{{ t('profile.security') }}</p><h2>{{ t('profile.twoFactorTitle') }}</h2></div><i class="bi bi-shield-lock profile-panel-icon" aria-hidden="true"></i></div>
                         <div class="profile-panel-body">
                             <div class="profile-security-status" :class="{ enabled: profile.twoFactorEnabled }"><span class="profile-security-dot"></span>{{ profile.twoFactorEnabled ? t('profile.twoFactorEnabled') : t('profile.twoFactorDisabled') }}</div>
@@ -97,17 +115,49 @@ function updatePassword() {
                         </div>
                     </section>
                 </div>
-                <aside class="profile-side-column">
-                    <section class="data-panel profile-panel profile-achievements">
+                  <aside class="profile-side-column">
+                    <section id="profile-achievements" class="data-panel profile-panel profile-achievements">
                         <div class="panel-heading"><div><p class="panel-kicker">{{ t('profile.progress') }}</p><h2>{{ t('profile.achievementsTitle') }}</h2></div><i class="bi bi-award profile-panel-icon" aria-hidden="true"></i></div>
                         <div class="profile-achievements-body"><div class="profile-achievement-emblem"><i class="bi bi-stars" aria-hidden="true"></i></div><strong>{{ t('profile.achievementsComing') }}</strong><p>{{ t('profile.achievementsDescription') }}</p><span class="profile-development-badge"><i class="bi bi-code-slash" aria-hidden="true"></i>{{ t('profile.inDevelopment') }}</span></div>
                     </section>
-                    <section class="data-panel profile-panel">
-                        <div class="panel-heading"><div><p class="panel-kicker">{{ t('profile.account') }}</p><h2>{{ t('profile.accountDetails') }}</h2></div></div>
-                        <dl class="profile-details"><div><dt>{{ t('profile.email') }}</dt><dd>{{ profile.email }}</dd></div><div><dt>{{ t('profile.commanderId') }}</dt><dd>#{{ user.id }}</dd></div><div><dt>{{ t('profile.emailStatus') }}</dt><dd><span class="profile-detail-status" :class="{ 'is-unverified': !profile.emailVerified }">{{ profile.emailVerified ? t('profile.verified') : t('profile.unverified') }}</span></dd></div></dl>
-                    </section>
-                </aside>
+                  </aside>
+                </div>
             </div>
         </section>
     </main>
+    </div>
 </template>
+
+<style scoped>
+.profile-hud-shell { display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: start; border: 1px solid rgba(128, 200, 190, .2); background: rgba(8, 24, 29, .78); }
+.profile-hud-sidebar { min-width: 0; align-self: stretch; padding: 24px; border-right: 1px solid rgba(128, 200, 190, .17); }
+.profile-hud-sticky { position: sticky; top: 85px; }
+.profile-hud-avatar { display: grid; width: 100%; aspect-ratio: 1; place-items: center; overflow: hidden; border: 1px solid rgba(128, 200, 190, .28); color: var(--accent); background: radial-gradient(circle at 50% 30%, rgba(68, 217, 173, .16), rgba(3, 16, 20, .95)); font-size: 64px; font-weight: 600; }
+.profile-hud-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.profile-hud-kicker { margin: 21px 0 7px; }
+.profile-hud-name { margin: 0; color: #e9f7f3; font-size: 23px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.profile-hud-id { margin: 6px 0 14px; color: #8fa6a5; font-size: 12px; }
+.profile-hud-universes { display: flex; justify-content: center; gap: 8px; width: 100%; margin-top: 20px; }
+.profile-hud-details { margin-top: 24px; padding-top: 22px; border-top: 1px solid rgba(128, 200, 190, .17); }
+.profile-hud-details h2 { margin: 0 0 15px; color: #e3f1ee; font-size: 14px; font-weight: 600; }
+.profile-hud-details dl { display: grid; gap: 14px; margin: 0; }
+.profile-hud-details dt { margin-bottom: 4px; color: #8fa6a5; font-size: 11px; }
+.profile-hud-details dd { margin: 0; color: #d1e0dd; font-size: 12px; overflow-wrap: anywhere; }
+.profile-hud-content { min-width: 0; }
+.profile-hud-nav { display: flex; gap: 24px; overflow-x: auto; padding: 0 24px; border-bottom: 1px solid rgba(128, 200, 190, .17); }
+.profile-hud-nav a { display: inline-flex; min-height: 62px; align-items: center; gap: 8px; flex: 0 0 auto; border-bottom: 2px solid transparent; color: #a7bdb9; font-size: 12px; font-weight: 600; text-decoration: none; }
+.profile-hud-nav a:hover, .profile-hud-nav a:focus-visible { border-bottom-color: var(--accent); color: var(--accent); }
+.profile-hud-nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.profile-hud-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, .55fr); gap: 16px; padding: 24px; }
+.profile-hud-body :deep(.profile-panel) { scroll-margin-top: 85px; }
+@media (max-width: 1200px) { .profile-hud-body { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) {
+    .profile-hud-shell { grid-template-columns: minmax(0, 1fr); }
+    .profile-hud-sidebar { border-right: 0; border-bottom: 1px solid rgba(128, 200, 190, .17); }
+    .profile-hud-sticky { position: static; }
+    .profile-hud-avatar { width: min(160px, 100%); }
+    .profile-hud-universes { width: fit-content; }
+    .profile-hud-body { padding: 16px; }
+    .profile-hud-nav { gap: 20px; padding: 0 16px; }
+}
+</style>
