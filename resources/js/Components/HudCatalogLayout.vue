@@ -1,3 +1,10 @@
+<!--
+Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+Code Version : 0.5.0-alpha
+Revision : ca395f1
+Description : Provides the HUD catalog layout.
+-->
+
 <script setup>
 defineProps({
     eyebrow: String,

@@ -10,6 +10,13 @@ export default {
     "unreleased": "Unveröffentlicht",
     "baseline": "Erster Entwicklungsmeilenstein, keine veröffentlichte Version. Die Daten geben den Zeitpunkt der Änderungen an.",
     "entries": {
+      "securityTwoFactorFleet": "Die Begrenzung von Zwei-Faktor-Anmeldeversuchen und die Flottenverarbeitung bei der Zerstörung eines Mondes wurden verstärkt.",
+      "securityTotpFleet": "Die Wiederverwendung von Zwei-Faktor-Codes wird verhindert; Fehler bei der Flottenverarbeitung wurden behoben.",
+      "playerMessaging": "Private Nachrichten zwischen Spielern desselben Universums mit Unterhaltungen, Verlauf und Anzeigen ungelesener Nachrichten.",
+      "hudGameInterface": "HUD-Neugestaltung von Navigation, Profil und Katalogen für Gebäude, Forschung, Offiziere, Schiffe und Verteidigung mit eigenem Zugang zum Technologiebaum.",
+      "factionTranslations": "Übersetzungen nach Sprache und Fraktion organisiert, mit Rückgriff auf die Referenzfraktion und gemeinsamer Verwaltung.",
+      "unavailableShips": "Bohrer, Späher, Schnitter, Supertransporter und Kolossaltransporter sind ausgegraut und können nicht produziert werden.",
+      "securityAuthenticationProduction": "Authentifizierung, Sichtbarkeits- und Produktionsprüfungen sowie Flottenverarbeitung wurden verstärkt.",
       "securityCarbon": "Carbon wurde auf Version 3.15.2 aktualisiert, um zwei Schwachstellen durch CPU-Auslastung zu beheben (CVE-2026-141398 und CVE-2026-140253).",
       "securityVueI18n": "Vue I18n wurde auf Version 11.4.28 aktualisiert, um eine XSS-Schwachstelle beim serverseitigen Rendering zu beheben (CVE-2026-144406).",
       "securityWs": "Die optionale indirekte Abhängigkeit ws wurde auf Version 8.23.2 aktualisiert, um eine Denial-of-Service-Schwachstelle durch Speicherauslastung zu beheben (CVE-2026-140009).",

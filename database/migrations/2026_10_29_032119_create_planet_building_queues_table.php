@@ -2,7 +2,7 @@
 
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.4.1-alpha
+ * Code Version : 0.5.0-alpha
  * Revision : 34ddc84
  * Description : Defines database schema changes for 2026_10_29_032119_create_planet_building_queues_table.
  */

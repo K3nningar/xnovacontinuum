@@ -1,3 +1,10 @@
+<!--
+Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+Code Version : 0.5.0-alpha
+Revision : ca395f1
+Description : Renders private player conversations.
+-->
+
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue';
 import { Head, Link, router, useForm, usePage, usePoll } from '@inertiajs/vue3';

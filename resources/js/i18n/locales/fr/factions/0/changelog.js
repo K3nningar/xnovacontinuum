@@ -10,6 +10,13 @@ export default {
     "unreleased": "Non publié",
     "baseline": "Jalon initial de développement, pas une version publiée. Les dates indiquent quand les changements ont été effectués.",
     "entries": {
+      "securityTwoFactorFleet": "Renforcement de la limitation des tentatives de double authentification et du traitement des flottes lors de la destruction d’une lune.",
+      "securityTotpFleet": "Protection contre la réutilisation des codes de double authentification et correction de défaillances dans le traitement des flottes.",
+      "playerMessaging": "Messagerie privée entre joueurs d’un même univers avec conversations, historique et indicateurs de messages non lus.",
+      "hudGameInterface": "Refonte HUD de la navigation, du profil et des catalogues de bâtiments, recherches, officiers, vaisseaux et défenses ; accès dédié à l’arbre technologique.",
+      "factionTranslations": "Organisation des traductions par langue et faction, avec repli sur la faction de référence et administration commune.",
+      "unavailableShips": "La foreuse, l’éclaireur, le faucheur, le super transporteur et le transporteur colossal sont grisés et ne peuvent pas être produits.",
+      "securityAuthenticationProduction": "Renforcement de l’authentification, des contrôles de visibilité et de production, et de la gestion des flottes.",
       "securityCarbon": "Mise à jour de Carbon en version 3.15.2 pour corriger deux risques de saturation CPU (CVE-2026-141398 et CVE-2026-140253).",
       "securityVueI18n": "Mise à jour de Vue I18n en version 11.4.28 pour corriger une vulnérabilité XSS liée au rendu serveur (CVE-2026-144406).",
       "securityWs": "Mise à jour de la dépendance optionnelle indirecte ws en version 8.23.2 pour corriger un risque de déni de service par épuisement mémoire (CVE-2026-140009).",

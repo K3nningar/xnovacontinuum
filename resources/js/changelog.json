@@ -1,5 +1,17 @@
 [
     {
+        "version": "0.5.0-alpha",
+        "entries": [
+            { "date": "2026-12-18", "type": "HOTFIX", "key": "securityTwoFactorFleet" },
+            { "date": "2026-12-15", "type": "HOTFIX", "key": "securityTotpFleet" },
+            { "date": "2026-12-11", "type": "NEW", "key": "playerMessaging" },
+            { "date": "2026-12-11", "type": "CHANGE", "key": "hudGameInterface" },
+            { "date": "2026-12-11", "type": "CHANGE", "key": "factionTranslations" },
+            { "date": "2026-12-11", "type": "CHANGE", "key": "unavailableShips" },
+            { "date": "2026-12-10", "type": "HOTFIX", "key": "securityAuthenticationProduction" }
+        ]
+    },
+    {
         "version": "0.4.1-alpha",
         "entries": [
             { "date": "2026-12-10", "type": "HOTFIX", "key": "securityCarbon" },

@@ -2,7 +2,7 @@
 
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.4.1-alpha
+ * Code Version : 0.5.0-alpha
  * Revision : 34ddc84
  * Description : Defines database schema changes for 0001_01_01_000002_create_jobs_table.
  */

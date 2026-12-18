@@ -1,3 +1,10 @@
+/*
+ * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
+ * Code Version : 0.5.0-alpha
+ * Revision : ca395f1
+ * Description : Tests localized faction catalogs.
+ */
+
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import test from 'node:test';

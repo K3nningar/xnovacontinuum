@@ -10,6 +10,13 @@ export default {
     "unreleased": "Unreleased",
     "baseline": "Initial development milestone, not a published release. Dates indicate when changes were made.",
     "entries": {
+      "securityTwoFactorFleet": "Strengthened two-factor authentication rate limits and fleet handling when a moon is destroyed.",
+      "securityTotpFleet": "Prevented reuse of two-factor authentication codes and fixed fleet-processing failures.",
+      "playerMessaging": "Private messaging between players in the same universe, with conversations, history and unread-message indicators.",
+      "hudGameInterface": "HUD redesign of navigation, profiles and building, research, officer, ship and defence catalogs, with dedicated access to the technology tree.",
+      "factionTranslations": "Organized translations by language and faction, with fallback to the reference faction and shared administration text.",
+      "unavailableShips": "The drill, scout, reaper, super cargo and colossal cargo are dimmed and cannot be produced.",
+      "securityAuthenticationProduction": "Strengthened authentication, visibility and production checks, and fleet handling.",
       "securityCarbon": "Updated Carbon to 3.15.2 to address two CPU exhaustion vulnerabilities (CVE-2026-141398 and CVE-2026-140253).",
       "securityVueI18n": "Updated Vue I18n to 11.4.28 to address an XSS vulnerability related to server-side rendering (CVE-2026-144406).",
       "securityWs": "Updated the optional indirect dependency ws to 8.23.2 to address a memory exhaustion denial-of-service vulnerability (CVE-2026-140009).",
