@@ -890,7 +890,7 @@ class ExplorationMissions
             $details['research'] = $targetUser->only('spy_technology_level', 'military_technology_level', 'defence_technology_level', 'shield_technology_level', 'combustion_technology_level', 'impulse_technology_level', 'hyperspace_drive_level');
         }
         $detected = $difference < 0 || $probeCount <= max(1, -(2 * $difference));
-        $fleet->mission_report = ['espionage' => ['probeCount' => $probeCount, 'visibilityLevel' => $level, 'detected' => $detected, 'intelligence' => $details]];
+        $report = ['espionage' => ['probeCount' => $probeCount, 'visibilityLevel' => $level, 'detected' => $detected, 'intelligence' => $details]];
         $fleet->ships = $detected ? [] : $fleet->ships;
         if ($fleet->origin_orbit) {
             $fleet->ships = [];
@@ -901,7 +901,7 @@ class ExplorationMissions
             $fleet->returns_at = Carbon::parse(now()->addSeconds(max(60, (int) $fleet->arrives_at->diffInSeconds($fleet->returns_at)))->toDateTimeString());
         }
         if ($fleet->origin_orbit) {
-            $fleet->mission_report['originOrbit'] = (int) $fleet->origin_orbit;
+            $report['originOrbit'] = (int) $fleet->origin_orbit;
         }
         if ($fleet->target_type === 'moon' && (int) $fleet->target_orbit > 0) {
             $moon = collect($this->map->system($fleet->universe, $fleet->user, $fleet->target_galaxy, $fleet->target_system, $fleet->target_position)['slots'][$fleet->target_position - 2]['naturalMoons'] ?? [])
@@ -909,8 +909,9 @@ class ExplorationMissions
             if (! $moon) {
                 throw ValidationException::withMessages(['target' => 'Cette lune n’existe plus.']);
             }
-            $fleet->mission_report['target'] = ['type' => 'moon', 'orbit' => (int) $fleet->target_orbit, 'diameter' => (int) $moon['diameter']];
+            $report['target'] = ['type' => 'moon', 'orbit' => (int) $fleet->target_orbit, 'diameter' => (int) $moon['diameter']];
         }
+        $fleet->mission_report = $report;
     }
 
     private function resolveColonization(Fleet $fleet): void

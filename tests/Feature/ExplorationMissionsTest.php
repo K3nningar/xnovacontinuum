@@ -769,6 +769,7 @@ class ExplorationMissionsTest extends TestCase
 
         $this->assertSame('spy_detected', $fleet->fresh()->outcome);
         $this->assertSame('returning', $fleet->fresh()->status);
+        $this->assertSame($orbit, $fleet->fresh()->mission_report['originOrbit']);
         $this->assertSame([], $economy->ships($origin, $orbit));
     }
 
@@ -958,6 +959,7 @@ class ExplorationMissionsTest extends TestCase
         $this->assertNotNull($target->fresh()->destroyed_at);
         $this->assertSame(0, (int) $target->fresh()->metal);
         $this->assertSame(0, (int) $target->fresh()->unit_204);
+        $attacker->forceFill(['spy_technology_level' => 0])->save();
         $slot = app(GalaxyMap::class)->system($attacker->universe, $attacker, 1, $target->system, $home->position)['slots'][7];
         $this->assertArrayNotHasKey('planet', $slot);
         $this->assertArrayNotHasKey('moons', $slot);
