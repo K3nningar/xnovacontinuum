@@ -138,6 +138,9 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerate();
         $request->session()->put('auth.remember', $remember);
         $request->session()->put('auth.logged_in_at', now()->timestamp);
+        $sessionVersion = User::query()->where('commander_id', $user->commander_id)
+            ->whereNull('universe_id')->value('auth_session_version');
+        $request->session()->put('auth.session_version', $sessionVersion);
         $request->session()->put('activeCommanderUserId', $user->id);
         if ($user->two_factor_enabled_at) {
             $request->session()->put('auth.two_factor_verified_at', $user->two_factor_enabled_at->timestamp);

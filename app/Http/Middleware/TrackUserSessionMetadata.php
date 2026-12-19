@@ -35,11 +35,6 @@ class TrackUserSessionMetadata
             }
         }
 
-        if ($request->headers->has('X-VPN-Detected')) {
-            $value = strtolower((string) $request->header('X-VPN-Detected'));
-            $request->session()->put('tracking.vpn', in_array($value, ['1', 'true', 'yes', 'on'], true));
-        }
-
         return $response;
     }
 }

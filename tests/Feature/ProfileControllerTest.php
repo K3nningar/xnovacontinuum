@@ -119,6 +119,16 @@ class ProfileControllerTest extends TestCase
             ->where('profile.pendingTwoFactorSecret', null));
     }
 
+    public function test_authenticated_requests_ignore_client_supplied_vpn_status(): void
+    {
+        $account = User::factory()->create();
+
+        $this->actingAs($account)->withHeader('X-VPN-Detected', 'true')
+            ->get(route('profile.show'))->assertOk();
+
+        $this->assertFalse(session()->has('tracking.vpn'));
+    }
+
     public function test_player_can_enable_two_factor_and_must_use_a_code_at_login(): void
     {
         $account = User::factory()->create([
@@ -139,12 +149,15 @@ class ProfileControllerTest extends TestCase
             ->where('profile.twoFactorEnabled', false)
             ->has('profile.pendingTwoFactorSecret'));
         $secret = session('profile.pending_two_factor_secret');
+        $setupCode = $totp->currentCode($secret);
+        $setupCounter = $totp->counterForCode($secret, $setupCode);
 
         $this->post(route('profile.two-factor.enable'), [
             'current_password' => 'original-password',
-            'code' => $totp->currentCode($secret),
+            'code' => $setupCode,
         ])->assertRedirect();
         $this->assertNotNull($account->fresh()->two_factor_enabled_at);
+        $this->assertSame($setupCounter, $account->fresh()->two_factor_last_used_counter);
         $this->assertNotSame('account-remember-token', $account->fresh()->remember_token);
         $this->assertNotSame('profile-remember-token', $profile->fresh()->remember_token);
         $this->assertSame($account->fresh()->two_factor_enabled_at->timestamp, session('auth.two_factor_verified_at'));
@@ -184,9 +197,11 @@ class ProfileControllerTest extends TestCase
         ])->assertRedirect();
 
         $this->post(route('login'), ['code' => '000000'])->assertSessionHasErrors('code');
+        $this->post(route('login'), ['code' => $setupCode])->assertSessionHasErrors('code');
         $this->assertGuest();
         $this->assertSame(true, session('auth.two_factor_challenge'));
 
+        $this->travel(30)->seconds();
         $this->post(route('login'), [
             'email' => 'two-factor@example.test',
             'password' => null,
@@ -230,39 +245,71 @@ class ProfileControllerTest extends TestCase
     {
         $account = User::factory()->create();
         $profile = $this->createGameProfile($account);
+        $oldSessionVersion = $account->auth_session_version;
 
         $this->actingAs($profile)->get(route('dashboard'));
         $account->forceFill([
             'two_factor_secret' => 'JBSWY3DPEHPK3PXP',
             'two_factor_enabled_at' => now(),
+            'auth_session_version' => 'new-two-factor-session-version',
         ])->save();
 
-        $this->get(route('dashboard'))->assertRedirect(route('login'));
+        $this->withSession(['auth.session_version' => $oldSessionVersion])
+            ->get(route('dashboard'))->assertRedirect(route('login'));
 
         $this->assertGuest();
+
+        $account->forceFill(['two_factor_secret' => null, 'two_factor_enabled_at' => null])->save();
+
+        $this->actingAs($profile)->withSession(['auth.session_version' => $oldSessionVersion])
+            ->get(route('dashboard'))->assertRedirect(route('login'));
     }
 
     public function test_player_can_disable_two_factor_with_password_and_code(): void
     {
         $totp = app(TotpAuthenticator::class);
         $secret = 'JBSWY3DPEHPK3PXP';
+        $this->travelTo('2026-11-20 12:00:00');
+        $previouslyUsedCode = $totp->currentCode($secret);
+        $previouslyUsedCounter = $totp->counterForCode($secret, $previouslyUsedCode);
         $account = User::factory()->create([
             'password' => 'original-password',
             'two_factor_secret' => $secret,
             'two_factor_enabled_at' => now(),
+            'two_factor_last_used_counter' => $previouslyUsedCounter,
+            'auth_session_version' => 'enabled-session-version',
         ]);
 
-        $this->actingAs($account)->delete(route('profile.two-factor'), [
+        $this->actingAs($account)->withSession([
+            'auth.session_version' => 'enabled-session-version',
+            'auth.two_factor_verified_at' => $account->two_factor_enabled_at->timestamp,
+        ])->delete(route('profile.two-factor'), [
             'current_password' => 'wrong-password',
-            'code' => $totp->currentCode($secret),
+            'code' => $previouslyUsedCode,
         ])->assertSessionHasErrors('code');
         $this->assertNotNull($account->fresh()->two_factor_enabled_at);
 
         $this->delete(route('profile.two-factor'), [
             'current_password' => 'original-password',
-            'code' => $totp->currentCode($secret),
+            'code' => $previouslyUsedCode,
+        ])->assertSessionHasErrors('code');
+        $this->assertNotNull($account->fresh()->two_factor_enabled_at);
+
+        $this->travel(30)->seconds();
+        $disableCode = $totp->currentCode($secret);
+        $disableCounter = $totp->counterForCode($secret, $disableCode);
+
+        $this->delete(route('profile.two-factor'), [
+            'current_password' => 'original-password',
+            'code' => $disableCode,
         ])->assertRedirect();
         $this->assertNull($account->fresh()->two_factor_enabled_at);
+        $this->assertSame($disableCounter, $account->fresh()->two_factor_last_used_counter);
+        $this->assertNotSame('enabled-session-version', $account->fresh()->auth_session_version);
+        $this->assertSame($account->fresh()->auth_session_version, session('auth.session_version'));
+
+        $this->withSession(['auth.session_version' => 'enabled-session-version'])
+            ->get(route('dashboard'))->assertRedirect(route('login'));
     }
 
     public function test_totp_rejects_the_previous_period_code(): void
