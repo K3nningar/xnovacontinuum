@@ -15,8 +15,8 @@ const user = computed(() => page.props.auth.user);
 const avatarForm = useForm({ avatar: null });
 const avatarPreview = computed(() => avatarForm.avatar instanceof File ? URL.createObjectURL(avatarForm.avatar) : props.profile.avatarUrl);
 const passwordForm = useForm({ current_password: '', password: '', password_confirmation: '' });
-const setupForm = useForm({});
-const enableForm = useForm({ code: '' });
+const setupForm = useForm({ current_password: '' });
+const enableForm = useForm({ current_password: '', code: '' });
 const disableForm = useForm({ current_password: '', code: '' });
 
 function uploadAvatar() {
@@ -77,12 +77,18 @@ function updatePassword() {
                         <div class="profile-panel-body">
                             <div class="profile-security-status" :class="{ enabled: profile.twoFactorEnabled }"><span class="profile-security-dot"></span>{{ profile.twoFactorEnabled ? t('profile.twoFactorEnabled') : t('profile.twoFactorDisabled') }}</div>
                             <p class="profile-description">{{ t('profile.twoFactorDescription') }}</p>
-                            <button v-if="!profile.twoFactorEnabled && !profile.pendingTwoFactorSecret" class="button button-primary" type="button" :disabled="setupForm.processing" @click="setupForm.post(route('profile.two-factor.setup'), { preserveScroll: true })">{{ t('profile.setupTwoFactor') }}</button>
+                            <form v-if="!profile.twoFactorEnabled && !profile.pendingTwoFactorSecret" class="profile-form profile-inline-form" @submit.prevent="setupForm.post(route('profile.two-factor.setup'), { preserveScroll: true })">
+                                <label>{{ t('profile.currentPassword') }}<input v-model="setupForm.current_password" type="password" autocomplete="current-password" required></label>
+                                <span v-if="setupForm.errors.current_password" class="field-error">{{ setupForm.errors.current_password }}</span>
+                                <button class="button button-primary" type="submit" :disabled="setupForm.processing">{{ t('profile.setupTwoFactor') }}</button>
+                            </form>
                             <template v-else-if="!profile.twoFactorEnabled">
                                 <div class="profile-totp-secret"><span>{{ t('profile.setupKey') }}</span><code>{{ profile.pendingTwoFactorSecret }}</code></div>
                                 <a class="profile-totp-link" :href="profile.pendingTwoFactorUri">{{ t('profile.openAuthenticator') }}</a>
                                 <p class="profile-description">{{ t('profile.setupInstruction') }}</p>
                                 <form class="profile-form profile-inline-form" @submit.prevent="enableForm.post(route('profile.two-factor.enable'), { preserveScroll: true })">
+                                    <label>{{ t('profile.currentPassword') }}<input v-model="enableForm.current_password" type="password" autocomplete="current-password" required></label>
+                                    <span v-if="enableForm.errors.current_password" class="field-error">{{ enableForm.errors.current_password }}</span>
                                     <label>{{ t('profile.authenticatorCode') }}<input v-model="enableForm.code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
                                     <span v-if="enableForm.errors.code" class="field-error">{{ enableForm.errors.code }}</span>
                                     <button class="button button-primary" type="submit" :disabled="enableForm.processing">{{ t('profile.enableTwoFactor') }}</button>

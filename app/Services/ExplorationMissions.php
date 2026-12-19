@@ -93,6 +93,12 @@ class ExplorationMissions
                 throw ValidationException::withMessages(['mission' => 'Toutes vos places d’expédition sont occupées.']);
             }
             $target = $this->validateDestination($user, $planet, $universe, $galaxy, $system, $position, $mission, $ships, $options);
+            if (in_array($mission, ['station', 'transport'], true)
+                && ($options['target_type'] ?? 'planet') === 'moon'
+                && $target) {
+                $orbit = (int) ($options['moon_orbit'] ?? 0);
+                $this->moonEconomy()->stock($target, ['orbit' => $orbit]);
+            }
             if ($mission === 'recycle' && ($options['target_type'] ?? $this->inferRecycleType($universe, $user, $galaxy, $system, $position)) === 'asteroid') {
                 $slot = $this->map->system($universe, $user, $galaxy, $system, $position)['slots'][$position - 2];
                 $coordinates = ['universe_id' => $universe->id, 'galaxy' => $galaxy, 'system' => $system, 'position' => $position];
@@ -240,6 +246,10 @@ class ExplorationMissions
         if ($mission === 'spy' && (array_sum($ships) !== (int) ($ships[210] ?? 0))) {
             throw ValidationException::withMessages(['ships' => 'Une mission d’espionnage ne peut contenir que des sondes.']);
         }
+        if ($mission === 'destroy_moon'
+            && (($ships[214] ?? 0) < 1 || array_sum($ships) !== (int) ($ships[214] ?? 0))) {
+            throw ValidationException::withMessages(['ships' => 'Cette mission nécessite uniquement une étoile de la mort.']);
+        }
         if ($mission === 'colonize' && (($ships[208] ?? 0) < 1)) {
             throw ValidationException::withMessages(['ships' => 'Un vaisseau de colonisation est nécessaire.']);
         }
@@ -303,6 +313,14 @@ class ExplorationMissions
             && app(FactionDiplomacy::class)->relation($user, $target->user) === 'allied') {
             throw ValidationException::withMessages(['target' => 'Une mission hostile ne peut pas viser une faction alliée.']);
         }
+        if (in_array($mission, ['attack', 'spy', 'destroy_moon', 'destroy_planet'], true) && $targetType === 'planet') {
+            $sensorPositions = $user->planets()->where('universe_id', $universe->id)->whereNull('destroyed_at')
+                ->where('galaxy', $galaxy)->where('system', $system)->pluck('position')->map(fn ($value): int => (int) $value)->all();
+            $slot = $this->map->system($universe, $user, $galaxy, $system, $origin->position, $sensorPositions)['slots'][$position - 2] ?? null;
+            if (! $slot || ! ($slot['visible'] ?? false)) {
+                throw ValidationException::withMessages(['target' => 'La cible est hors de portée des capteurs.']);
+            }
+        }
         if (in_array($mission, ['attack', 'spy', 'destroy_moon', 'destroy_planet'], true) && $targetType === 'moon') {
             $sensorPositions = $user->planets()->where('universe_id', $universe->id)->whereNull('destroyed_at')
                 ->where('galaxy', $galaxy)->where('system', $system)->pluck('position')->map(fn ($value): int => (int) $value)->all();
@@ -325,9 +343,9 @@ class ExplorationMissions
         }
         if ($mission === 'station' && $targetType === 'moon' && $target
             && (int) $target->user_id !== (int) $user->id
-            && (! app(GameModules::class)->enabled('factions', $user->universe_id)
-                || ($user->faction_key ?? '0') !== '0' || ($target->user->faction_key ?? '0') !== '0')
-            && (! app(FactionDiplomacy::class)->canStation($user, $target->user) || (int) $target->alliance_depot_level < 1)) {
+            && (! app(FactionDiplomacy::class)->canStation($user, $target->user)
+                || (int) $target->alliance_depot_level < 1
+                || (int) $target->universe_id !== (int) $user->universe_id)) {
             throw ValidationException::withMessages(['target' => 'Le stationnement exige un dépôt actif sur une planète alliée.']);
         }
         if ($mission === 'colonize') {
@@ -393,7 +411,8 @@ class ExplorationMissions
     public function processDue(): void
     {
         while (true) {
-            $processed = DB::transaction(function (): bool {
+            try {
+                $processed = DB::transaction(function (): bool {
                 $fleet = Fleet::query()->where(function ($query): void {
                     $query->where(fn ($query) => $query->whereNotNull('target_position')->where('status', 'outbound')->where('arrives_at', '<=', now()))
                         ->orWhere(fn ($query) => $query->where('mission', 'moon_building')->where('status', 'outbound')->where('arrives_at', '<=', now()))
@@ -416,7 +435,24 @@ class ExplorationMissions
                 }
 
                 return true;
-            }, 3);
+                }, 3);
+            } catch (\Throwable) {
+                DB::transaction(function (): void {
+                    $fleet = Fleet::query()->where(function ($query): void {
+                        $query->where(fn ($query) => $query->whereNotNull('target_position')->where('status', 'outbound')->where('arrives_at', '<=', now()))
+                            ->orWhere(fn ($query) => $query->where('mission', 'moon_building')->where('status', 'outbound')->where('arrives_at', '<=', now()))
+                            ->orWhere(fn ($query) => $query->where('status', 'returning')->where('returns_at', '<=', now()));
+                    })->orderByRaw('case when status = ? then returns_at else arrives_at end', ['returning'])
+                        ->orderBy('id')->lockForUpdate()->first();
+                    if ($fleet) {
+                        $fleet->status = 'returning';
+                        $fleet->returns_at = now();
+                        $fleet->outcome = 'processing_failed';
+                        $fleet->save();
+                    }
+                }, 3);
+                $processed = true;
+            }
             if (! $processed) {
                 return;
             }
@@ -632,8 +668,10 @@ class ExplorationMissions
         } elseif ($fleet->mission === 'station') {
             if ($fleet->target_type === 'moon' && $fleet->target_planet_id && $fleet->target_orbit
                 && ((int) $fleet->targetPlanet->user_id === (int) $fleet->user_id
-                    || (app(GameModules::class)->enabled('factions', $fleet->universe_id)
-                        && ($fleet->user->faction_key ?? '0') === '0' && ($fleet->targetPlanet->user->faction_key ?? '0') === '0'))) {
+                    || ((int) $fleet->targetPlanet->universe_id === (int) $fleet->universe_id
+                        && (int) $fleet->targetPlanet->alliance_depot_level >= 1
+                        && app(FactionDiplomacy::class)->canStation($fleet->user, $fleet->targetPlanet->user)))) {
+                $this->moonEconomy()->stock($fleet->targetPlanet, ['orbit' => (int) $fleet->target_orbit]);
                 $this->moonEconomy()->addShips($fleet->targetPlanet, (int) $fleet->target_orbit, $fleet->ships);
                 $fleet->ships = [];
                 $fleet->mission_report = ['stationedOnMoon' => true, 'orbit' => (int) $fleet->target_orbit];
@@ -906,7 +944,7 @@ class ExplorationMissions
         $moonOrbit = (int) $fleet->moon_orbit;
         $moon = collect($moonSlot['naturalMoons'] ?? [])->firstWhere('orbit', $moonOrbit);
         $deathStars = (int) ($fleet->ships[214] ?? 0);
-        $chance = max(1, min(20, (int) floor($deathStars * 100 / 1000)));
+        $chance = $deathStars > 0 ? min(20, (int) floor($deathStars * 100 / 1000)) : 0;
         $destroyed = $result['winner'] === 'attacker' && $this->random(1, 100) <= $chance;
         if ($destroyed) {
             if ($moon) {
