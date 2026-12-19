@@ -50,15 +50,12 @@ class RegisteredUserController extends Controller
 
         $registrationCountry = strtoupper((string) $request->header('CF-IPCountry', ''));
         $registrationCountry = preg_match('/\A[A-Z]{2}\z/', $registrationCountry) === 1 ? $registrationCountry : null;
-        $registrationVpn = $request->headers->has('X-VPN-Detected')
-            ? in_array(strtolower((string) $request->header('X-VPN-Detected')), ['1', 'true', 'yes', 'on'], true)
-            : null;
 
         $licenseKey = Str::upper(trim($attributes['license_key']));
         unset($attributes['license_key']);
 
         $accountId = (string) Str::uuid();
-        $user = DB::transaction(function () use ($attributes, $licenseKey, $accountId, $request, $registrationCountry, $registrationVpn): User {
+        $user = DB::transaction(function () use ($attributes, $licenseKey, $accountId, $request, $registrationCountry): User {
             $key = LicenseKey::query()
                 ->where('key_hash', LicenseKey::digest($licenseKey))
                 ->lockForUpdate()
@@ -75,7 +72,6 @@ class RegisteredUserController extends Controller
                 'commander_id' => $accountId,
                 'registered_ip' => $request->ip(),
                 'registered_country' => $registrationCountry,
-                'registered_vpn' => $registrationVpn,
             ]);
             $redeemedAt = now();
             $redeemed = LicenseKey::query()
@@ -101,6 +97,7 @@ class RegisteredUserController extends Controller
         $request->session()->regenerate();
         $request->session()->put('activeCommanderUserId', $user->id);
         $request->session()->put('auth.logged_in_at', now()->timestamp);
+        $request->session()->put('auth.session_version', $user->auth_session_version);
 
         return redirect()->route('verification.notice');
     }

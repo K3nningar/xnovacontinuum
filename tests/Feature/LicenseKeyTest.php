@@ -69,7 +69,7 @@ class LicenseKeyTest extends TestCase
             'key_hash' => LicenseKey::digest(self::LICENSE_KEY),
         ]);
 
-        $this->from(route('register'))->post(route('register'), [
+        $this->withHeader('X-VPN-Detected', 'true')->from(route('register'))->post(route('register'), [
             'license_key' => self::LICENSE_KEY,
             'name' => 'Nova Pilot',
             'email' => 'nova@example.test',
@@ -79,6 +79,8 @@ class LicenseKeyTest extends TestCase
 
         $account = User::query()->where('email', 'nova@example.test')->firstOrFail();
         $this->assertAuthenticatedAs($account);
+        $this->assertNull($account->registered_vpn);
+        $this->assertFalse(session()->has('tracking.vpn'));
         $this->assertDatabaseHas('license_keys', [
             'id' => $licenseKey->id,
             'redeemed_by_user_id' => $account->id,
