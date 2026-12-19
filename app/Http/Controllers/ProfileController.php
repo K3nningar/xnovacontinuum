@@ -101,6 +101,12 @@ class ProfileController extends Controller
     public function beginTwoFactorSetup(Request $request, TotpAuthenticator $totp): RedirectResponse
     {
         $account = $this->accountFor($request);
+        $attributes = $request->validate([
+            'current_password' => ['required', 'string'],
+        ]);
+        if (! Hash::check($attributes['current_password'], $account->password)) {
+            throw ValidationException::withMessages(['current_password' => __('The current password is incorrect.')]);
+        }
         if ($account->two_factor_enabled_at) {
             return back()->with('error', __('Two-factor authentication is already enabled.'));
         }
@@ -113,7 +119,13 @@ class ProfileController extends Controller
     public function enableTwoFactor(Request $request, TotpAuthenticator $totp): RedirectResponse
     {
         $account = $this->accountFor($request);
-        $attributes = $request->validate(['code' => ['required', 'digits:6']]);
+        $attributes = $request->validate([
+            'current_password' => ['required', 'string'],
+            'code' => ['required', 'digits:6'],
+        ]);
+        if (! Hash::check($attributes['current_password'], $account->password)) {
+            throw ValidationException::withMessages(['current_password' => __('The current password is incorrect.')]);
+        }
         $secret = $request->session()->get('profile.pending_two_factor_secret');
 
         if (! $secret || ! $totp->verify($secret, $attributes['code'])) {

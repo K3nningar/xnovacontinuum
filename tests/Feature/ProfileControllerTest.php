@@ -131,14 +131,19 @@ class ProfileControllerTest extends TestCase
         $totp = app(TotpAuthenticator::class);
         $this->travelTo('2026-11-20 12:00:00');
 
-        $this->actingAs($account)->post(route('profile.two-factor.setup'))->assertRedirect();
+        $this->actingAs($account)->post(route('profile.two-factor.setup'), [
+            'current_password' => 'original-password',
+        ])->assertRedirect();
         $this->get(route('profile.show'))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Profile/Show')
             ->where('profile.twoFactorEnabled', false)
             ->has('profile.pendingTwoFactorSecret'));
         $secret = session('profile.pending_two_factor_secret');
 
-        $this->post(route('profile.two-factor.enable'), ['code' => $totp->currentCode($secret)])->assertRedirect();
+        $this->post(route('profile.two-factor.enable'), [
+            'current_password' => 'original-password',
+            'code' => $totp->currentCode($secret),
+        ])->assertRedirect();
         $this->assertNotNull($account->fresh()->two_factor_enabled_at);
         $this->assertNotSame('account-remember-token', $account->fresh()->remember_token);
         $this->assertNotSame('profile-remember-token', $profile->fresh()->remember_token);
@@ -198,7 +203,13 @@ class ProfileControllerTest extends TestCase
         $totp = app(TotpAuthenticator::class);
         $ownerSecret = 'JBSWY3DPEHPK3PXP';
 
-        $this->actingAs($account)->post(route('profile.two-factor.setup'))->assertRedirect();
+        $this->actingAs($account)->post(route('profile.two-factor.setup'), [
+            'current_password' => 'wrong-password',
+        ])->assertSessionHasErrors('current_password');
+
+        $this->actingAs($account)->post(route('profile.two-factor.setup'), [
+            'current_password' => 'password',
+        ])->assertRedirect();
         $pendingSecret = session('profile.pending_two_factor_secret');
         $account->forceFill([
             'two_factor_secret' => $ownerSecret,
@@ -206,7 +217,10 @@ class ProfileControllerTest extends TestCase
         ])->save();
 
         $this->withSession(['auth.two_factor_verified_at' => $account->fresh()->two_factor_enabled_at->timestamp])
-            ->post(route('profile.two-factor.enable'), ['code' => $totp->currentCode($pendingSecret)])
+            ->post(route('profile.two-factor.enable'), [
+                'current_password' => 'password',
+                'code' => $totp->currentCode($pendingSecret),
+            ])
             ->assertSessionHasErrors('code');
 
         $this->assertSame($ownerSecret, $account->fresh()->two_factor_secret);

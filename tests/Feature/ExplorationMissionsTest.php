@@ -601,6 +601,96 @@ class ExplorationMissionsTest extends TestCase
         $this->assertSame(1, (int) $home->fresh()->unit_202);
     }
 
+    public function test_faction_zero_moon_stationing_requires_alliance_and_depot(): void
+    {
+        [$user, $home] = $this->player();
+        [$enemy, $target] = $this->opponent($user);
+        $orbit = $this->moonOrbit($user, $target);
+        $home->forceFill(['unit_202' => 1])->save();
+        DB::table('universe_module_settings')->insert([
+            'universe_id' => $user->universe_id,
+            'key' => 'factions',
+            'enabled' => true,
+        ]);
+        app(GameModules::class)->forgetOverrides();
+
+        $this->actingAs($user)->post(route('planet.missions.store', $home), [
+            'mission' => 'station',
+            'target_type' => 'moon',
+            'galaxy' => 1,
+            'system' => $target->system,
+            'position' => $target->position,
+            'moon_orbit' => $orbit,
+            'ships' => [202 => 1],
+        ])->assertSessionHasErrors('target');
+
+        $this->assertDatabaseCount('fleets', 0);
+        $this->assertSame(1, (int) $home->fresh()->unit_202);
+    }
+
+    public function test_attack_and_spy_reject_targets_outside_sensor_visibility(): void
+    {
+        [$user, $home] = $this->player();
+        $this->opponent($user);
+        $home->forceFill(['unit_210' => 1, 'unit_202' => 1, 'unit_204' => 1])->save();
+        $user->forceFill(['spy_technology_level' => 0])->save();
+
+        foreach (['attack', 'spy'] as $mission) {
+            $ships = $mission === 'spy' ? [210 => 1] : [202 => 1];
+            $this->actingAs($user)->post(route('planet.missions.store', $home), [
+                'mission' => $mission,
+                'galaxy' => 1,
+                'system' => 1,
+                'position' => 9,
+                'ships' => $ships,
+            ])->assertSessionHasErrors('target');
+        }
+
+        $this->assertDatabaseCount('fleets', 0);
+    }
+
+    public function test_destroy_moon_requires_only_death_stars(): void
+    {
+        [$user, $home] = $this->player();
+        $this->opponent($user);
+        $home->forceFill(['unit_204' => 1])->save();
+
+        $this->actingAs($user)->post(route('planet.missions.store', $home), [
+            'mission' => 'destroy_moon',
+            'target_type' => 'moon',
+            'galaxy' => 1,
+            'system' => 1,
+            'position' => 9,
+            'moon_orbit' => 1,
+            'ships' => [204 => 1],
+        ])->assertSessionHasErrors('ships');
+
+        $this->assertDatabaseCount('fleets', 0);
+        $this->assertSame(1, (int) $home->fresh()->unit_204);
+    }
+
+    public function test_stationing_initializes_destination_moon_stock(): void
+    {
+        [$user, $home] = $this->player();
+        $orbit = $this->moonOrbit($user, $home);
+        $home->forceFill(['unit_202' => 1])->save();
+
+        $this->actingAs($user)->post(route('planet.missions.store', $home), [
+            'mission' => 'station',
+            'target_type' => 'moon',
+            'galaxy' => 1,
+            'system' => $home->system,
+            'position' => $home->position,
+            'moon_orbit' => $orbit,
+            'ships' => [202 => 1],
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('moon_stocks', [
+            'planet_id' => $home->id,
+            'orbit' => $orbit,
+        ]);
+    }
+
     public function test_spy_requires_probes_and_persists_visibility_report_without_leaking_it(): void
     {
         [$user, $home] = $this->player();
