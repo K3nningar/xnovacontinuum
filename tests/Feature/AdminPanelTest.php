@@ -132,6 +132,7 @@ class AdminPanelTest extends TestCase
         $this->assignAccessLevel($admin, 4);
         $planet = $this->createPlanet();
         $account = User::query()->where('commander_id', $planet->user->commander_id)->whereNull('universe_id')->firstOrFail();
+        $account->update(['registered_vpn' => true]);
         $otherPlayer = User::factory()->create();
         $sessionData = [
             'auth' => ['logged_in_at' => now()->subMinutes(30)->timestamp],
@@ -154,7 +155,8 @@ class AdminPanelTest extends TestCase
             ->where('selectedPlayer.session.user_agent', 'Current browser')
             ->where('selectedPlayer.session.last_page', 'https://example.test/overview')
             ->where('selectedPlayer.session.country', 'DE')
-            ->where('selectedPlayer.session.vpn', true)
+            ->where('selectedPlayer.session.vpn', null)
+            ->missing('selectedPlayer.registered_vpn')
             ->where('selectedPlayer.session.is_online', true)
             ->where('selectedPlayer.session.duration_seconds', 1800));
 
@@ -518,6 +520,7 @@ class AdminPanelTest extends TestCase
             'player_id' => $planet->user_id, 'planet_id' => $planet->id,
             'metal' => 1, 'crystal' => 0, 'deuterium' => 0,
         ])->assertSessionHasErrors('player_id');
+        session()->flush();
         $this->actingAs($planet->user)->post(route('admin.resources.store'), [
             'player_id' => $planet->user_id, 'planet_id' => $planet->id,
             'metal' => 1, 'crystal' => 0, 'deuterium' => 0,
@@ -610,6 +613,7 @@ class AdminPanelTest extends TestCase
         ])->assertSessionHasErrors('player_id');
 
         $otherFounder = User::factory()->create(['admin_level' => 4]);
+        session()->flush();
         $this->actingAs($otherFounder)->post(route('admin.resources.store'), $resources)->assertSessionHasErrors('player_id');
         $this->post(route('admin.elements.store'), $element)->assertSessionHasErrors('player_id');
         $this->assertDatabaseCount('admin_audit_logs', 0);

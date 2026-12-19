@@ -18,12 +18,16 @@ class EnsureTwoFactorIsVerified
                 ->first(['id', 'two_factor_enabled_at', 'auth_session_version'])
             : null;
 
+        if ($account && ! $account->two_factor_enabled_at && Auth::viaRemember()) {
+            $request->session()->put('auth.session_version', $account->auth_session_version);
+        }
+
         if ($account && (
             $request->session()->get('auth.session_version') !== $account->auth_session_version
             || ($account->two_factor_enabled_at
                 && $request->session()->get('auth.two_factor_verified_at') !== $account->two_factor_enabled_at->timestamp)
         )) {
-            Auth::logout();
+            Auth::logoutCurrentDevice();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 

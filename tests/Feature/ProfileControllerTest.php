@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\TotpAuthenticator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
@@ -263,6 +264,24 @@ class ProfileControllerTest extends TestCase
 
         $this->actingAs($profile)->withSession(['auth.session_version' => $oldSessionVersion])
             ->get(route('dashboard'))->assertRedirect(route('login'));
+    }
+
+    public function test_remembered_login_restores_the_session_version_after_two_factor_is_disabled(): void
+    {
+        $account = User::factory()->create(['auth_session_version' => 'current-session-version']);
+        $cookieName = Auth::guard('web')->getRecallerName();
+        $login = $this->post(route('login'), [
+            'email' => $account->email,
+            'password' => 'password',
+            'remember' => true,
+        ])->assertRedirect(route('account.universes'))->assertCookieNotExpired($cookieName);
+        $cookie = $login->getCookie($cookieName, false)->getValue();
+        session()->flush();
+        Auth::forgetGuards();
+
+        $this->withUnencryptedCookie($cookieName, $cookie)->get(route('profile.show'))
+            ->assertOk()
+            ->assertSessionHas('auth.session_version', 'current-session-version');
     }
 
     public function test_player_can_disable_two_factor_with_password_and_code(): void

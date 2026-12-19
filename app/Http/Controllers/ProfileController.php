@@ -138,18 +138,21 @@ class ProfileController extends Controller
         }
 
         $sessionVersion = Str::random(60);
-        $enabled = DB::transaction(function () use ($account, $secret, $counter, $sessionVersion): bool {
+        $enabledAt = now();
+        $enabled = DB::transaction(function () use ($account, $attributes, $secret, $counter, $sessionVersion, $enabledAt): bool {
             $profiles = User::query()->where('commander_id', $account->commander_id)
                 ->orderBy('id')->lockForUpdate()->get();
             $commander = $profiles->firstWhere('universe_id', null);
 
-            if (! $commander || $commander->two_factor_enabled_at) {
+            if (! $commander || $commander->two_factor_enabled_at
+                || $commander->auth_session_version !== $account->auth_session_version
+                || ! Hash::check($attributes['current_password'], $commander->password)) {
                 return false;
             }
 
             $commander->forceFill([
                 'two_factor_secret' => $secret,
-                'two_factor_enabled_at' => now(),
+                'two_factor_enabled_at' => $enabledAt,
                 'two_factor_last_used_counter' => $counter,
                 'auth_session_version' => $sessionVersion,
                 'remember_token' => Str::random(60),
@@ -171,9 +174,8 @@ class ProfileController extends Controller
             throw ValidationException::withMessages(['code' => __('Two-factor authentication is already enabled. Start setup again if needed.')]);
         }
 
-        $account->refresh();
-        $request->session()->put('auth.two_factor_verified_at', $account->two_factor_enabled_at->timestamp);
-        $request->session()->put('auth.session_version', $account->auth_session_version);
+        $request->session()->put('auth.two_factor_verified_at', $enabledAt->timestamp);
+        $request->session()->put('auth.session_version', $sessionVersion);
         $request->session()->forget('profile.pending_two_factor_secret');
 
         return back()->with('success', __('Two-factor authentication enabled.'));
@@ -186,25 +188,22 @@ class ProfileController extends Controller
             'current_password' => ['required', 'string'],
             'code' => ['required', 'digits:6'],
         ]);
-        $counter = $account->two_factor_secret
-            ? $totp->counterForCode($account->two_factor_secret, $attributes['code'])
-            : null;
-
-        if (! Hash::check($attributes['current_password'], $account->password)
-            || $counter === null) {
-            throw ValidationException::withMessages(['code' => __('The password or authenticator code is incorrect.')]);
-        }
 
         $sessionVersion = Str::random(60);
-        $disabled = DB::transaction(function () use ($account, $attributes, $counter, $sessionVersion): bool {
+        $disabled = DB::transaction(function () use ($account, $attributes, $totp, $sessionVersion): bool {
             $profiles = User::query()->where('commander_id', $account->commander_id)
                 ->orderBy('id')->lockForUpdate()->get();
             $commander = $profiles->firstWhere('universe_id', null);
 
             if (! $commander?->two_factor_secret
-                || ! Hash::check($attributes['current_password'], $commander->password)
-                || ($commander->two_factor_last_used_counter !== null
-                    && $counter <= (int) $commander->two_factor_last_used_counter)) {
+                || $commander->auth_session_version !== $account->auth_session_version
+                || ! Hash::check($attributes['current_password'], $commander->password)) {
+                return false;
+            }
+
+            $counter = $totp->counterForCode($commander->two_factor_secret, $attributes['code']);
+            if ($counter === null || ($commander->two_factor_last_used_counter !== null
+                && $counter <= (int) $commander->two_factor_last_used_counter)) {
                 return false;
             }
 
@@ -215,6 +214,10 @@ class ProfileController extends Controller
                 'auth_session_version' => $sessionVersion,
             ])->save();
 
+            foreach ($profiles as $profile) {
+                $profile->forceFill(['remember_token' => Str::random(60)])->save();
+            }
+
             return true;
         });
 
@@ -223,6 +226,7 @@ class ProfileController extends Controller
         }
 
         $request->session()->put('auth.session_version', $sessionVersion);
+        $request->session()->forget('auth.two_factor_verified_at');
 
         return back()->with('success', __('Two-factor authentication disabled.'));
     }

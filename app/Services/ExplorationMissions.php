@@ -13,9 +13,11 @@ use App\Models\Fleet;
 use App\Models\Planet;
 use App\Models\Universe;
 use App\Models\User;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use OverflowException;
 
 class ExplorationMissions
 {
@@ -269,6 +271,16 @@ class ExplorationMissions
             }
         }
 
+        $hostile = in_array($mission, ['attack', 'spy', 'destroy_moon', 'destroy_planet'], true);
+        if ($hostile && in_array($targetType, ['planet', 'moon'], true)) {
+            $sensorPositions = $user->planets()->where('universe_id', $universe->id)->whereNull('destroyed_at')
+                ->where('galaxy', $galaxy)->where('system', $system)->pluck('position')->map(fn ($value): int => (int) $value)->all();
+            $slot = $this->map->system($universe, $user, $galaxy, $system, $origin->position, $sensorPositions)['slots'][$position - 2] ?? null;
+            if (! ($slot['visible'] ?? false)) {
+                throw ValidationException::withMessages(['target' => 'La cible est hors de portée des capteurs.']);
+            }
+        }
+
         $coordinates = ['universe_id' => $universe->id, 'galaxy' => $galaxy, 'system' => $system, 'position' => $position];
         $target = Planet::query()->where($coordinates)->whereNull('destroyed_at')->lockForUpdate()->first();
         $cargo = array_filter($options['cargo'] ?? [], fn ($amount): bool => $amount > 0);
@@ -308,25 +320,9 @@ class ExplorationMissions
         if ($mission === 'destroy_moon' && $target && (int) $target->user_id === (int) $user->id) {
             throw ValidationException::withMessages(['target' => 'La planète ou la lune ciblée doit appartenir à un joueur ennemi.']);
         }
-        if ($target && (int) $target->user_id !== (int) $user->id
-            && in_array($mission, ['attack', 'spy', 'destroy_moon', 'destroy_planet'], true)
+        if ($hostile && $target && (int) $target->user_id !== (int) $user->id
             && app(FactionDiplomacy::class)->relation($user, $target->user) === 'allied') {
             throw ValidationException::withMessages(['target' => 'Une mission hostile ne peut pas viser une faction alliée.']);
-        }
-        if (in_array($mission, ['attack', 'spy', 'destroy_moon', 'destroy_planet'], true) && $targetType === 'planet') {
-            $sensorPositions = $user->planets()->where('universe_id', $universe->id)->whereNull('destroyed_at')
-                ->where('galaxy', $galaxy)->where('system', $system)->pluck('position')->map(fn ($value): int => (int) $value)->all();
-            $slot = $this->map->system($universe, $user, $galaxy, $system, $origin->position, $sensorPositions)['slots'][$position - 2] ?? null;
-            if (! $slot || ! ($slot['visible'] ?? false)) {
-                throw ValidationException::withMessages(['target' => 'La cible est hors de portée des capteurs.']);
-            }
-        }
-        if (in_array($mission, ['attack', 'spy', 'destroy_moon', 'destroy_planet'], true) && $targetType === 'moon') {
-            $sensorPositions = $user->planets()->where('universe_id', $universe->id)->whereNull('destroyed_at')
-                ->where('galaxy', $galaxy)->where('system', $system)->pluck('position')->map(fn ($value): int => (int) $value)->all();
-            if (! collect($this->map->system($universe, $user, $galaxy, $system, $origin->position, $sensorPositions)['slots'][$position - 2]['naturalMoons'] ?? [])->contains(fn (array $moon): bool => (int) $moon['orbit'] === (int) ($options['moon_orbit'] ?? 0))) {
-                throw ValidationException::withMessages(['moon_orbit' => 'Cette orbite ne possède pas de lune ciblable.']);
-            }
         }
         if ($mission === 'destroy_moon' && ! in_array($targetType, ['moon', 'planet'], true)) {
             throw ValidationException::withMessages(['target_type' => 'La destruction lunaire doit viser une lune ou une planète hôte.']);
@@ -411,8 +407,7 @@ class ExplorationMissions
     public function processDue(): void
     {
         while (true) {
-            try {
-                $processed = DB::transaction(function (): bool {
+            $processed = DB::transaction(function (): bool {
                 $fleet = Fleet::query()->where(function ($query): void {
                     $query->where(fn ($query) => $query->whereNotNull('target_position')->where('status', 'outbound')->where('arrives_at', '<=', now()))
                         ->orWhere(fn ($query) => $query->where('mission', 'moon_building')->where('status', 'outbound')->where('arrives_at', '<=', now()))
@@ -423,36 +418,38 @@ class ExplorationMissions
                 if (! $fleet) {
                     return false;
                 }
-                if ($fleet->mission === 'moon_building' && $fleet->status === 'outbound' && $fleet->arrives_at <= now()) {
-                    $this->moonEconomy()->complete($fleet->targetPlanet, (int) $fleet->moon_orbit);
-                    $fleet->status = 'returning';
-                    $fleet->returns_at = now();
+                try {
+                    // Roll back processing writes without releasing the lock on the selected fleet.
+                    DB::transaction(function () use ($fleet): void {
+                        if ($fleet->status === 'returning') {
+                            $this->returnFleet($fleet);
+                        } elseif ($fleet->mission === 'moon_building') {
+                            if (! $fleet->targetPlanet) {
+                                throw (new ModelNotFoundException)->setModel(Planet::class, [$fleet->target_planet_id]);
+                            }
+                            $this->moonEconomy()->complete($fleet->targetPlanet, (int) $fleet->moon_orbit);
+                            $fleet->status = 'returning';
+                            $fleet->returns_at = now();
+                            $fleet->save();
+                        } else {
+                            $this->arrive($fleet);
+                        }
+                    });
+                } catch (ValidationException|ModelNotFoundException|OverflowException $exception) {
+                    report($exception);
+                    $fleet->refresh();
+                    if ($fleet->status === 'returning') {
+                        $fleet->returns_at = now()->addMinutes(5);
+                    } else {
+                        $fleet->status = 'returning';
+                        $fleet->returns_at ??= now();
+                        $fleet->outcome = 'processing_failed';
+                    }
                     $fleet->save();
-                } elseif ($fleet->status === 'outbound') {
-                    $this->arrive($fleet);
-                } else {
-                    $this->returnFleet($fleet);
                 }
 
                 return true;
-                }, 3);
-            } catch (\Throwable) {
-                DB::transaction(function (): void {
-                    $fleet = Fleet::query()->where(function ($query): void {
-                        $query->where(fn ($query) => $query->whereNotNull('target_position')->where('status', 'outbound')->where('arrives_at', '<=', now()))
-                            ->orWhere(fn ($query) => $query->where('mission', 'moon_building')->where('status', 'outbound')->where('arrives_at', '<=', now()))
-                            ->orWhere(fn ($query) => $query->where('status', 'returning')->where('returns_at', '<=', now()));
-                    })->orderByRaw('case when status = ? then returns_at else arrives_at end', ['returning'])
-                        ->orderBy('id')->lockForUpdate()->first();
-                    if ($fleet) {
-                        $fleet->status = 'returning';
-                        $fleet->returns_at = now();
-                        $fleet->outcome = 'processing_failed';
-                        $fleet->save();
-                    }
-                }, 3);
-                $processed = true;
-            }
+            }, 3);
             if (! $processed) {
                 return;
             }
@@ -612,18 +609,18 @@ class ExplorationMissions
                 if ((int) $originStock->metal > PHP_INT_MAX - (int) $fleet->cargo['metal']
                     || (int) $originStock->crystal > PHP_INT_MAX - (int) $fleet->cargo['crystal']
                     || (int) $originStock->deuterium > PHP_INT_MAX - (int) $fleet->cargo['deuterium']) {
-                    throw new \OverflowException('La cargaison dépasse la capacité lunaire de destination.');
+                    throw new OverflowException('La cargaison dépasse la capacité lunaire de destination.');
                 }
             }
             foreach ($fleet->cargo as $resource => $amount) {
                 if ($moonStock) {
                     if ((int) $moonStock->{$resource} > PHP_INT_MAX - (int) $amount) {
-                        throw new \OverflowException('La livraison dépasse la limite des ressources lunaires.');
+                        throw new OverflowException('La livraison dépasse la limite des ressources lunaires.');
                     }
                     DB::table('moon_stocks')->where('id', $moonStock->id)->increment($resource, (int) $amount);
                 } else {
                     if ((int) $target->{$resource} > PHP_INT_MAX - (int) $amount) {
-                        throw new \OverflowException('La livraison dépasse la limite des ressources.');
+                        throw new OverflowException('La livraison dépasse la limite des ressources.');
                     }
                     $target->{$resource} = (int) $target->{$resource} + (int) $amount;
                 }
@@ -666,15 +663,29 @@ class ExplorationMissions
                 $fleet->outcome = 'recycled';
             }
         } elseif ($fleet->mission === 'station') {
-            if ($fleet->target_type === 'moon' && $fleet->target_planet_id && $fleet->target_orbit
-                && ((int) $fleet->targetPlanet->user_id === (int) $fleet->user_id
-                    || ((int) $fleet->targetPlanet->universe_id === (int) $fleet->universe_id
-                        && (int) $fleet->targetPlanet->alliance_depot_level >= 1
-                        && app(FactionDiplomacy::class)->canStation($fleet->user, $fleet->targetPlanet->user)))) {
-                $this->moonEconomy()->stock($fleet->targetPlanet, ['orbit' => (int) $fleet->target_orbit]);
-                $this->moonEconomy()->addShips($fleet->targetPlanet, (int) $fleet->target_orbit, $fleet->ships);
+            $depositIntoMoon = false;
+            if ($fleet->target_type === 'moon') {
+                $target = Planet::query()->whereKey($fleet->target_planet_id)->where('universe_id', $fleet->universe_id)
+                    ->whereNull('destroyed_at')->lockForUpdate()->firstOrFail();
+                $ownMoon = (int) $target->user_id === (int) $fleet->user_id;
+                if (! $ownMoon && ((int) $target->alliance_depot_level < 1
+                    || ! app(FactionDiplomacy::class)->canStation($fleet->user, $target->user))) {
+                    throw ValidationException::withMessages(['target' => 'Le stationnement exige un dépôt actif sur une planète alliée.']);
+                }
+                $slot = $this->map->system($fleet->universe, $fleet->user, $target->galaxy, $target->system, $target->position)['slots'][$target->position - 2] ?? [];
+                $orbit = (int) $fleet->target_orbit;
+                $moon = collect($slot['naturalMoons'] ?? [])->firstWhere('orbit', $orbit);
+                if (! $moon) {
+                    throw ValidationException::withMessages(['target' => 'Cette lune a été détruite ou n’existe plus.']);
+                }
+                $depositIntoMoon = $ownMoon || (app(GameModules::class)->enabled('factions', $fleet->universe_id)
+                    && ($fleet->user->faction_key ?? '0') === '0' && ($target->user->faction_key ?? '0') === '0');
+            }
+            if ($depositIntoMoon) {
+                $this->moonEconomy()->stock($target, $moon);
+                $this->moonEconomy()->addShips($target, $orbit, $fleet->ships);
                 $fleet->ships = [];
-                $fleet->mission_report = ['stationedOnMoon' => true, 'orbit' => (int) $fleet->target_orbit];
+                $fleet->mission_report = ['stationedOnMoon' => true, 'orbit' => $orbit];
                 $fleet->status = 'completed';
                 $fleet->returns_at = null;
                 $fleet->outcome = 'stationed';
@@ -837,7 +848,7 @@ class ExplorationMissions
             $moonStock = $moonEconomy->stock($target, ['orbit' => (int) $fleet->target_orbit]);
             foreach (['metal', 'crystal', 'deuterium'] as $resource) {
                 if ((int) $moonStock->{$resource} > PHP_INT_MAX - $pillage[$resource]) {
-                    throw new \OverflowException('La cargaison dépasse la limite du stock lunaire de départ.');
+                    throw new OverflowException('La cargaison dépasse la limite du stock lunaire de départ.');
                 }
             }
             foreach ($pillage as $resource => $amount) {
@@ -944,7 +955,7 @@ class ExplorationMissions
         $moonOrbit = (int) $fleet->moon_orbit;
         $moon = collect($moonSlot['naturalMoons'] ?? [])->firstWhere('orbit', $moonOrbit);
         $deathStars = (int) ($fleet->ships[214] ?? 0);
-        $chance = $deathStars > 0 ? min(20, (int) floor($deathStars * 100 / 1000)) : 0;
+        $chance = $deathStars > 0 ? max(1, min(20, (int) floor($deathStars * 100 / 1000))) : 0;
         $destroyed = $result['winner'] === 'attacker' && $this->random(1, 100) <= $chance;
         if ($destroyed) {
             if ($moon) {
@@ -953,7 +964,7 @@ class ExplorationMissions
                     if (! app(GameModules::class)->elementEnabled((int) $code, $fleet->universe_id)) {
                         $column = 'unit_'.$code;
                         if ((int) $target->{$column} > PHP_INT_MAX - $count) {
-                            throw new \OverflowException('Le stock de la planète dépasse la limite des vaisseaux.');
+                            throw new OverflowException('Le stock de la planète dépasse la limite des vaisseaux.');
                         }
                         $target->{$column} += $count;
                     }
@@ -1120,7 +1131,7 @@ class ExplorationMissions
         $metal = $losses * 1000;
         $crystal = $losses * 500;
         if ((int) $stock->metal > PHP_INT_MAX - $metal || (int) $stock->crystal > PHP_INT_MAX - $crystal) {
-            throw new \OverflowException('Le stock lunaire dépasse la limite des ressources.');
+            throw new OverflowException('Le stock lunaire dépasse la limite des ressources.');
         }
         $economy->setResources($fleet->targetPlanet, (int) $fleet->target_orbit, [
             'metal' => (int) $stock->metal + $metal,
@@ -1140,7 +1151,7 @@ class ExplorationMissions
         $metal = $losses * 1000;
         $crystal = $losses * 500;
         if ((int) $debris->metal > PHP_INT_MAX - $metal || (int) $debris->crystal > PHP_INT_MAX - $crystal) {
-            throw new \OverflowException('Le champ de débris dépasse la limite des ressources.');
+            throw new OverflowException('Le champ de débris dépasse la limite des ressources.');
         }
         DB::table('orbital_debris')->where('id', $debris->id)->update(['metal' => $debris->metal + $metal, 'crystal' => $debris->crystal + $crystal, 'updated_at' => now()]);
     }
@@ -1159,7 +1170,7 @@ class ExplorationMissions
             $updated = ['updated_at' => now()];
             foreach ($fleet->cargo as $resource => $amount) {
                 if ((int) $stock->{$resource} > PHP_INT_MAX - $amount) {
-                    throw new \OverflowException('Le stock lunaire dépasse la limite des ressources.');
+                    throw new OverflowException('Le stock lunaire dépasse la limite des ressources.');
                 }
                 $updated[$resource] = (int) $stock->{$resource} + $amount;
             }
@@ -1240,7 +1251,7 @@ class ExplorationMissions
                 $resources = $this->moonEconomy()->resources($origin, $orbit);
                 foreach ($fleet->cargo as $resource => $amount) {
                     if ($resources[$resource] > PHP_INT_MAX - $amount) {
-                        throw new \OverflowException('Le stock lunaire dépasse la limite des ressources.');
+                        throw new OverflowException('Le stock lunaire dépasse la limite des ressources.');
                     }
                     $resources[$resource] += $amount;
                 }
@@ -1289,13 +1300,13 @@ class ExplorationMissions
                 continue;
             }
             if ((int) $planet->{$column} > PHP_INT_MAX - $count) {
-                throw new \OverflowException('La flotte de retour dépasse la limite de stockage des vaisseaux.');
+                throw new OverflowException('La flotte de retour dépasse la limite de stockage des vaisseaux.');
             }
             $planet->{$column} += $count;
         }
         foreach ($fleet->cargo as $resource => $amount) {
             if ((int) $planet->{$resource} > PHP_INT_MAX - $amount) {
-                throw new \OverflowException('Le chargement dépasse la limite de stockage des ressources.');
+                throw new OverflowException('Le chargement dépasse la limite de stockage des ressources.');
             }
             $planet->{$resource} += $amount;
         }

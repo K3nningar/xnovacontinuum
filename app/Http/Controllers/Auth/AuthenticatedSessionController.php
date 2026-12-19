@@ -59,7 +59,7 @@ class AuthenticatedSessionController extends Controller
         if (! Auth::attempt([
             'email' => $credentials['email'],
             'password' => $credentials['password'],
-        ], $request->boolean('remember'))) {
+        ])) {
             throw ValidationException::withMessages(['email' => 'Les identifiants fournis sont incorrects.']);
         }
 
@@ -84,7 +84,7 @@ class AuthenticatedSessionController extends Controller
             return back()->with('success', 'Mot de passe vérifié. Saisissez votre code d’authentification.');
         }
 
-        return $this->completeLogin($request, $user, $request->boolean('remember'));
+        return $this->completeLogin($request, $user, $request->boolean('remember'), $account);
     }
 
     private function completeTwoFactorChallenge(Request $request, TotpAuthenticator $totp): RedirectResponse
@@ -129,21 +129,19 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->forget('auth.two_factor_remember');
 
-        return $this->completeLogin($request, $account, false);
+        return $this->completeLogin($request, $account, false, $account);
     }
 
-    private function completeLogin(Request $request, User $user, bool $remember): RedirectResponse
+    private function completeLogin(Request $request, User $user, bool $remember, ?User $account): RedirectResponse
     {
         Auth::login($user, $remember);
         $request->session()->regenerate();
         $request->session()->put('auth.remember', $remember);
         $request->session()->put('auth.logged_in_at', now()->timestamp);
-        $sessionVersion = User::query()->where('commander_id', $user->commander_id)
-            ->whereNull('universe_id')->value('auth_session_version');
-        $request->session()->put('auth.session_version', $sessionVersion);
+        $request->session()->put('auth.session_version', $account?->auth_session_version);
         $request->session()->put('activeCommanderUserId', $user->id);
-        if ($user->two_factor_enabled_at) {
-            $request->session()->put('auth.two_factor_verified_at', $user->two_factor_enabled_at->timestamp);
+        if ($account?->two_factor_enabled_at) {
+            $request->session()->put('auth.two_factor_verified_at', $account->two_factor_enabled_at->timestamp);
         } else {
             $request->session()->forget('auth.two_factor_verified_at');
         }

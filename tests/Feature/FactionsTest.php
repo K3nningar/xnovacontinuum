@@ -349,7 +349,7 @@ class FactionsTest extends TestCase
         $universe = Universe::create(['name' => 'Test', 'slug' => 'test']);
         Faction::create(['universe_id' => $universe->id, 'key' => 'red', 'name' => 'Rouges']);
         $founder = User::factory()->create(['admin_level' => 4]);
-        $template = User::factory()->create(['universe_id' => $universe->id]);
+        $template = User::factory()->create(['universe_id' => $universe->id, 'spy_technology_level' => 1]);
         $red = User::factory()->create(['universe_id' => $universe->id, 'faction_key' => 'red']);
         $home = $this->planet($template, 8);
         $target = $this->planet($red, 9);
@@ -398,7 +398,7 @@ class FactionsTest extends TestCase
     {
         $universe = Universe::create(['name' => 'Test', 'slug' => 'test']);
         Faction::create(['universe_id' => $universe->id, 'key' => 'red', 'name' => 'Red', 'settings' => ['statistics' => ['attack' => 10, 'hull' => 10]]]);
-        $attacker = User::factory()->create(['universe_id' => $universe->id, 'faction_key' => 'red']);
+        $attacker = User::factory()->create(['universe_id' => $universe->id, 'faction_key' => 'red', 'spy_technology_level' => 1]);
         $defender = User::factory()->create(['universe_id' => $universe->id, 'faction_key' => 'blue']);
         $home = $this->planet($attacker, 8);
         $target = $this->planet($defender, 9);

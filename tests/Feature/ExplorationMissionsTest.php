@@ -295,6 +295,36 @@ class ExplorationMissionsTest extends TestCase
         $this->assertSame('completed', $fleet->fresh()->status);
     }
 
+    public function test_unavailable_return_origin_does_not_block_other_fleets(): void
+    {
+        $this->travelTo(now()->startOfSecond());
+        [$user, $planet] = $this->player();
+        $planet->forceFill(['unit_209' => 0])->save();
+        $failedReturn = new Fleet;
+        $failedReturn->forceFill([
+            'universe_id' => $user->universe_id,
+            'user_id' => $user->id,
+            'mission' => 'recycle',
+            'status' => 'returning',
+            'ships' => [209 => 1],
+            'cargo' => ['metal' => 1000],
+            'arrives_at' => now()->subMinute(),
+            'returns_at' => now()->subSecond(),
+        ])->save();
+        $otherReturn = $failedReturn->replicate();
+        $otherReturn->forceFill(['origin_planet_id' => $planet->id, 'returns_at' => now()])->save();
+
+        app(ExplorationMissions::class)->processDue();
+
+        $failedReturn->refresh();
+        $this->assertSame('returning', $failedReturn->status);
+        $this->assertTrue($failedReturn->returns_at->isFuture());
+        $this->assertSame([209 => 1], $failedReturn->ships);
+        $this->assertSame(['metal' => 1000], $failedReturn->cargo);
+        $this->assertSame('completed', $otherReturn->fresh()->status);
+        $this->assertSame(1, (int) $planet->fresh()->unit_209);
+    }
+
     public function test_multiple_recycling_missions_cannot_collect_the_same_deposit_twice(): void
     {
         [$user, $planet] = $this->player();
@@ -395,7 +425,7 @@ class ExplorationMissionsTest extends TestCase
     private function player(): array
     {
         $universe = Universe::create(['name' => 'Test', 'slug' => fake()->unique()->slug()]);
-        $user = User::factory()->create(['universe_id' => $universe->id]);
+        $user = User::factory()->create(['universe_id' => $universe->id, 'spy_technology_level' => 1]);
         $planet = new Planet(['name' => 'Home']);
         $planet->forceFill(['universe_id' => $universe->id, 'user_id' => $user->id, 'galaxy' => 1, 'system' => 1,
             'position' => 8, 'unit_209' => 2, 'unit_202' => 2, 'deuterium' => 100000, 'resources_updated_at' => now()])->save();
@@ -637,13 +667,15 @@ class ExplorationMissionsTest extends TestCase
 
         foreach (['attack', 'spy'] as $mission) {
             $ships = $mission === 'spy' ? [210 => 1] : [202 => 1];
-            $this->actingAs($user)->post(route('planet.missions.store', $home), [
-                'mission' => $mission,
-                'galaxy' => 1,
-                'system' => 1,
-                'position' => 9,
-                'ships' => $ships,
-            ])->assertSessionHasErrors('target');
+            foreach ([9, 10] as $position) {
+                $this->actingAs($user)->post(route('planet.missions.store', $home), [
+                    'mission' => $mission,
+                    'galaxy' => 1,
+                    'system' => 1,
+                    'position' => $position,
+                    'ships' => $ships,
+                ])->assertSessionHasErrors(['target' => 'La cible est hors de portée des capteurs.']);
+            }
         }
 
         $this->assertDatabaseCount('fleets', 0);
@@ -860,7 +892,7 @@ class ExplorationMissionsTest extends TestCase
         ])->save();
         $economy = app(MoonEconomy::class);
         $originStock = $economy->stock($home, ['orbit' => $originOrbit]);
-        $economy->setShips($home, $originOrbit, [214 => 1]);
+        $economy->setShips($home, $originOrbit, [214 => 2]);
         DB::table('moon_stocks')->where('id', $originStock->id)->update(['deuterium' => 100]);
 
         $fleet = app(ExplorationMissions::class)->send($attacker, $home, 'destroy_moon', 1, $target->system, $target->position, [214 => 1], [
@@ -869,13 +901,13 @@ class ExplorationMissionsTest extends TestCase
             'origin_target_type' => 'moon',
             'origin_moon_orbit' => $originOrbit,
         ]);
-        $this->assertSame([], $economy->ships($home, $originOrbit));
+        $this->assertSame([214 => 1], $economy->ships($home, $originOrbit));
 
         $this->travelTo($fleet->arrives_at->addSecond());
         app(ExplorationMissions::class)->processDue();
 
         $this->assertSame('returning', $fleet->fresh()->status);
-        $this->assertSame([], $economy->ships($home, $originOrbit));
+        $this->assertSame([214 => 1], $economy->ships($home, $originOrbit));
 
         $this->travelTo($fleet->returns_at->addSecond());
         app(ExplorationMissions::class)->processDue();

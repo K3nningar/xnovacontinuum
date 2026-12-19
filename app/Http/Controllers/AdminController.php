@@ -559,7 +559,7 @@ class AdminController extends Controller
                 ->whereKey((int) $data['player'])
                 ->firstOrFail([
                     'id', 'commander_id', 'name', 'email', 'admin_level', 'suspended_until', 'suspension_reason',
-                    'registered_country', 'registered_vpn',
+                    'registered_country',
                 ])
             : null;
         if ($selectedPlayer && $allowedUniverses === null) {
@@ -676,7 +676,7 @@ class AdminController extends Controller
             'duration_seconds' => $durationSeconds,
             'last_activity' => $lastActivity,
             'country' => app(IpCountryLookup::class)->countryFor($record->ip_address),
-            'vpn' => $tracking['vpn'] ?? null,
+            'vpn' => null,
         ]);
     }
 

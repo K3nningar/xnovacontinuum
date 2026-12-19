@@ -155,6 +155,7 @@ class ArtifactExcavationTest extends TestCase
     public function test_defenders_schematic_is_used_by_real_fleet_combat(): void
     {
         [$attacker, $home] = $this->player(['unit_204' => 1, 'deuterium' => 1000]);
+        $attacker->forceFill(['spy_technology_level' => 1])->save();
         $defender = User::factory()->create(['universe_id' => $attacker->universe_id]);
         $target = $this->planet($defender, 9, ['unit_214' => 1]);
         DB::table('artifact_effects')->insert(['user_id' => $defender->id, 'universe_id' => $defender->universe_id, 'artifact_key' => 'pyroplasma_nova', 'target' => 'deathstar', 'created_at' => now(), 'updated_at' => now()]);
