@@ -1,5 +1,6 @@
 <!-- HUD-inspired player profile and account security settings. -->
 <script setup>
+import IconifyIcon from '../../Components/IconifyIcon.vue';
 import { computed } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { route as ziggyRoute } from 'ziggy-js';
@@ -42,7 +43,7 @@ function updatePassword() {
                     <h1 class="profile-hud-name">{{ profile.name }}</h1>
                     <p class="profile-hud-id">#{{ user.id }}</p>
                     <span class="profile-status"><i aria-hidden="true"></i>{{ t('profile.activeCommander') }}</span>
-                    <Link class="button button-outline profile-hud-universes" :href="route('account.universes')"><i class="bi bi-globe2" aria-hidden="true"></i>{{ t('profile.myUniverses') }}</Link>
+                    <Link class="button button-outline profile-hud-universes" :href="route('account.universes')"><IconifyIcon :icon="'bi:globe2'" aria-hidden="true" />{{ t('profile.myUniverses') }}</Link>
 
                     <section class="profile-hud-details" aria-labelledby="profile-account-title">
                         <h2 id="profile-account-title">{{ t('profile.accountDetails') }}</h2>
@@ -56,20 +57,20 @@ function updatePassword() {
 
             <div class="profile-hud-content">
                 <nav class="profile-hud-nav" :aria-label="t('profile.title')">
-                    <a href="#profile-avatar"><i class="bi bi-person-bounding-box" aria-hidden="true"></i>{{ t('profile.avatarTitle') }}</a>
-                    <a href="#profile-password"><i class="bi bi-key" aria-hidden="true"></i>{{ t('profile.passwordTitle') }}</a>
-                    <a href="#profile-two-factor"><i class="bi bi-shield-lock" aria-hidden="true"></i>{{ t('profile.twoFactorTitle') }}</a>
-                    <a href="#profile-achievements"><i class="bi bi-award" aria-hidden="true"></i>{{ t('profile.achievementsTitle') }}</a>
+                    <a href="#profile-avatar"><IconifyIcon :icon="'bi:person-bounding-box'" aria-hidden="true" />{{ t('profile.avatarTitle') }}</a>
+                    <a href="#profile-password"><IconifyIcon :icon="'bi:key'" aria-hidden="true" />{{ t('profile.passwordTitle') }}</a>
+                    <a href="#profile-two-factor"><IconifyIcon :icon="'bi:shield-lock'" aria-hidden="true" />{{ t('profile.twoFactorTitle') }}</a>
+                    <a href="#profile-achievements"><IconifyIcon :icon="'bi:award'" aria-hidden="true" />{{ t('profile.achievementsTitle') }}</a>
                 </nav>
                 <div class="profile-hud-body">
                   <div class="profile-main-column">
                     <section id="profile-avatar" class="data-panel profile-panel">
-                        <div class="panel-heading"><div><p class="panel-kicker">{{ t('profile.account') }}</p><h2>{{ t('profile.avatarTitle') }}</h2></div><i class="bi bi-person-bounding-box profile-panel-icon" aria-hidden="true"></i></div>
+                        <div class="panel-heading"><div><p class="panel-kicker">{{ t('profile.account') }}</p><h2>{{ t('profile.avatarTitle') }}</h2></div><IconifyIcon :icon="'bi:person-bounding-box'" class="profile-panel-icon" aria-hidden="true" /></div>
                         <div class="profile-panel-body">
                             <p class="profile-description">{{ t('profile.avatarDescription') }}</p>
                             <div v-if="Object.keys(avatarForm.errors).length" class="form-alert" role="alert">{{ Object.values(avatarForm.errors)[0] }}</div>
                             <form class="profile-avatar-form" @submit.prevent="uploadAvatar">
-                                <label class="profile-file-input"><i class="bi bi-upload" aria-hidden="true"></i><span>{{ t('profile.chooseAvatar') }}</span><input type="file" accept="image/png,image/jpeg,image/webp" @input="avatarForm.avatar = $event.target.files[0] ?? null"></label>
+                                <label class="profile-file-input"><IconifyIcon :icon="'bi:upload'" aria-hidden="true" /><span>{{ t('profile.chooseAvatar') }}</span><input type="file" accept="image/png,image/jpeg,image/webp" @input="avatarForm.avatar = $event.target.files[0] ?? null"></label>
                                 <span class="profile-file-hint">{{ t('profile.avatarFormats') }}</span>
                                 <button class="button button-primary" type="submit" :disabled="!avatarForm.avatar || avatarForm.processing">{{ avatarForm.processing ? t('profile.saving') : t('profile.saveAvatar') }}</button>
                             </form>
@@ -78,7 +79,7 @@ function updatePassword() {
                     </section>
 
                     <section id="profile-password" class="data-panel profile-panel">
-                        <div class="panel-heading"><div><p class="panel-kicker">{{ t('profile.security') }}</p><h2>{{ t('profile.passwordTitle') }}</h2></div><i class="bi bi-key profile-panel-icon" aria-hidden="true"></i></div>
+                        <div class="panel-heading"><div><p class="panel-kicker">{{ t('profile.security') }}</p><h2>{{ t('profile.passwordTitle') }}</h2></div><IconifyIcon :icon="'bi:key'" class="profile-panel-icon" aria-hidden="true" /></div>
                         <form class="profile-panel-body profile-form" @submit.prevent="updatePassword">
                             <p class="profile-description">{{ t('profile.passwordDescription') }}</p>
                             <label>{{ t('profile.currentPassword') }}<input v-model="passwordForm.current_password" type="password" autocomplete="current-password" required></label>
@@ -91,7 +92,7 @@ function updatePassword() {
                     </section>
 
                     <section id="profile-two-factor" class="data-panel profile-panel">
-                        <div class="panel-heading"><div><p class="panel-kicker">{{ t('profile.security') }}</p><h2>{{ t('profile.twoFactorTitle') }}</h2></div><i class="bi bi-shield-lock profile-panel-icon" aria-hidden="true"></i></div>
+                        <div class="panel-heading"><div><p class="panel-kicker">{{ t('profile.security') }}</p><h2>{{ t('profile.twoFactorTitle') }}</h2></div><IconifyIcon :icon="'bi:shield-lock'" class="profile-panel-icon" aria-hidden="true" /></div>
                         <div class="profile-panel-body">
                             <div class="profile-security-status" :class="{ enabled: profile.twoFactorEnabled }"><span class="profile-security-dot"></span>{{ profile.twoFactorEnabled ? t('profile.twoFactorEnabled') : t('profile.twoFactorDisabled') }}</div>
                             <p class="profile-description">{{ t('profile.twoFactorDescription') }}</p>
@@ -123,8 +124,8 @@ function updatePassword() {
                 </div>
                   <aside class="profile-side-column">
                     <section id="profile-achievements" class="data-panel profile-panel profile-achievements">
-                        <div class="panel-heading"><div><p class="panel-kicker">{{ t('profile.progress') }}</p><h2>{{ t('profile.achievementsTitle') }}</h2></div><i class="bi bi-award profile-panel-icon" aria-hidden="true"></i></div>
-                        <div class="profile-achievements-body"><div class="profile-achievement-emblem"><i class="bi bi-stars" aria-hidden="true"></i></div><strong>{{ t('profile.achievementsComing') }}</strong><p>{{ t('profile.achievementsDescription') }}</p><span class="profile-development-badge"><i class="bi bi-code-slash" aria-hidden="true"></i>{{ t('profile.inDevelopment') }}</span></div>
+                        <div class="panel-heading"><div><p class="panel-kicker">{{ t('profile.progress') }}</p><h2>{{ t('profile.achievementsTitle') }}</h2></div><IconifyIcon :icon="'bi:award'" class="profile-panel-icon" aria-hidden="true" /></div>
+                        <div class="profile-achievements-body"><div class="profile-achievement-emblem"><IconifyIcon :icon="'bi:stars'" aria-hidden="true" /></div><strong>{{ t('profile.achievementsComing') }}</strong><p>{{ t('profile.achievementsDescription') }}</p><span class="profile-development-badge"><IconifyIcon :icon="'bi:code-slash'" aria-hidden="true" />{{ t('profile.inDevelopment') }}</span></div>
                     </section>
                   </aside>
                 </div>

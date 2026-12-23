@@ -2,7 +2,7 @@
 
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Tests the application's ChangelogPublicationTest behavior.
  */
@@ -21,6 +21,43 @@ use Tests\TestCase;
 class ChangelogPublicationTest extends TestCase
 {
     use LazilyRefreshDatabase;
+
+    public function test_seo_pages_publish_localized_metadata_and_a_canonical_url_without_query_parameters(): void
+    {
+        config(['app.url' => 'https://xnova.example']);
+
+        $home = $this->withUnencryptedCookie('xnova_locale', 'fr')->get('/?utm_source=audit');
+        $changelog = $this->get(route('changelog'));
+
+        $home->assertOk()
+            ->assertHeaderMissing('X-Robots-Tag')
+            ->assertSee('<title data-inertia="">XNova Continuum – Jeu de stratégie spatiale sur navigateur</title>', false)
+            ->assertSee('rel="canonical" data-inertia="canonical" href="https://xnova.example/"', false);
+        $changelog->assertOk()
+            ->assertSee('Consultez les notes de version publiées')
+            ->assertSee('rel="canonical" data-inertia="canonical" href="https://xnova.example/changelog"', false);
+    }
+
+    public function test_seo_sitemap_lists_only_indexable_pages_and_robots_advertises_it(): void
+    {
+        config(['app.url' => 'https://xnova.example']);
+
+        $sitemap = $this->get('/sitemap.xml');
+        $robots = $this->get('/robots.txt');
+
+        $sitemap->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
+        $this->assertSame(
+            ['https://xnova.example/', 'https://xnova.example/changelog'],
+            array_map(strval(...), simplexml_load_string($sitemap->getContent())->xpath('//*[local-name()="loc"]')),
+        );
+        $robots->assertOk()->assertSee('Sitemap: https://xnova.example/sitemap.xml');
+    }
+
+    public function test_seo_excludes_sign_in_and_registration_from_indexing(): void
+    {
+        $this->get(route('login'))->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
+        $this->get(route('register'))->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
+    }
 
     public function test_the_game_shares_the_current_version_even_when_the_changelog_is_unpublished(): void
     {

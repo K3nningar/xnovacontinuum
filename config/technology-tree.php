@@ -2,7 +2,7 @@
 
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Defines the technology-tree application configuration.
  */
@@ -37,5 +37,12 @@ return [
         ['deuterium_storage', 24, 'deuterium_storage_level'], ['laboratory', 31, 'laboratory_level'],
         ['terraformer', 33, 'terraformer_level', [15 => 1, 113 => 12]], ['alliance_depot', 34, 'alliance_depot_level'],
         ['missile_silo', 44, 'missile_silo_level'],
+    ],
+    'moon_buildings' => [
+        ['moon_base', 4101, 'moon_base_level', 'ordinary', []],
+        ['phalanx', 4102, 'phalanx_level', 'epic', [4101 => 1]],
+        ['jump_gate', 4103, 'jump_gate_level', 'legendary', [4101 => 1, 114 => 7]],
+        ['missile_silo', 4104, 'missile_silo_level', 'exceptional', [4101 => 1]],
+        ['spatial_dock', 4105, null, 'exceptional', []],
     ],
 ];

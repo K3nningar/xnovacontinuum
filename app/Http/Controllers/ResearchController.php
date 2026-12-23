@@ -2,7 +2,7 @@
 
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Handles HTTP requests for ResearchController operations.
  */
@@ -58,9 +58,8 @@ class ResearchController extends Controller
 
         $research->complete($user);
         $planet = $economy->materialize($planet);
-        $economy->completeBuildingQueue($planet);
-        $planet->refresh();
-        $catalog = $research->catalog($user->fresh(), $planet);
+        $user = $user->fresh();
+        $catalog = $research->catalog($user, $planet);
 
         return inertia($component, [
             'user' => $user->only('id', 'name'),
@@ -71,7 +70,7 @@ class ResearchController extends Controller
             'selectedPlanetId' => $planet->id,
             ...$catalog,
             ...($component === 'Research/TechnologyGraph' && $production && $technologyTree ? [
-                'treeElements' => $technologyTree->catalog($user->fresh(), $planet, $catalog['researches'],
+                'treeElements' => $technologyTree->catalog($user, $planet, $catalog['researches'],
                     $economy->snapshot($planet, (int) $user->energy_technology_level, (int) $user->computer_technology_level), $production),
             ] : []),
         ]);
@@ -83,7 +82,7 @@ class ResearchController extends Controller
     public function store(Request $request, Planet $planet, ResearchService $research): RedirectResponse
     {
         $attributes = $request->validate([
-            'technology' => ['required', 'string', Rule::in(['spy', 'computer', 'military', 'defence', 'shield', 'energy', 'hyperspace', 'combustion', 'impulse', 'hyperspace_drive', 'laser', 'ion', 'plasma', 'intergalactic', 'expedition', 'graviton'])],
+            'technology' => ['required', 'string', Rule::in(['spy', 'computer', 'weapons', 'shield', 'defence', 'energy', 'hyperspace', 'combustion', 'impulse', 'hyperspace_drive', 'laser', 'ion', 'plasma', 'intergalactic', 'expedition', 'graviton'])],
         ]);
         $ownedPlanet = $request->user()->planets()->where('universe_id', $request->user()->universe_id)
             ->whereKey($planet->getKey())->firstOrFail();

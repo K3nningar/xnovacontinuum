@@ -1,9 +1,12 @@
 <script setup>
+import IconifyIcon from '../../Components/IconifyIcon.vue';
 import { computed, onMounted, onUnmounted, ref, Teleport, watch } from 'vue';
 import { Head, Link, router, useForm, usePage, usePoll } from '@inertiajs/vue3';
 import ElementInfoButton from '../../Components/ElementInfoButton.vue';
 import CatalogLegend from '../../Components/CatalogLegend.vue';
+import HudCatalogLayout from '../../Components/HudCatalogLayout.vue';
 import CatalogReferenceCard from '../../Components/CatalogReferenceCard.vue';
+import RarityBadge from '../../Components/RarityBadge.vue';
 import { route as ziggyRoute } from 'ziggy-js';
 import { useI18n } from 'vue-i18n';
 import GameLayout from '../../Layouts/GameLayout.vue';
@@ -26,17 +29,17 @@ const queuePanelOpen = ref(false);
 const renameOpen = ref(false);
 const selectedCategory = ref('all');
 const categories = [
-    { key: 'all', icon: 'bi-grid' },
-    { key: 'infrastructure', icon: 'bi-building' },
-    { key: 'surveillance', icon: 'bi-broadcast' },
-    { key: 'transport', icon: 'bi-arrow-left-right' },
-    { key: 'special', icon: 'bi-stars' },
+    { key: 'all', icon: 'bi:grid' },
+    { key: 'infrastructure', icon: 'bi:building' },
+    { key: 'surveillance', icon: 'bi:broadcast' },
+    { key: 'transport', icon: 'bi:arrow-left-right' },
+    { key: 'special', icon: 'bi:stars' },
 ];
 const buildingMetadata = {
-    moon_base: { category: 'infrastructure', icon: '◐' },
-    phalanx: { category: 'surveillance', icon: '⌖' },
-    jump_gate: { category: 'transport', icon: '⏣' },
-    missile_silo: { category: 'infrastructure', icon: 'X' },
+    moon_base: { category: 'infrastructure', icon: '◐', rarity: 'ordinary' },
+    phalanx: { category: 'surveillance', icon: '⌖', rarity: 'epic' },
+    jump_gate: { category: 'transport', icon: '⏣', rarity: 'legendary' },
+    missile_silo: { category: 'infrastructure', icon: 'X', rarity: 'exceptional' },
 };
 const buildings = computed(() => props.moonEconomy.buildings.map((building) => ({
     ...building,
@@ -110,18 +113,14 @@ function upgrade(building) {
     <GameLayout>
         <main class="command-layout">
             <section class="command-content">
-                <div class="command-heading buildings-heading">
-                    <div>
-                        <p class="eyebrow"><span class="eyebrow-line"></span>{{ t('moonLogistics.buildings') }}</p>
-                        <h1>{{ moon.name || moon.generatedName || t('galaxyMoon', { orbit: moon.orbit, diameter: format(moon.diameter) }) }}</h1>
-                        <p class="command-subtitle">{{ t('moonLogistics.buildings') }} · {{ planet.name }} [{{ planet.coordinates }}]<template v-if="moon.planetGeneratedName && moon.planetGeneratedName !== planet.name"> · {{ moon.planetGeneratedName }}</template> · {{ t('galaxyMoon', { orbit: moon.orbit, diameter: format(moon.diameter) }) }}</p>
-                    </div>
+                <HudCatalogLayout :eyebrow="t('moonLogistics.buildings')" :title="moon.name || moon.generatedName || t('galaxyMoon', { orbit: moon.orbit, diameter: format(moon.diameter) })" :subtitle="`${planet.name} [${planet.coordinates}] · ${t('galaxyMoon', { orbit: moon.orbit, diameter: format(moon.diameter) })}`" icon="hugeicons:moon-landing">
+                    <template #sidebar>
                     <label class="planet-select-label" for="selected-moon">{{ t('moonLogistics.selectMoon') }}
                         <select id="selected-moon" :value="`${planet.id}:${moon.orbit}`" @change="selectMoon">
                             <option v-for="item in moons" :key="`${item.planet.id}:${item.orbit}`" :value="`${item.planet.id}:${item.orbit}`">{{ item.name || item.generatedName || t('galaxyMoon', { orbit: item.orbit, diameter: format(item.diameter) }) }} · {{ item.planet.name }} [{{ item.planet.coordinates }}]</option>
                         </select>
                     </label>
-                </div>
+                    </template>
                 <div v-if="page.props.flash?.success" class="flash-message" role="status">{{ page.props.flash.success }}</div>
                 <div v-if="Object.keys(page.props.errors || {}).length" class="form-alert" role="alert">{{ Object.values(page.props.errors)[0] }}</div>
                 <section class="moon-rename-panel">
@@ -135,7 +134,7 @@ function upgrade(building) {
                 </section>
                 <section class="data-panel moon-resource-strip">
                     <div class="panel-heading"><div><span class="panel-kicker">{{ t('moonLogistics.storage') }}</span><h2>{{ t('moonLogistics.resources') }}</h2></div></div>
-                    <div class="research-resource-strip"><span>{{ moon.name || moon.generatedName || t('galaxyMoon', { orbit: moon.orbit, diameter: format(moon.diameter) }) }}</span><span class="metal-symbol">▰ {{ format(moon.metal) }}</span><span class="crystal-symbol">◇ {{ format(moon.crystal) }}</span><span class="deut-symbol">⬡ {{ format(moon.deuterium) }}</span><span>{{ t('moonLogistics.fields', { used: moonEconomy.fields.used, max: moonEconomy.fields.max }) }}</span></div>
+                    <div class="research-resource-strip"><span>{{ moon.name || moon.generatedName || t('galaxyMoon', { orbit: moon.orbit, diameter: format(moon.diameter) }) }}</span><span class="metal-symbol">▰ {{ format(moon.metal) }}</span><span class="crystal-symbol">◇ {{ format(moon.crystal) }}</span><span class="deut-symbol">⬡ {{ format(moon.deuterium) }}</span><span class="energy-positive">ϟ {{ format(0) }} {{ t('common.energy') }}</span><span>{{ t('moonLogistics.fields', { used: moonEconomy.fields.used, max: moonEconomy.fields.max }) }}</span></div>
                 </section>
                 <section class="building-queue">
                     <div class="queue-summary">
@@ -161,12 +160,12 @@ function upgrade(building) {
                         <div class="pos-container">
                             <nav class="pos-menu building-filters" :aria-label="t('moonLogistics.categories.label')">
                                 <span class="panel-kicker">{{ t('moonLogistics.categories.label') }}</span>
-                                <button v-for="category in categories" :key="category.key" type="button" class="building-filter" :class="{ active: selectedCategory === category.key }" :aria-pressed="selectedCategory === category.key" @click="selectedCategory = category.key"><i class="bi" :class="category.icon" aria-hidden="true"></i><span>{{ category.key === 'special' ? t('extensionCatalog.categories.special') : t(`moonLogistics.categories.${category.key}`) }}</span><small>{{ categoryCount(category.key) }}</small></button>
+                                <button v-for="category in categories" :key="category.key" type="button" class="building-filter" :class="{ active: selectedCategory === category.key }" :aria-pressed="selectedCategory === category.key" @click="selectedCategory = category.key"><IconifyIcon :icon="category.icon" aria-hidden="true" /><span>{{ category.key === 'special' ? t('extensionCatalog.categories.special') : t(`moonLogistics.categories.${category.key}`) }}</span><small>{{ categoryCount(category.key) }}</small></button>
                             </nav>
                             <div class="pos-content building-catalog"><div class="building-pos-grid">
-                                <article v-for="building in visibleBuildings" :key="building.key" class="card building-pos-card">
+                                <article v-for="building in visibleBuildings" :key="building.key" class="card building-pos-card" :class="`rarity-${building.rarity}`">
                                     <div class="pos-product">
-                                        <div class="img building-pos-image"><img :src="`/images/buildings/${building.key}.webp`" :alt="building.name" loading="lazy" @error="$event.currentTarget.hidden = true"><span class="building-image-fallback" aria-hidden="true">{{ building.icon }}</span><span class="building-level">{{ t('common.level') }} {{ building.level }}</span></div>
+                                        <div class="img building-pos-image"><img :src="`/images/buildings/${building.key}.webp`" :alt="building.name" loading="lazy" @error="$event.currentTarget.hidden = true"><span class="building-image-fallback" aria-hidden="true">{{ building.icon }}</span><RarityBadge class="building-rarity" :rarity="building.rarity" /><span class="building-level">{{ t('common.level') }} {{ building.level }}</span></div>
                                         <div class="building-pos-body">
                                             <div class="building-title"><h3>{{ building.name }}</h3><ElementInfoButton :id="`moon-building-${building.key}`" :name="building.name" :description="building.description" :image-src="`/images/buildings/${building.key}.webp`" /></div>
                                             <div class="building-main"><p>{{ building.description }}</p><p v-if="!building.requirementsMet" class="building-requirement">{{ t('moonLogistics.requirementsMissing') }}</p><div class="building-stats"><span>{{ t('moonLogistics.level', { level: building.level }) }}<template v-if="building.queued"> · {{ t('moonLogistics.queued', { count: building.queued }) }}</template></span></div></div>
@@ -179,8 +178,9 @@ function upgrade(building) {
                         </div>
                     </div>
                 </section>
-                <CatalogLegend />
+                <details class="hud-legend"><summary>{{ t('extensionCatalog.legendTitle') }}</summary><CatalogLegend /></details>
                 <div class="mt-4 flex flex-wrap gap-2"><Link class="button button-outline" :href="route('moon.show', { planet: planet.id, orbit: moon.orbit })">{{ t('moonLogistics.moonDetails') }}</Link><Link class="button button-quiet" :href="route('dashboard')">{{ t('nav.command') }}</Link></div>
+                </HudCatalogLayout>
             </section>
         </main>
     </GameLayout>
@@ -189,9 +189,47 @@ function upgrade(building) {
 <style scoped>
 .moon-resource-strip { min-height: 0; margin-bottom: 16px; }
 .moon-resource-strip .research-resource-strip { margin: 0; }
-.moon-rename-panel { display: flex; justify-content: flex-end; margin: -12px 0 16px; }
+.hud-legend { padding-bottom: 12px; }
+.hud-legend summary { color: #b8c8d0; font-size: 11px; cursor: pointer; }
+.hud-legend :deep(.catalog-legend) { margin-bottom: 0; }
+.moon-rename-panel { display: flex; justify-content: flex-end; margin: 0 0 16px; }
 .moon-rename-form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
 .moon-rename-form label { display: grid; gap: 6px; color: #8291a2; font-size: 10px; }
 .moon-rename-form input { min-height: 38px; padding: 0 10px; border: 1px solid var(--line); color: var(--text); background: #0b121b; }
 .moon-rename-form .field-error { flex-basis: 100%; margin: 0; }
+.buildings-section { margin-top: 0; }
+.building-pos { height: auto; background: transparent; }
+.building-pos .pos-container { display: flex; height: auto; align-items: flex-start; gap: 18px; }
+.building-pos .pos-menu { width: 175px; flex: 0 0 175px; align-items: stretch; gap: 5px; overflow: visible; }
+.building-filters > .panel-kicker { padding: 8px 10px; }
+.building-filter { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 10px; border: 1px solid transparent; color: #aab8c7; background: transparent; text-align: left; cursor: pointer; }
+.building-filter :deep(svg) { color: var(--accent); font-size: 16px; }
+.building-filter span { flex: 1; font-size: 11px; }
+.building-filter small { color: #8291a2; font-size: 10px; }
+.building-filter:hover, .building-filter.active { border-color: rgba(68, 217, 173, .35); color: #e6edf4; background: rgba(68, 217, 173, .1); }
+.building-filter:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.building-pos .pos-content { min-width: 0; height: auto; overflow: visible; border: 0; }
+.building-pos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 14px; }
+.building-pos-card { min-width: 0; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); background: rgba(5, 20, 24, .65); }
+.building-pos-card .pos-product { height: 100%; color: var(--text); }
+.building-pos-card .building-pos-image { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 80 / 69; overflow: hidden; color: var(--accent); background: radial-gradient(circle, rgba(86, 214, 194, .18), #071418); font-size: 40px; }
+.building-pos-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.building-pos-image img:not([hidden]) + .building-image-fallback { display: none; }
+.building-rarity { position: absolute; top: 10px; left: 10px; padding: 4px 8px; border-radius: 2px; background: rgba(4, 12, 16, .9); font-size: 10px; }
+.building-level { position: absolute; top: 10px; right: 10px; padding: 4px 8px; border: 1px solid rgba(232, 190, 104, .6); color: #e8be68; background: rgba(4, 12, 16, .9); font-size: 10px; }
+.building-pos-body { display: flex; flex: 1; flex-direction: column; gap: 10px; padding: 14px; }
+.building-pos-body .building-title { align-items: center; }
+.building-pos-body .building-title h3 { font-size: 14px; }
+.building-pos-body .building-main { flex: 1; }
+.building-pos-body .building-main > p { font-size: 11px; }
+.building-pos-body .building-stats { font-size: 10px; }
+.building-pos-body .building-action { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+.building-pos-body .building-upgrade, .building-pos-body .building-cost strong { min-width: 0; font-size: 10px; }
+@media (max-width: 1100px) {
+    .building-pos .pos-container { flex-direction: column; }
+    .building-pos .pos-menu { width: 100%; flex: auto; flex-direction: row; flex-wrap: wrap; }
+    .building-filters > .panel-kicker { flex-basis: 100%; }
+    .building-filter { width: auto; flex: 1 1 130px; }
+    .building-pos .pos-content { width: 100%; }
+}
 </style>

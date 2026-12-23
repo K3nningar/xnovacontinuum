@@ -2,7 +2,7 @@
 
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Configures Laravel application app.
  */
@@ -26,7 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->encryptCookies(except: ['xnova.locale']);
+        $middleware->encryptCookies(except: ['xnova_locale', 'xnova.locale']);
         $middleware->web(append: [HandleInertiaRequests::class, TrackUserSessionMetadata::class]);
         $middleware->alias(['admin' => EnsureAdminLevel::class]);
     })

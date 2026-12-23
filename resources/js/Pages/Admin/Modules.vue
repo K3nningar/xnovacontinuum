@@ -1,4 +1,5 @@
 <script setup>
+import IconifyIcon from '../../Components/IconifyIcon.vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { route as ziggyRoute } from 'ziggy-js';
@@ -54,7 +55,7 @@ function selectUniverse(event) {
                         </label>
                         <p class="module-help">{{ t('adminModules.help') }}</p>
                     </div>
-                    <p class="module-warning"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>{{ t('adminModules.warning') }}</span></p>
+                    <p class="module-warning"><IconifyIcon :icon="'bi:exclamation-triangle'" aria-hidden="true" /><span>{{ t('adminModules.warning') }}</span></p>
                     <fieldset class="officer-settings">
                         <legend>{{ t('extensionSettings.title') }}</legend>
                         <p class="module-help">{{ t('extensionSettings.help') }}</p>

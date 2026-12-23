@@ -1,5 +1,16 @@
 [
     {
+        "version": "0.6.0-alpha",
+        "entries": [
+            { "date": "2026-12-23", "type": "NEW", "key": "stellarEnergy" },
+            { "date": "2026-12-23", "type": "CHANGE", "key": "technologyTreeImprovements" },
+            { "date": "2026-12-23", "type": "CHANGE", "key": "refreshedGameCatalogs" },
+            { "date": "2026-12-23", "type": "CHANGE", "key": "optimizedVisualAssets" },
+            { "date": "2026-12-23", "type": "CHANGE", "key": "localizationAndAccessibility" },
+            { "date": "2026-12-23", "type": "NEW", "key": "seoImprovements" }
+        ]
+    },
+    {
         "version": "0.5.0-alpha",
         "entries": [
             { "date": "2026-12-18", "type": "HOTFIX", "key": "securityTwoFactorFleet" },

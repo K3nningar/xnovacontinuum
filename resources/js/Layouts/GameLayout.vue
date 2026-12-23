@@ -1,14 +1,16 @@
 <!--
 Author / Contributor : Nicolas BOUTINAUD (Kenningar)
-Code Version : 0.5.0-alpha
+Code Version : 0.6.0-alpha
 Revision : 34ddc84
 Description : Defines the shared GameLayout Vue layout.
 -->
 
 <script setup>
+import IconifyIcon from '../Components/IconifyIcon.vue';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Link, usePage } from '@inertiajs/vue3';
+import { Icon } from '@iconify/vue';
 import LocaleSwitcher from '../Components/LocaleSwitcher.vue';
 import { route as ziggyRoute } from 'ziggy-js';
 
@@ -42,26 +44,26 @@ onUnmounted(() => {
 watch(() => page.url, refreshUnreadMessages);
 // Admin navigation is exposed only when the shared Inertia user payload meets the minimum admin level.
 const navigation = computed(() => [
-    { route: 'dashboard', component: 'Dashboard', label: 'nav.command', icon: 'bi-cpu' },
-    { route: 'galaxy.index', component: 'Galaxy/Index', label: 'galaxy.title', icon: 'bi-stars' },
-    { route: 'buildings.index', component: 'Buildings/Index', label: 'nav.buildings', icon: 'bi-buildings' },
-    { route: 'moon.buildings', component: 'Moon/Buildings', label: 'nav.moonBuildings', icon: 'bi-moon-stars' },
-    { route: 'research.index', component: 'Research/Index', label: 'nav.research', icon: 'bi-lightbulb' },
-    { route: 'shipyard.index', component: 'Shipyard/Index', label: 'nav.shipyard', icon: 'bi-tools' },
-    { route: 'defences.index', component: 'Defences/Index', label: 'nav.defences', icon: 'bi-shield-check' },
-    { route: 'officers.index', component: 'Officers/Index', label: 'nav.officers', icon: 'bi-people' },
-    ...(page.props.merchantAvailable ? [{ route: 'merchant.index', component: 'Merchant/Index', label: 'nav.merchant', icon: 'bi-shop' }] : []),
-    { route: 'research.tree', component: 'Research/TechnologyGraph', label: 'nav.technologyTree', icon: 'bi-diagram-3' },
-    { route: 'fleet.index', component: 'Fleet/Index', label: 'nav.fleet', icon: 'bi-send' },
-    { route: 'combat-simulator.index', component: 'Combat/Index', label: 'nav.combatSimulator', icon: 'bi-crosshair' },
-    ...(page.props.auth?.user?.universe_id ? [{ route: 'messages.index', component: 'Messages/Index', label: 'messages.title', icon: 'bi-envelope' }] : []),
-    { route: 'announcements.index', component: 'Announcements/Index', label: 'announcements.title', icon: 'bi-megaphone' },
-    { route: 'multi-accounts.index', component: 'MultiAccounts/Index', label: 'nav.multiAccounts', icon: 'bi-person-lines-fill' },
+    { route: 'dashboard', component: 'Dashboard', label: 'nav.command', icon: 'lucide:cpu' },
+    { route: 'galaxy.index', component: 'Galaxy/Index', label: 'galaxy.title', icon: 'game-icons:galaxy' },
+    { route: 'buildings.index', component: 'Buildings/Index', label: 'nav.buildings', icon: 'bi:buildings' },
+    { route: 'moon.buildings', component: 'Moon/Buildings', label: 'nav.moonBuildings', icon: 'hugeicons:moon-landing' },
+    { route: 'research.index', component: 'Research/Index', label: 'nav.research', icon: 'basil:flask-solid' },
+    { route: 'shipyard.index', component: 'Shipyard/Index', label: 'nav.shipyard', icon: 'simple-icons:starship' },
+    { route: 'defences.index', component: 'Defences/Index', label: 'nav.defences', icon: 'ph:castle-turret-fill' },
+    { route: 'officers.index', component: 'Officers/Index', label: 'nav.officers', icon: 'tabler:military-rank' },
+    ...(page.props.merchantAvailable ? [{ route: 'merchant.index', component: 'Merchant/Index', label: 'nav.merchant', icon: 'lucide:store' }] : []),
+    { route: 'research.tree', component: 'Research/TechnologyGraph', label: 'nav.technologyTree', icon: 'lucide:network' },
+    { route: 'fleet.index', component: 'Fleet/Index', label: 'nav.fleet', icon: 'lucide:send' },
+    { route: 'combat-simulator.index', component: 'Combat/Index', label: 'nav.combatSimulator', icon: 'lucide:crosshair' },
+    ...(page.props.auth?.user?.universe_id ? [{ route: 'messages.index', component: 'Messages/Index', label: 'messages.title', icon: 'lucide:mail' }] : []),
+    { route: 'announcements.index', component: 'Announcements/Index', label: 'announcements.title', icon: 'lucide:megaphone' },
+    { route: 'multi-accounts.index', component: 'MultiAccounts/Index', label: 'nav.multiAccounts', icon: 'mdi:badge-account-alert-outline' },
     ...(Number(page.props.auth?.user?.admin_level ?? 0) >= 1
-        ? [{ route: 'admin.index', component: 'Admin/Index', label: 'admin.title', icon: 'bi-shield-lock' }]
+        ? [{ route: 'admin.index', component: 'Admin/Index', label: 'admin.title', icon: 'material-symbols:crown' }]
         : []),
     ...(Number(page.props.auth?.user?.admin_level ?? 0) === 4
-        ? [{ route: 'admin.license-keys', component: 'Admin/LicenseKeys', label: 'nav.licenseKeys', icon: 'bi-key' }]
+        ? [{ route: 'admin.license-keys', component: 'Admin/LicenseKeys', label: 'nav.licenseKeys', icon: 'lucide:key-round' }]
         : []),
 ]);
 const navigationGroups = computed(() => [
@@ -81,14 +83,19 @@ const resources = computed(() => {
         ? planets.find((planet) => Number(planet.id) === Number(selectedPlanetId))
         : null;
     const moon = props.liveMoon ?? (['Moon/Show', 'Moon/Buildings'].includes(page.component) ? page.props.moon : null);
+    const energyByPlanet = page.props.energyByPlanet ?? {};
+    const selectedEnergy = selectedPlanet
+        ? Number(energyByPlanet[selectedPlanet.id] ?? selectedPlanet.energy?.balance ?? 0)
+        : Object.values(energyByPlanet).reduce((sum, balance) => sum + Number(balance ?? 0), 0);
     const totals = moon ?? selectedPlanet ?? planets.reduce((sum, planet) => ({
         metal: sum.metal + Number(planet.metal ?? 0),
         crystal: sum.crystal + Number(planet.crystal ?? 0),
         deuterium: sum.deuterium + Number(planet.deuterium ?? 0),
-    }), { metal: 0, crystal: 0, deuterium: 0 });
+    }), { metal: 0, crystal: 0, deuterium: 0, energy: 0 });
 
     return {
         ...totals,
+        energy: Number(moon ? 0 : selectedEnergy),
         scope: moon ? (moon.name || moon.generatedName || t('galaxyMoon', { orbit: moon.orbit, diameter: n(Number(moon.diameter ?? 0), 'game') })) : (selectedPlanet ? selectedPlanet.name : (planets.length ? t('nav.empire') : null)),
     };
 });
@@ -103,18 +110,18 @@ function formatResource(value) {
     <div class="app hud-app" :class="{ 'app-sidebar-mobile-toggled': menuOpen }" @keydown.esc="menuOpen = false">
         <header class="app-header hud-header">
             <button class="hud-menu-toggle" type="button" aria-controls="game-navigation" :aria-expanded="menuOpen" :aria-label="t(menuOpen ? 'hud.closeMenu' : 'hud.openMenu')" @click="menuOpen = !menuOpen">
-                <i class="bi" :class="menuOpen ? 'bi-x-lg' : 'bi-list'" aria-hidden="true"></i>
+                <IconifyIcon :icon="menuOpen ? 'bi-x-lg' : 'bi-list'" aria-hidden="true" />
             </button>
             <Link class="hud-brand" :href="route('dashboard')"><span class="hud-brand-mark" aria-hidden="true">X</span><span>XNOVA</span></Link>
             <div class="server-status"><span class="status-dot"></span> {{ t('nav.online') }}</div>
-            <Link v-if="page.props.artifactMenuAvailable" class="artifact-menu-link" :href="route('artifacts.index')" :aria-label="t('artifacts.title')" :title="t('artifacts.title')"><i class="bi bi-gem" aria-hidden="true"></i> <span>{{ t('artifacts.title') }}</span></Link>
+            <Link v-if="page.props.artifactMenuAvailable" class="artifact-menu-link" :href="route('artifacts.index')" :aria-label="t('artifacts.title')" :title="t('artifacts.title')"><IconifyIcon :icon="'bi:gem'" aria-hidden="true" /> <span>{{ t('artifacts.title') }}</span></Link>
             <div class="user-menu">
                 <Link v-if="page.props.auth.user.universe_id" class="hud-header-action" :href="route('messages.index')" :aria-label="unreadMessages ? t('messages.unread', { count: unreadMessages }) : t('messages.title')" :title="t('messages.title')">
-                    <i class="bi bi-envelope" aria-hidden="true"></i><span v-if="unreadMessages" class="hud-header-badge" aria-hidden="true">{{ unreadMessages }}</span>
+                    <IconifyIcon :icon="'bi:envelope'" aria-hidden="true" /><span v-if="unreadMessages" class="hud-header-badge" aria-hidden="true">{{ unreadMessages }}</span>
                 </Link>
                 <LocaleSwitcher />
                 <Link class="hud-profile-link" :href="route('profile.show')"><img v-if="page.props.auth.user.avatar_url" class="hud-profile-avatar" :src="page.props.auth.user.avatar_url" alt=""><span v-else class="hud-profile-avatar hud-profile-avatar-fallback" aria-hidden="true">{{ page.props.auth.user.name.slice(0, 1).toUpperCase() }}</span><span class="hud-profile-identity"><strong>{{ page.props.auth.user.name }}</strong><span class="hud-profile-faction" :title="page.props.auth.user.faction?.name">{{ page.props.auth.user.faction?.name ?? t('nav.commander') }}</span></span></Link>
-                <Link class="text-link hud-logout" :href="route('logout')" method="post" as="button" :aria-label="t('nav.logout')" :title="t('nav.logout')"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>{{ t('nav.logout') }}</span></Link>
+                <Link class="text-link hud-logout" :href="route('logout')" method="post" as="button" :aria-label="t('nav.logout')" :title="t('nav.logout')"><IconifyIcon :icon="'bi:box-arrow-right'" aria-hidden="true" /><span>{{ t('nav.logout') }}</span></Link>
             </div>
         </header>
         <aside id="game-navigation" class="app-sidebar hud-sidebar">
@@ -124,7 +131,7 @@ function formatResource(value) {
                     <div class="menu-header">{{ t(group.label) }}</div>
                     <div v-for="item in group.items" :key="item.route" class="menu-item" :class="{ active: page.component === item.component }">
                         <Link class="menu-link" :href="route(item.route, item.route === 'moon.buildings' && page.props.planet && page.props.moon ? { planet: page.props.planet.id, orbit: page.props.moon.orbit } : item.route === 'research.tree' && page.props.selectedPlanetId ? { planet: page.props.selectedPlanetId } : undefined)" :aria-current="page.component === item.component ? 'page' : undefined" @click="menuOpen = false">
-                            <span class="menu-icon"><i class="bi" :class="item.icon" aria-hidden="true"></i></span>
+                            <span class="menu-icon"><Icon :icon="item.icon" aria-hidden="true" /></span>
                             <span class="menu-text">{{ t(item.label) }}</span>
                             <span v-if="item.route === 'messages.index' && unreadMessages" class="hud-menu-badge" role="status" :aria-label="t('messages.unread', { count: unreadMessages })">{{ unreadMessages }}</span>
                         </Link>
@@ -140,6 +147,7 @@ function formatResource(value) {
                 <span class="header-resource metal-symbol"><i aria-hidden="true">▰</i><span><small>{{ t('common.metal') }}</small><strong>{{ formatResource(resources.metal) }}</strong></span></span>
                 <span class="header-resource crystal-symbol"><i aria-hidden="true">◇</i><span><small>{{ t('common.crystal') }}</small><strong>{{ formatResource(resources.crystal) }}</strong></span></span>
                 <span class="header-resource deut-symbol"><i aria-hidden="true">⬡</i><span><small>{{ t('common.deuterium') }}</small><strong>{{ formatResource(resources.deuterium) }}</strong></span></span>
+                <span class="header-resource" :class="resources.energy >= 0 ? 'energy-positive' : 'energy-negative'"><i aria-hidden="true">ϟ</i><span><small>{{ t('common.energy') }}</small><strong>{{ formatResource(resources.energy) }}</strong></span></span>
             </div>
             <div v-if="page.props.flash?.success" class="flash-message" role="status">{{ page.props.flash.success }}</div>
             <div v-if="page.props.flash?.error" class="flash-message error" role="alert">{{ page.props.flash.error }}</div>

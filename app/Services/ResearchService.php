@@ -2,7 +2,7 @@
 
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Implements the ResearchService application service.
  */
@@ -35,9 +35,9 @@ class ResearchService
     private const TECHNOLOGIES = [
         'spy' => ['code' => 106, 'column' => 'spy_technology_level', 'rarity' => 'remarkable', 'cost' => [200, 1000, 200], 'requirements' => ['laboratory_level' => 3]],
         'computer' => ['code' => 108, 'column' => 'computer_technology_level', 'rarity' => 'ordinary', 'cost' => [0, 400, 600], 'requirements' => ['laboratory_level' => 1]],
-        'military' => ['code' => 109, 'column' => 'military_technology_level', 'rarity' => 'ordinary', 'cost' => [800, 200, 0], 'requirements' => ['laboratory_level' => 4]],
-        'defence' => ['code' => 110, 'column' => 'defence_technology_level', 'rarity' => 'exceptional', 'cost' => [200, 600, 0], 'requirements' => ['laboratory_level' => 6, 'energy_technology_level' => 3]],
-        'shield' => ['code' => 111, 'column' => 'shield_technology_level', 'rarity' => 'remarkable', 'cost' => [1000, 0, 0], 'requirements' => ['laboratory_level' => 2]],
+        'weapons' => ['code' => 109, 'column' => 'military_technology_level', 'rarity' => 'ordinary', 'cost' => [800, 200, 0], 'requirements' => ['laboratory_level' => 4]],
+        'shield' => ['code' => 110, 'column' => 'defence_technology_level', 'rarity' => 'exceptional', 'cost' => [200, 600, 0], 'requirements' => ['laboratory_level' => 6, 'energy_technology_level' => 3]],
+        'defence' => ['code' => 111, 'column' => 'shield_technology_level', 'rarity' => 'remarkable', 'cost' => [1000, 0, 0], 'requirements' => ['laboratory_level' => 2]],
         'energy' => ['code' => 113, 'column' => 'energy_technology_level', 'rarity' => 'exceptional', 'cost' => [0, 800, 400], 'requirements' => ['laboratory_level' => 1]],
         'hyperspace' => ['code' => 114, 'column' => 'hyperspace_technology_level', 'rarity' => 'epic', 'cost' => [0, 4000, 2000], 'requirements' => ['laboratory_level' => 7, 'energy_technology_level' => 5, 'defence_technology_level' => 5]],
         'combustion' => ['code' => 115, 'column' => 'combustion_technology_level', 'rarity' => 'remarkable', 'cost' => [400, 0, 600], 'requirements' => ['laboratory_level' => 1, 'energy_technology_level' => 1]],
@@ -50,6 +50,8 @@ class ResearchService
         'expedition' => ['code' => 124, 'column' => 'expedition_technology_level', 'rarity' => 'legendary', 'cost' => [4000, 8000, 4000], 'requirements' => ['laboratory_level' => 3, 'computer_technology_level' => 4, 'impulse_technology_level' => 3]],
         'graviton' => ['code' => 199, 'column' => 'graviton_technology_level', 'rarity' => 'mythic', 'cost' => [0, 0, 0], 'energy' => 300000, 'requirements' => ['laboratory_level' => 12]],
     ];
+
+    private const QUEUE_KEYS_BY_CODE = [109 => 'weapons', 110 => 'shield', 111 => 'defence'];
 
     /**
      * Builds the research catalog for one planet and the user's empire-wide technology levels.
@@ -87,7 +89,7 @@ class ResearchService
         }
 
         return ['researches' => $researches, 'activeResearch' => $queue ? [
-            'id' => $queue->id, 'technologyKey' => $queue->technology_key, 'technologyCode' => $queue->technology_code,
+            'id' => $queue->id, 'technologyKey' => self::queueTechnologyKey($queue), 'technologyCode' => $queue->technology_code,
             'targetLevel' => $this->effectiveQueueTarget($user, $queue), 'planetName' => $queue->planet->name,
             'completesAt' => $queue->completes_at->toIso8601String(), 'remainingSeconds' => $queue->remaining_seconds,
         ] : null];
@@ -211,9 +213,10 @@ class ResearchService
                 return;
             }
 
-            $column = $queue->technology_key === 'sensors'
+            $technologyKey = self::queueTechnologyKey($queue);
+            $column = $technologyKey === 'sensors'
                 ? 'sensor_technology_level'
-                : self::TECHNOLOGIES[$queue->technology_key]['column'];
+                : self::TECHNOLOGIES[$technologyKey]['column'];
             $lockedUser->{$column} = max($lockedUser->rawResearchLevel($column), (int) $queue->target_level);
             $lockedUser->save();
             $queue->delete();
@@ -222,9 +225,16 @@ class ResearchService
 
     public function effectiveQueueTarget(User $user, ResearchQueue $queue): int
     {
-        $column = self::TECHNOLOGIES[$queue->technology_key]['column'] ?? 'sensor_technology_level';
+        $technologyKey = self::queueTechnologyKey($queue);
+        $column = self::TECHNOLOGIES[$technologyKey]['column'] ?? 'sensor_technology_level';
 
         return $user->effectiveResearchLevel($column, (int) $queue->target_level);
+    }
+
+    /** Resolve renamed legacy queue keys from their stable technology code. */
+    public function queueTechnologyKey(ResearchQueue $queue): string
+    {
+        return self::QUEUE_KEYS_BY_CODE[$queue->technology_code] ?? $queue->technology_key;
     }
 
     /**

@@ -1,6 +1,6 @@
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Provides translated messages for the de research interface.
  */
@@ -71,12 +71,12 @@ export default {
     "spyDesc": "Sammelt Informationen über benachbarte Imperien.",
     "computer": "Computertechnik",
     "computerDesc": "Verbessert Koordination und Einsatzfähigkeit deines Imperiums.",
-    "military": "Waffentechnik",
-    "militaryDesc": "Verstärkt die Feuerkraft deiner gesamten Raumstreitkräfte.",
-    "defence": "Schildtechnik",
-    "defenceDesc": "Optimiert Schutzfelder für deine Schiffe.",
-    "shield": "Raumschiffpanzerung",
-    "shieldDesc": "Verstärkt die Hülle deiner Flotte gegen feindliches Feuer.",
+    "weapons": "Waffentechnik",
+    "weaponsDesc": "Verstärkt die Feuerkraft deiner gesamten Raumstreitkräfte.",
+    "shield": "Schildtechnik",
+    "shieldDesc": "Optimiert Schutzfelder für deine Schiffe.",
+    "defence": "Raumschiffpanzerung",
+    "defenceDesc": "Verstärkt die Hülle deiner Flotte gegen feindliches Feuer.",
     "energy": "Energietechnik",
     "energyDesc": "Beherrsche die Energieflüsse für Anlagen und fortschrittliche Triebwerke.",
     "hyperspace": "Hyperraumtechnik",

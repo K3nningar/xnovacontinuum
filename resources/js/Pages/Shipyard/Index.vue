@@ -1,6 +1,6 @@
 <!--
 Author / Contributor : Nicolas BOUTINAUD (Kenningar)
-Code Version : 0.5.0-alpha
+Code Version : 0.6.0-alpha
 Revision : 34ddc84
 Description : Renders the Index Inertia page.
 -->
@@ -15,4 +15,4 @@ const props = defineProps({ user: Object, universe: Object, planets: Array, sele
 const { t } = useI18n();
 const planet = props.planets.find((item) => Number(item.id) === Number(props.selectedPlanetId)) ?? props.planets[0];
 </script>
-<template><div><Head :title="t('production.shipyardTitle')"/><GameLayout><main class="command-layout"><section class="command-content"><UnitCatalog :units="units" :queue="queue" :planet="planet" unit-type="ships" :title="t('production.shipsAndSatellites')" :eyebrow="t('production.navalYard')" :heading="t('production.shipyardHeading')" :subtitle="t('production.planetShipyard', { planet: planet?.name })" icon="bi-rocket-takeoff"><template #image="{ unit, label }"><img :src="unit.factionImage ?? elementImage('ship', unit.key)" :alt="label" loading="lazy" @error="$event.currentTarget.hidden = true" /></template></UnitCatalog></section></main></GameLayout></div></template>
+<template><div><Head :title="t('production.shipyardTitle')"/><GameLayout><main class="command-layout"><section class="command-content"><UnitCatalog :units="units" :queue="queue" :planet="planet" unit-type="ships" :title="t('production.shipsAndSatellites')" :eyebrow="t('production.navalYard')" :heading="t('production.shipyardHeading')" :subtitle="t('production.planetShipyard', { planet: planet?.name })" icon="simple-icons:starship"><template #image="{ unit, label }"><img :src="unit.factionImage ?? elementImage('ship', unit.key)" :alt="label" loading="lazy" @error="$event.currentTarget.hidden = true" /></template></UnitCatalog></section></main></GameLayout></div></template>

@@ -2,7 +2,7 @@
 
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Tests the application's GalaxyMapTest behavior.
  */
@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Services\CelestialNames;
 use App\Services\GalaxyMap;
 use App\Services\PlanetEconomy;
+use App\Services\StellarEnvironment;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -26,6 +27,27 @@ use Tests\TestCase;
 class GalaxyMapTest extends TestCase
 {
     use LazilyRefreshDatabase;
+
+    public function test_map_exposes_stellar_temperature_and_satellite_yield_for_planet_positions(): void
+    {
+        $universe = Universe::create(['name' => 'Climate', 'slug' => 'climate']);
+        $user = User::factory()->create(['universe_id' => $universe->id, 'spy_technology_level' => 13]);
+        $map = app(GalaxyMap::class);
+        $environment = app(StellarEnvironment::class);
+        $this->assertSame(8.0, $environment->satelliteMultiplier(2, 'blue_giant'));
+        $this->assertSame(0.12, $environment->satelliteMultiplier(8, 'red_dwarf'));
+        $this->assertSame(40, $environment->temperatureForMultiplier(1.0));
+        $system = $map->system($universe, $user, 1, 1, 8);
+
+        foreach ($system['slots'] as $slot) {
+            if ($slot['kind'] !== 'planet') {
+                continue;
+            }
+
+            $this->assertSame($environment->maximumTemperature((int) $universe->id, 1, 1, $slot['position']), $slot['maxTemperature']);
+            $this->assertSame((float) config("stellar-energy.multipliers.{$slot['position']}.{$system['star']}"), $slot['satelliteMultiplier']);
+        }
+    }
 
     public function test_map_hides_distant_players_on_the_server_but_shows_own_planets(): void
     {

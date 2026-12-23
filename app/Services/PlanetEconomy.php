@@ -2,7 +2,7 @@
 
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Implements the PlanetEconomy application service.
  */
@@ -121,6 +121,10 @@ class PlanetEconomy
      */
     public function snapshot(Planet $planet, int $energyTechnologyLevel = 0, int $computerTechnologyLevel = 0): array
     {
+        $queue = $planet->buildingQueue;
+        $queuedLevels = $queue->countBy('building_key');
+        $energy = $this->energyBalance($planet);
+
         $snapshot = $planet->only('metal', 'crystal', 'deuterium', 'metal_mine_level', 'crystal_mine_level', 'deuterium_synthesizer_level', 'solar_plant_level', 'fusion_plant_level', 'laboratory_level', 'robot_factory_level', 'nano_factory_level', 'hangar_level', 'defence_center_level', 'missile_silo_level', 'metal_storage_level', 'crystal_storage_level', 'deuterium_storage_level', 'terraformer_level', 'alliance_depot_level', 'excavator_level', 'particle_accelerator_level', 'fields', 'laboratory_activity', 'metal_mine_activity', 'crystal_mine_activity', 'deuterium_synthesizer_activity', 'solar_plant_activity', 'fusion_plant_activity');
         $snapshot['production'] = [];
         $snapshot['nextCosts'] = [];
@@ -128,8 +132,7 @@ class PlanetEconomy
 
         foreach (self::BUILDINGS as $building => $definition) {
             $level = (int) $planet->{$definition['level']};
-            $queuedLevels = $planet->buildingQueue->where('building_key', $building)->count();
-            $projectedLevel = $level + $queuedLevels;
+            $projectedLevel = $level + ($queuedLevels[$building] ?? 0);
             $snapshot['production'][$building] = $this->buildingProduction($planet, $building);
             $snapshot['nextCosts'][$building] = $this->upgradeCost($building, $projectedLevel);
             $snapshot['nextCosts'][$building]['energy'] = $building === 'terraformer' ? 1000 : 0;
@@ -137,7 +140,7 @@ class PlanetEconomy
             $requirementsMet = match ($building) {
                 'missile_silo' => false,
                 'fusion' => (int) $planet->deuterium_synthesizer_level >= 5 && $energyTechnologyLevel >= 3,
-                'nano_factory' => ((int) $planet->robot_factory_level + $planet->buildingQueue->where('building_key', 'robot_factory')->count()) >= 10 && $computerTechnologyLevel >= 10,
+                'nano_factory' => ((int) $planet->robot_factory_level + ($queuedLevels['robot_factory'] ?? 0)) >= 10 && $computerTechnologyLevel >= 10,
                 'terraformer' => $energyTechnologyLevel >= 12,
                 'alliance_depot' => $this->hasAlliance($planet),
                 default => true,
@@ -145,7 +148,7 @@ class PlanetEconomy
             $snapshot['canUpgrade'][$building] = $requirementsMet
                 && $projectedLevel < $this->maximumBuildingLevel($building)
                 && (! isset($definition['extension']) || app(GameModules::class)->extensionEnabled($definition['extension'], $planet->universe_id))
-                && (! isset($cost['energy']) || $this->energyBalance($planet)['supply'] >= $cost['energy'])
+                && $energy['supply'] >= ($cost['energy'] ?? 0)
                 && (int) $planet->metal >= $cost['metal']
                 && (int) $planet->crystal >= $cost['crystal']
                 && (int) $planet->deuterium >= $cost['deuterium'];
@@ -154,13 +157,13 @@ class PlanetEconomy
         $snapshot['requirements']['fusion'] = 'Synthétiseur de deutérium niveau 5 · Technologie énergie niveau 3';
         $snapshot['requirements']['alliance_depot'] = 'Rejoignez une alliance pour construire un dépôt qui accepte le stationnement des flottes alliées.';
 
-        $snapshot['queue'] = $planet->buildingQueue()->get()->map(fn (PlanetBuildingQueue $queuedBuilding) => [
+        $snapshot['queue'] = $queue->map(fn (PlanetBuildingQueue $queuedBuilding) => [
             ...$queuedBuilding->only('id', 'building_key', 'target_level', 'position'),
             'starts_at' => $queuedBuilding->starts_at->toIso8601String(),
             'completes_at' => $queuedBuilding->completes_at->toIso8601String(),
             'duration_seconds' => max(1, $queuedBuilding->starts_at->diffInSeconds($queuedBuilding->completes_at)),
         ])->values();
-        $snapshot['energy'] = $this->energyBalance($planet);
+        $snapshot['energy'] = $energy;
         $snapshot['maxFields'] = (int) $planet->fields;
 
         return $snapshot;
@@ -423,7 +426,7 @@ class PlanetEconomy
         }
 
         if ($building === 'deuterium') {
-            return max(0, (int) floor(10 * $level * (1.1 ** $level) * (-0.002 * $planet->max_temperature + 1.28) * $activity * self::RESOURCE_MULTIPLIER * (int) $planet->deuterium_concentration / 100 * ($planet->user?->crystallium_bonus ? 1.05 : 1)));
+            return max(0, (int) floor(10 * $level * (1.1 ** $level) * (-0.002 * $this->surfaceTemperature($planet) + 1.28) * $activity * self::RESOURCE_MULTIPLIER * (int) $planet->deuterium_concentration / 100 * ($planet->user?->crystallium_bonus ? 1.05 : 1)));
         }
 
         if ($building === 'solar') {
@@ -439,10 +442,12 @@ class PlanetEconomy
      * Production is capped at 100 percent and at a floor of zero; a planet with no energy demand is treated
      * as operating at 100 percent production regardless of supply.
      *
-     * @return array{ supply: int, sources: array<string, int>, usage: int, balance: int, productionLevel: int, capacity: array{metal: int, crystal: int, deuterium: int} }
+     * @return array{ supply: int, sources: array<string, int>, usage: int, balance: int, productionLevel: int, capacity: array{metal: int, crystal: int, deuterium: int}, maxTemperature: int, satelliteMultiplier: float }
      */
     public function energyBalance(Planet $planet): array
     {
+        $stellarProfile = app(StellarEnvironment::class)->forPlanet((int) $planet->universe_id, (int) $planet->galaxy, (int) $planet->system, (int) $planet->position);
+        $temperature = $stellarProfile['maxTemperature'];
         $usage = 0;
         foreach (['metal', 'crystal', 'deuterium'] as $building) {
             $level = (int) $planet->{self::BUILDINGS[$building]['level']};
@@ -454,7 +459,7 @@ class PlanetEconomy
         $sources = [
             'solar' => $this->buildingProduction($planet, 'solar'),
             'fusion' => $this->buildingProduction($planet, 'fusion'),
-            'satellites' => max(0, (int) floor(((int) $planet->max_temperature / 4 + 20) * (int) $planet->unit_212 * self::RESOURCE_MULTIPLIER)),
+            'satellites' => max(0, (int) floor(($temperature / 4 + 20) * (int) $planet->unit_212 * $stellarProfile['satelliteMultiplier'] * self::RESOURCE_MULTIPLIER)),
         ];
         $supply = array_sum($sources);
         $productionLevel = $usage === 0 ? 100 : min(100, (int) floor(($supply / $usage) * 100));
@@ -466,7 +471,14 @@ class PlanetEconomy
             'balance' => $supply - $usage,
             'productionLevel' => max(0, $productionLevel),
             'capacity' => $this->storageCapacities($planet),
+            'maxTemperature' => $temperature,
+            'satelliteMultiplier' => $stellarProfile['satelliteMultiplier'],
         ];
+    }
+
+    private function surfaceTemperature(Planet $planet): int
+    {
+        return app(StellarEnvironment::class)->maximumTemperature((int) $planet->universe_id, (int) $planet->galaxy, (int) $planet->system, (int) $planet->position);
     }
 
     /**

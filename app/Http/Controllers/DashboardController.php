@@ -2,7 +2,7 @@
 
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Handles HTTP requests for DashboardController operations.
  */
@@ -20,6 +20,7 @@ use App\Services\MoonEconomy;
 use App\Services\PlanetEconomy;
 use App\Services\ResearchService;
 use App\Services\UnitProductionService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -38,7 +39,7 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         $onboardingUniverseId = (int) $request->session()->get('onboardingUniverseId', 0);
-        $activeAccount = User::query()->find($request->session()->get('activeCommanderUserId'));
+        $activeAccount = $onboardingUniverseId > 0 ? User::query()->find($request->session()->get('activeCommanderUserId')) : null;
         $onboardingForAccount = $onboardingUniverseId > 0
             && (int) $request->session()->get('onboardingCommanderUserId') === (int) $activeAccount?->id;
 
@@ -59,12 +60,12 @@ class DashboardController extends Controller
             ? $user->planets()->where('universe_id', $user->universe_id)->orderBy('galaxy')->orderBy('system')->orderBy('position')->get()
                 ->map(function ($planet) use ($economy, $production) {
                     $planet = $economy->materialize($planet);
-                    $economy->completeBuildingQueue($planet);
                     $production->complete($planet);
 
                     return $planet->fresh();
                 })
-            : collect();
+            : new Collection;
+        $planets->load('buildingQueue');
         $moonsByPlanet = [];
         $generatedPlanetNames = [];
         $moonSystems = [];
@@ -101,7 +102,7 @@ class DashboardController extends Controller
             abort(404);
         }
 
-        $fleets = $universe ? Fleet::query()->where('universe_id', $universe->id)
+        $fleets = fn () => $universe ? Fleet::query()->where('universe_id', $universe->id)
             ->where(function ($query) use ($user, $planets): void {
                 $query->where(function ($own) use ($user): void {
                     $own->where('user_id', $user->id)->whereIn('status', ['outbound', 'returning']);
@@ -122,10 +123,9 @@ class DashboardController extends Controller
                 'eventAt' => ($fleet->status === 'returning' ? $fleet->returns_at : $fleet->arrives_at)?->toIso8601String(),
             ])->values() : collect();
 
-        $faction = $universe && app(GameModules::class)->enabled('factions', $universe->id)
+        $faction = fn () => $universe && app(GameModules::class)->enabled('factions', $universe->id)
             ? Faction::query()->where('universe_id', $universe->id)->where('key', $user->faction_key ?? '0')->first()
             : null;
-        $researchQueue = $universe ? $user->researchQueues()->first() : null;
 
         return inertia('Dashboard', [
             'user' => $user->only('id', 'name'),
@@ -135,7 +135,7 @@ class DashboardController extends Controller
             'serverTime' => now()->toIso8601String(),
             'serverTimezone' => config('app.timezone'),
             'universe' => $universe ? $universe->only('id', 'name', 'galaxies', 'systems_per_galaxy') : [],
-            'availableUniverses' => $universe ? [] : Universe::query()
+            'availableUniverses' => fn () => $universe ? [] : Universe::query()
                 ->where('status', 'active')
                 ->orderBy('id')
                 ->with('factions:id,universe_id,key,name,description,image')
@@ -151,7 +151,7 @@ class DashboardController extends Controller
                 && Universe::query()->where('status', 'active')->whereKey($onboardingUniverseId)->exists()
                 ? $onboardingUniverseId
                 : null,
-            'planets' => $planets->map(fn ($planet) => [
+            'planets' => fn () => $planets->map(fn ($planet) => [
                 ...$planet->only('id', 'name', 'galaxy', 'system', 'position', 'coordinates', 'fields', 'max_temperature'),
                 'visualUrl' => $planet->visualUrl(),
                 'generatedName' => $generatedPlanetNames[$planet->id] ?? null,
@@ -176,17 +176,19 @@ class DashboardController extends Controller
                     ->sum(fn (array $building): int => (int) $planet->{$building['level']}),
                 'capacity' => $economy->storageCapacities($planet),
                 ...$economy->snapshot($planet, (int) $user->energy_technology_level, (int) $user->computer_technology_level),
+                'max_temperature' => $economy->energyBalance($planet)['maxTemperature'],
                 'liveResources' => $economy->liveResourceSnapshot($planet),
             ])->values(),
-            'alliance' => $user->alliance?->only('id', 'name', 'tag', 'description'),
-            'faction' => $faction ? [
+            'alliance' => fn () => $user->alliance?->only('id', 'name', 'tag', 'description'),
+            'faction' => fn () => ($faction = $faction()) ? [
                 ...$faction->only('name', 'description', 'image'),
                 'members' => User::query()->where('universe_id', $universe->id)->where('faction_key', $faction->key)->count(),
                 'planets' => Planet::query()->where('universe_id', $universe->id)->whereNull('destroyed_at')->whereHas('user', fn ($query) => $query->where('faction_key', $faction->key))->count(),
             ] : null,
-            'fleetCount' => $universe ? $user->fleets()->where('status', 'outbound')->count() : 0,
-            'researchQueue' => $researchQueue ? [
+            'fleetCount' => fn () => $universe ? $user->fleets()->where('status', 'outbound')->count() : 0,
+            'researchQueue' => fn () => ($universe && ($researchQueue = $user->researchQueues()->first())) ? [
                 ...$researchQueue->only('id', 'technology_key', 'technology_code', 'completes_at'),
+                'technology_key' => $research->queueTechnologyKey($researchQueue),
                 'target_level' => $research->effectiveQueueTarget($user, $researchQueue),
             ] : null,
             'activeFleets' => $fleets,

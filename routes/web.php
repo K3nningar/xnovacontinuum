@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Registers the application's web routes.
  */
@@ -40,6 +40,7 @@ use App\Http\Controllers\UniverseController;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureTwoFactorIsVerified;
 use App\Http\Middleware\ProcessExplorationMissions;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -49,6 +50,17 @@ use Illuminate\Support\Facades\Route;
  */
 Route::get('/', [ChangelogController::class, 'welcome'])->name('home');
 Route::get('/changelog', [ChangelogController::class, 'index'])->name('changelog');
+Route::get('/robots.txt', function (): Response {
+    $sitemap = rtrim(config('app.url'), '/').route('sitemap', absolute: false);
+
+    return response("User-agent: *\nDisallow:\nSitemap: {$sitemap}\n", headers: ['Content-Type' => 'text/plain; charset=UTF-8']);
+})->name('robots');
+Route::get('/sitemap.xml', function (): Response {
+    $baseUrl = rtrim(config('app.url'), '/');
+    $urls = array_map(fn (string $name): string => $baseUrl.route($name, absolute: false), config('seo.indexable_routes'));
+
+    return response()->view('sitemap', ['urls' => $urls], headers: ['Content-Type' => 'application/xml; charset=UTF-8']);
+})->name('sitemap');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');

@@ -10,6 +10,12 @@ export default {
     "unreleased": "Unreleased",
     "baseline": "Initial development milestone, not a published release. Dates indicate when changes were made.",
     "entries": {
+      "stellarEnergy": "Added stellar environment and energy systems that shape planetary conditions and resource production.",
+      "technologyTreeImprovements": "Expanded technology prerequisites and improved the interactive technology tree.",
+      "refreshedGameCatalogs": "Improved building, ship and research catalogs, including clearer details and catalog navigation.",
+      "optimizedVisualAssets": "Replaced legacy animated and oversized images with optimized WebP assets.",
+      "localizationAndAccessibility": "Improved translated game content, language switching and interface accessibility.",
+      "seoImprovements": "Added search metadata, canonical URLs and a sitemap for public pages.",
       "securityTwoFactorFleet": "Strengthened two-factor authentication rate limits and fleet handling when a moon is destroyed.",
       "securityTotpFleet": "Prevented reuse of two-factor authentication codes and fixed fleet-processing failures.",
       "playerMessaging": "Private messaging between players in the same universe, with conversations, history and unread-message indicators.",

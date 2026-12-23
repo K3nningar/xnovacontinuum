@@ -1,6 +1,6 @@
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Provides translated messages for the en research interface.
  */
@@ -71,12 +71,12 @@ export default {
     "spyDesc": "Gather intelligence to observe neighboring empires.",
     "computer": "Computer technology",
     "computerDesc": "Improves coordination and your empire’s operational capacity.",
-    "military": "Weapons technology",
-    "militaryDesc": "Increases the firepower of all your space forces.",
-    "defence": "Shield technology",
-    "defenceDesc": "Improves defensive fields that protect your ships.",
-    "shield": "Spaceship armour technology",
-    "shieldDesc": "Strengthens your fleet’s hull against enemy fire.",
+    "weapons": "Weapons technology",
+    "weaponsDesc": "Increases the firepower of all your space forces.",
+    "shield": "Shield technology",
+    "shieldDesc": "Improves defensive fields that protect your ships.",
+    "defence": "Spaceship armour technology",
+    "defenceDesc": "Strengthens your fleet’s hull against enemy fire.",
     "energy": "Energy technology",
     "energyDesc": "Master the energy flows needed for facilities and advanced engines.",
     "hyperspace": "Hyperspace technology",

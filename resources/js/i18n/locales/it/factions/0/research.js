@@ -1,6 +1,6 @@
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Provides translated messages for the it research interface.
  */
@@ -71,12 +71,12 @@ export default {
     "spyDesc": "Raccoglie informazioni per osservare gli imperi vicini.",
     "computer": "Tecnologia informatica",
     "computerDesc": "Migliora il coordinamento e la capacità operativa del tuo impero.",
-    "military": "Tecnologia bellica",
-    "militaryDesc": "Aumenta la potenza di fuoco di tutte le forze spaziali.",
-    "defence": "Tecnologia degli scudi",
-    "defenceDesc": "Ottimizza i campi difensivi che proteggono le tue navi.",
-    "shield": "Corazzatura delle astronavi",
-    "shieldDesc": "Rinforza lo scafo della flotta contro il fuoco nemico.",
+    "weapons": "Tecnologia bellica",
+    "weaponsDesc": "Aumenta la potenza di fuoco di tutte le forze spaziali.",
+    "shield": "Tecnologia degli scudi",
+    "shieldDesc": "Ottimizza i campi difensivi che proteggono le tue navi.",
+    "defence": "Corazzatura delle astronavi",
+    "defenceDesc": "Rinforza lo scafo della flotta contro il fuoco nemico.",
     "energy": "Tecnologia energetica",
     "energyDesc": "Domina i flussi energetici necessari a strutture e motori avanzati.",
     "hyperspace": "Tecnologia dell’iperspazio",

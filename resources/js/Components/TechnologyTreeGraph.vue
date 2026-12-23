@@ -1,6 +1,6 @@
 <!--
 Author / Contributor : Nicolas BOUTINAUD (Kenningar)
-Code Version : 0.5.0-alpha
+Code Version : 0.6.0-alpha
 Revision : 34ddc84
 Description : Renders the TechnologyTreeGraph Vue component.
 -->
@@ -78,6 +78,10 @@ function formatNumber(value) {
 }
 
 function name(element) {
+    if (['moon_base', 'phalanx', 'jump_gate', 'missile_silo', 'spatial_dock'].includes(element.key) && element.kind === 'building') {
+        if (element.key === 'spatial_dock') return t('extensionCatalog.items.spatial_dock.name');
+        return t(`moonLogistics.buildingNames.${element.key}`);
+    }
     if (element.kind === 'building') return page.props.factionSettings?.buildings?.[element.key]?.name ?? t(`buildingCatalog.${element.key}.name`);
     if (element.kind === 'ship' || element.kind === 'defence') {
         const category = element.kind === 'ship' ? 'ships' : 'defences';
@@ -90,6 +94,10 @@ function name(element) {
 }
 
 function description(element) {
+    if (element.kind === 'building' && element.key === 'spatial_dock') return t('extensionCatalog.items.spatial_dock.effect');
+    if (element.kind === 'building' && ['moon_base', 'phalanx', 'jump_gate', 'missile_silo'].includes(element.key)) {
+        return t(`moonLogistics.buildingDescriptions.${element.key}`);
+    }
     const type = element.kind === 'building' ? 'building' : element.kind === 'research' ? 'research' : element.kind === 'officer' ? 'officer' : 'unit';
     const text = infosFr[`${type}_${element.key}`]?.description ?? t('elementInfo.unavailable');
     return element.kind === 'research' && element.key === 'spy' ? `${text} ${t('galaxy.sensorsDesc')}` : text;

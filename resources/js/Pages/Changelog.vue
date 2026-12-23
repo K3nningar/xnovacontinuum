@@ -1,6 +1,6 @@
 <!--
 Author / Contributor : Nicolas BOUTINAUD (Kenningar)
-Code Version : 0.5.0-alpha
+Code Version : 0.6.0-alpha
 Revision : 34ddc84
 Description : Renders the Changelog Inertia page.
 -->
@@ -39,7 +39,10 @@ function addEntry() {
 
 <template>
     <div class="universe-shell" :class="{ 'admin-changelog': administration }">
-        <Head :title="t('changelog.title')" />
+        <Head :title="t('changelog.title')">
+            <meta v-if="page.props.seo" head-key="description" name="description" :content="page.props.seo.description">
+            <link v-if="page.props.seo" head-key="canonical" rel="canonical" :href="page.props.seo.canonical">
+        </Head>
         <header class="topbar">
             <Link class="brand" :href="route('home')" :aria-label="t('welcome.homeLabel')"><span class="brand-mark" aria-hidden="true">X</span><span class="brand-copy"><strong>XNova</strong><small>Continuum</small></span></Link>
             <nav class="top-actions" :aria-label="t('welcome.primaryNav')">

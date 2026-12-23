@@ -1,6 +1,6 @@
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Provides application localization support for pageMessages.test.
  */
@@ -27,6 +27,19 @@ test('locale dictionaries are physically split by page type', () => {
     assert.equal(Object.hasOwn(frBuildings, 'research'), false);
     assert.equal(frResearch.research.title, fr.research.title);
     assert.equal(Object.hasOwn(frResearch, 'dashboard'), false);
+});
+
+test('research names use the canonical weapons, shield, and defence keys in every locale', () => {
+    for (const [locale, translations] of Object.entries(locales)) {
+        const research = getPageTranslations(translations, 'research').research;
+
+        for (const key of ['weapons', 'shield', 'defence']) {
+            assert.ok(research[key], `${locale} is missing research.${key}`);
+            assert.ok(research[`${key}Desc`], `${locale} is missing research.${key}Desc`);
+        }
+
+        assert.equal(research.military, undefined, `${locale} still exposes research.military`);
+    }
 });
 
 test('domain files own their translations without changing the assembled catalogs', async () => {

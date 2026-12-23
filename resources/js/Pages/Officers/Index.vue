@@ -1,11 +1,12 @@
 <!--
 Author / Contributor : Nicolas BOUTINAUD (Kenningar)
-Code Version : 0.5.0-alpha
+Code Version : 0.6.0-alpha
 Revision : 34ddc84
 Description : Renders the Index Inertia page.
 -->
 
 <script setup>
+import IconifyIcon from '../../Components/IconifyIcon.vue';
 import { computed, reactive } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { route as ziggyRoute } from 'ziggy-js';
@@ -55,13 +56,13 @@ function recruit(officer){router.post(route('officers.store'),{code:officer.code
                         <div class="officers-shell">
                             <aside class="officers-sidebar">
                                 <div class="officers-intro">
-                                    <div class="officers-emblem" aria-hidden="true"><i class="bi bi-shield-shaded"></i></div>
+                                    <div class="officers-emblem" aria-hidden="true"><IconifyIcon :icon="'tabler:military-rank'" /></div>
                                     <p class="panel-kicker">{{ t('officers.eyebrow') }}</p>
                                     <h1>{{ t('officers.heading') }}</h1>
                                     <p>{{ t('officers.subtitle') }}</p>
                                 </div>
                                 <div class="officers-points">
-                                    <i class="bi bi-stars" aria-hidden="true"></i>
+                                    <IconifyIcon :icon="'bi:stars'" aria-hidden="true" />
                                     <div><span>{{ t('officers.points') }}</span><strong>{{ points }}</strong></div>
                                 </div>
                                 <section class="officers-queue" aria-labelledby="officers-queue-title">
@@ -157,7 +158,7 @@ function recruit(officer){router.post(route('officers.store'),{code:officer.code
 .officers-catalog-grid :deep(.catalog-reference-card > p) { padding: 10px 14px 0; }
 .officers-catalog-grid :deep(.catalog-reference-card > small) { padding: 10px 14px 14px; }
 .officers-card .building-pos-image, .officers-catalog-grid :deep(.catalog-reference-image) { aspect-ratio: 80 / 69; }
-.officers-card .building-pos-image img, .officers-catalog-grid :deep(.catalog-reference-image img) { object-fit: contain; }
+.officers-card .building-pos-image img, .officers-catalog-grid :deep(.catalog-reference-image img) { object-fit: cover; }
 .officers-card .building-pos-body { gap: 12px; }
 .officers-card .building-main > p { line-height: 1.6; }
 @media (max-width: 1100px) {
