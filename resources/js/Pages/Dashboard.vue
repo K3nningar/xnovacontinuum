@@ -33,6 +33,7 @@ const props = defineProps({
     activeFleets: { type: Array, default: () => [] },
     serverTime: { type: String, required: true },
     serverTimezone: { type: String, required: true },
+    serverLocation: { type: String, default: null },
 });
 
 const form = useForm({ universe_id: props.onboardingUniverseId ?? props.availableUniverses[0]?.id ?? '', name: `${props.user.name} Prime`, faction_key: '0' });
@@ -200,7 +201,10 @@ function researchName(key) {
                     </div>
                     <div class="overview-commander-status">
                         <span class="online-pill"><i></i> {{ t('dashboard.transmission') }}</span>
-                        <p class="overview-clock">{{ t('overviewClock', { time: serverClock, zone: serverTimezone }) }}</p>
+                        <div class="overview-clock">
+                            <p>{{ t('overviewClock', { time: serverClock, zone: serverTimezone }) }}</p>
+                            <p v-if="serverLocation">{{ t('serverLocation', { location: serverLocation }) }}</p>
+                        </div>
                     </div>
                 </div>
                 <template v-if="hasUniverse">
