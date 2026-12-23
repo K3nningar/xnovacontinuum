@@ -19,6 +19,7 @@ use App\Services\GameModules;
 use App\Services\MoonEconomy;
 use App\Services\PlanetEconomy;
 use App\Services\ResearchService;
+use App\Services\ServerLocationLookup;
 use App\Services\UnitProductionService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -35,7 +36,7 @@ class DashboardController extends Controller
      * and outbound fleets targeting owned planets, while only active universes are offered to unjoined users.
      * Natural moons are resolved once per owned star system and included with each planet's dashboard data.
      */
-    public function __invoke(Request $request, PlanetEconomy $economy, MoonEconomy $moonEconomy, ResearchService $research, UnitProductionService $production, GalaxyMap $map): Response|RedirectResponse
+    public function __invoke(Request $request, PlanetEconomy $economy, MoonEconomy $moonEconomy, ResearchService $research, UnitProductionService $production, GalaxyMap $map, ServerLocationLookup $serverLocation): Response|RedirectResponse
     {
         $user = $request->user();
         $onboardingUniverseId = (int) $request->session()->get('onboardingUniverseId', 0);
@@ -126,6 +127,7 @@ class DashboardController extends Controller
         $faction = fn () => $universe && app(GameModules::class)->enabled('factions', $universe->id)
             ? Faction::query()->where('universe_id', $universe->id)->where('key', $user->faction_key ?? '0')->first()
             : null;
+        $serverLocationDetails = $serverLocation->details();
 
         return inertia('Dashboard', [
             'user' => $user->only('id', 'name'),
@@ -133,7 +135,8 @@ class DashboardController extends Controller
             'selectedPlanetId' => null,
             'activePlanetId' => $activePlanet?->id,
             'serverTime' => now()->toIso8601String(),
-            'serverTimezone' => config('app.timezone'),
+            'serverTimezone' => $serverLocationDetails['timezone'] ?? config('app.timezone'),
+            'serverLocation' => $serverLocationDetails['location'] ?? null,
             'universe' => $universe ? $universe->only('id', 'name', 'galaxies', 'systems_per_galaxy') : [],
             'availableUniverses' => fn () => $universe ? [] : Universe::query()
                 ->where('status', 'active')

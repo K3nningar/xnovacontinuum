@@ -7,6 +7,7 @@
 
 export default {
   "overviewClock": "Ora del server ({zone}): {time}",
+  "serverLocation": "Posizione del server: {location}",
   "overviewIncoming": "Flotta in arrivo",
   "overviewView": "Visualizza",
   "overviewDefences": {
