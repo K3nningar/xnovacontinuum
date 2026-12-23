@@ -2,7 +2,7 @@
 
 # XNova Continuum
 
-[![SemVer](https://img.shields.io/badge/SemVer-0.5.0--alpha-blue)](https://semver.org/)
+[![SemVer](https://img.shields.io/badge/SemVer-0.6.0--alpha-blue)](https://semver.org/)
 ![PHP](https://img.shields.io/badge/PHP-8.5-777BB4?logo=php&logoColor=white)
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![Vue.js](https://img.shields.io/badge/Vue.js-3-4FC08D?logo=vuedotjs&logoColor=white)
@@ -10,7 +10,7 @@
 
 XNova Continuum is an in-development browser-based space strategy game forked from XNova Legacies project, ported using Laravel and PHP 8.5. It is built with Laravel 13, Inertia.js 3, Vue 3, and Vite. Players develop planets, research technologies, build fleets, and explore a shared universe.
 
-> **Status:** `0.5.0-alpha` is a pre-release. Features, balance, and database schema may change between versions. Back up your database before upgrading; do not deploy this version as a production game without reviewing its operational and security requirements.
+> **Status:** `0.6.0-alpha` is a pre-release. Features, balance, and database schema may change between versions. Back up your database before upgrading; review the operational and security requirements before making it publicly available.
 
 ## Contents
 
@@ -35,14 +35,18 @@ The current application includes:
 - Account registration, login, account suspension checks, and universe membership.
 - A command center with planet resources, production, activity controls, and construction queues.
 - Planet building upgrades, resource production, storage limits, energy balance, and fusion power.
+- Deterministic stellar environments by system, with star types and orbital temperatures affecting solar satellite output and planet economy.
 - Research, technology prerequisites, research queues, and an interactive technology dependency graph.
+- Expanded and localized building, ship, defence, research, and moon catalogs, with an interactive technology tree and clearer element details.
 - Ship and defence catalogs, separate shipyard and defence center production requirements, production queues, and officer recruitment.
 - A galaxy view with coordinate-based exploration, expeditions, asteroid-field recycling, and fleet return processing.
-- Moons, moon resources, and orbital resource transfers.
+- Moons, moon resources, and orbital resource transfers, including moon bases, sensor phalanxes, jump gates, and spatial docks where available.
 - A seeded combat simulator with configurable fleets and reproducible simulations when a seed is provided.
 - Per-universe factions, founder-controlled diplomacy, faction-specific combat modifiers and configurable existing building, ship and defence catalogs.
 - A changelog with publication controls and moderator-added entries.
 - Localized interface content in English, French, German, Spanish, and Italian.
+- Public home and changelog metadata, canonical URLs, `robots.txt`, and an XML sitemap at `/sitemap.xml`.
+- Optimized WebP artwork for game elements and updated interface icons.
 - Administration tools for player lookup, resource and item adjustments, temporary suspensions, announcements, multi-account declarations, changelog publication, and audit history.
 
 The implementation is evolving; a feature listed above may still have incomplete rules or balancing. Consult the in-game changelog for release-specific changes. Planned modules such as quests are not implied to be available just because they are part of the long-term project direction.
@@ -186,7 +190,7 @@ These settings customize existing implemented elements; defining a new unit or b
 
 ### Changelog management
 
-The release list and built-in entry keys are maintained in `resources/js/changelog.json`; translated entry text is in `resources/js/i18n/locales/*/changelog.js`. Keep the current version first in the JSON file because the application uses it for the game version displayed in the UI. New versions are unpublished by default. Operators can publish or hide releases; moderators and higher roles can add dated manual entries. Publication changes and manual additions are audited. Run database migrations when upgrading an installation that predates changelog administration.
+The release list and built-in entry keys are maintained in `resources/js/changelog.json`; translated entry text is in `resources/js/i18n/locales/*/factions/0/changelog.js`. Keep the current version first in the JSON file because the application uses it for the game version displayed in the UI. New versions are unpublished by default. Operators can publish or hide releases; moderators and higher roles can add dated manual entries. Publication changes and manual additions are audited. Run database migrations when upgrading an installation that predates changelog administration.
 
 ## Configuration and operations
 
@@ -324,7 +328,7 @@ php artisan config:show database
 
 ## Version and changelog
 
-The current pre-release version is **0.5.0-alpha**. Built-in releases are listed newest-first in `resources/js/changelog.json`; translated text is stored in the locale changelog modules. Keep the SemVer badge above and the current version in the code-file metadata headers in sync when preparing a release. The in-game changelog controls visibility separately from the version shown in the game UI.
+The current pre-release version is **0.6.0-alpha**. Built-in releases are listed newest-first in `resources/js/changelog.json`; translated text is stored in `resources/js/i18n/locales/*/factions/0/changelog.js`. Keep the SemVer badge above, the first JSON release, and the current version in code-file metadata headers in sync when preparing a release. The in-game changelog controls visibility separately from the version shown in the game UI.
 
 ## License
 
