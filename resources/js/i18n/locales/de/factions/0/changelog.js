@@ -10,6 +10,12 @@ export default {
     "unreleased": "Unveröffentlicht",
     "baseline": "Erster Entwicklungsmeilenstein, keine veröffentlichte Version. Die Daten geben den Zeitpunkt der Änderungen an.",
     "entries": {
+      "stellarEnergy": "Sternenumgebung und Energiesysteme beeinflussen nun die Bedingungen auf Planeten und die Rohstoffproduktion.",
+      "technologyTreeImprovements": "Technologievoraussetzungen erweitert und den interaktiven Technologiebaum verbessert.",
+      "refreshedGameCatalogs": "Gebäude-, Schiffs- und Forschungskataloge mit klareren Details und verbesserter Navigation überarbeitet.",
+      "optimizedVisualAssets": "Veraltete Animationen und große Bilder durch optimierte WebP-Dateien ersetzt.",
+      "localizationAndAccessibility": "Übersetzte Spielinhalte, Sprachauswahl und Barrierefreiheit der Oberfläche verbessert.",
+      "seoImprovements": "Suchmetadaten, kanonische URLs und eine Sitemap für öffentliche Seiten hinzugefügt.",
       "securityTwoFactorFleet": "Die Begrenzung von Zwei-Faktor-Anmeldeversuchen und die Flottenverarbeitung bei der Zerstörung eines Mondes wurden verstärkt.",
       "securityTotpFleet": "Die Wiederverwendung von Zwei-Faktor-Codes wird verhindert; Fehler bei der Flottenverarbeitung wurden behoben.",
       "playerMessaging": "Private Nachrichten zwischen Spielern desselben Universums mit Unterhaltungen, Verlauf und Anzeigen ungelesener Nachrichten.",

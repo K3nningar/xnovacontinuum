@@ -1,11 +1,12 @@
 <!--
 Author / Contributor : Nicolas BOUTINAUD (Kenningar)
-Code Version : 0.5.0-alpha
+Code Version : 0.6.0-alpha
 Revision : 34ddc84
 Description : Renders the CatalogGrid Vue component.
 -->
 
 <script setup>
+import IconifyIcon from './IconifyIcon.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { catalogCategories } from '../catalogFilters.js';
@@ -27,7 +28,7 @@ const categories = computed(() => catalogCategories(props.items, props.groups));
             <nav class="pos-menu building-filters" :aria-label="t('catalogFilters.label')">
                 <span class="panel-kicker">{{ t('catalogFilters.label') }}</span>
                 <button v-for="category in categories" :key="category.key" type="button" class="building-filter" :class="{ active: modelValue === category.key }" :aria-pressed="modelValue === category.key" @click="emit('update:modelValue', category.key)">
-                    <i class="bi" :class="category.icon" aria-hidden="true"></i>
+                    <IconifyIcon :icon="category.icon" aria-hidden="true" />
                     <span>{{ t(`${props.filterNamespace}.${category.key}`) }}</span>
                     <small>{{ category.count }}</small>
                 </button>

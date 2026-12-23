@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Applies the HandleInertiaRequests HTTP middleware.
  */
@@ -18,6 +18,7 @@ use App\Services\Changelog;
 use App\Services\FactionCatalog;
 use App\Services\GameModules;
 use App\Services\MerchantAccess;
+use App\Services\PlanetEconomy;
 use App\Services\PublicAvatarUrl;
 use Closure;
 use Illuminate\Http\Request;
@@ -48,11 +49,17 @@ class HandleInertiaRequests extends Middleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $locale = $request->cookie('xnova.locale');
+        $locale = $request->cookie('xnova_locale') ?? $request->cookie('xnova.locale');
 
         app()->setLocale(in_array($locale, ['fr', 'en', 'de', 'es', 'it'], true) ? $locale : config('app.locale'));
 
-        return parent::handle($request, $next);
+        $response = parent::handle($request, $next);
+
+        if (! $request->routeIs(...config('seo.indexable_routes')) && str_starts_with((string) $response->headers->get('Content-Type'), 'text/html')) {
+            $response->headers->set('X-Robots-Tag', 'noindex');
+        }
+
+        return $response;
     }
 
     /**
@@ -90,6 +97,12 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
+            'usesHud' => ! $request->routeIs('home', 'changelog', 'login', 'register'),
+            'seo' => fn () => $request->routeIs(...config('seo.indexable_routes')) ? [
+                'canonical' => rtrim(config('app.url'), '/').route($request->route()->getName(), absolute: false),
+                'title' => __('meta.'.$request->route()->getName().'.title'),
+                'description' => __('meta.'.$request->route()->getName().'.description'),
+            ] : null,
             'auth' => [
                 'twoFactorChallenge' => (bool) $request->session()->get('auth.two_factor_challenge', false),
                 'user' => $request->user() ? [
@@ -110,6 +123,11 @@ class HandleInertiaRequests extends Middleware
                 && app(GameModules::class)->extensionEnabled('world_of_wonders', $authenticatedUser->universe_id)
                 && app(ArtifactExcavation::class)->hasExcavator($authenticatedUser),
             'factionSettings' => fn () => $request->user() ? app(FactionCatalog::class)->settings($request->user()) : [],
+            'energyByPlanet' => fn (): array => ! $authenticatedUser || ! $authenticatedUser->universe_id
+                ? []
+                : $authenticatedUser->planets()->where('universe_id', $authenticatedUser->universe_id)
+                    ->whereNull('destroyed_at')->get(['id', 'universe_id', 'galaxy', 'system', 'position', 'metal_mine_level', 'crystal_mine_level', 'deuterium_synthesizer_level', 'solar_plant_level', 'fusion_plant_level', 'metal_mine_activity', 'crystal_mine_activity', 'deuterium_synthesizer_activity', 'solar_plant_activity', 'fusion_plant_activity', 'unit_212'])
+                    ->mapWithKeys(fn ($planet): array => [$planet->id => app(PlanetEconomy::class)->energyBalance($planet)['balance']])->all(),
             'gameVersion' => fn () => $request->user() ? $this->changelog->currentVersion() : null,
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

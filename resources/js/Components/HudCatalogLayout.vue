@@ -1,11 +1,12 @@
 <!--
 Author / Contributor : Nicolas BOUTINAUD (Kenningar)
-Code Version : 0.5.0-alpha
+Code Version : 0.6.0-alpha
 Revision : ca395f1
 Description : Provides the HUD catalog layout.
 -->
 
 <script setup>
+import IconifyIcon from './IconifyIcon.vue';
 defineProps({
     eyebrow: String,
     title: String,
@@ -18,7 +19,7 @@ defineProps({
     <div class="hud-catalog-shell">
         <aside class="hud-catalog-sidebar">
             <div class="hud-catalog-intro">
-                <div class="hud-catalog-emblem" aria-hidden="true"><i class="bi" :class="icon"></i></div>
+                <div class="hud-catalog-emblem" aria-hidden="true"><IconifyIcon :icon="icon" /></div>
                 <p class="panel-kicker">{{ eyebrow }}</p>
                 <h1>{{ title }}</h1>
                 <p>{{ subtitle }}</p>
@@ -40,7 +41,7 @@ defineProps({
 .hud-catalog-content { display: grid; min-width: 0; gap: 18px; padding: 22px; }
 .hud-catalog-content :deep(.building-pos-grid) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
 .hud-catalog-content :deep(.building-pos-image), .hud-catalog-content :deep(.catalog-reference-image) { aspect-ratio: 80 / 69; }
-.hud-catalog-content :deep(.building-pos-image img), .hud-catalog-content :deep(.catalog-reference-image img) { object-fit: contain; }
+.hud-catalog-content :deep(.building-pos-image img), .hud-catalog-content :deep(.catalog-reference-image img) { object-fit: cover; }
 .hud-catalog-content :deep(.catalog-reference-card) { gap: 0; padding: 0; }
 .hud-catalog-content :deep(.catalog-reference-heading) { padding: 14px 14px 0; }
 .hud-catalog-content :deep(.catalog-reference-card > p) { padding: 10px 14px 0; }

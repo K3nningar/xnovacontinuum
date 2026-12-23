@@ -1,6 +1,6 @@
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Provides translated messages for the fr research interface.
  */
@@ -71,12 +71,12 @@ export default {
     "spyDesc": "Collecte les renseignements nécessaires pour observer les empires voisins.",
     "computer": "Technologie ordinateur",
     "computerDesc": "Améliore la coordination et la capacité opérationnelle de votre empire.",
-    "military": "Technologie armes",
-    "militaryDesc": "Renforce la puissance de feu de l’ensemble de vos forces spatiales.",
-    "defence": "Technologie bouclier",
-    "defenceDesc": "Optimise les champs défensifs qui protègent vos vaisseaux.",
-    "shield": "Technologie protection des vaisseaux spatiaux",
-    "shieldDesc": "Renforce le blindage de votre flotte contre les tirs ennemis.",
+    "weapons": "Technologie armes",
+    "weaponsDesc": "Renforce la puissance de feu de l’ensemble de vos forces spatiales.",
+    "shield": "Technologie bouclier",
+    "shieldDesc": "Optimise les champs défensifs qui protègent vos vaisseaux.",
+    "defence": "Technologie protection des vaisseaux spatiaux",
+    "defenceDesc": "Renforce le blindage de votre flotte contre les tirs ennemis.",
     "energy": "Technologie énergie",
     "energyDesc": "Maîtrisez les flux nécessaires aux installations et aux moteurs avancés.",
     "hyperspace": "Technologie hyperespace",

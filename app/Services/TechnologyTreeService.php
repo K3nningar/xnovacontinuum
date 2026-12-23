@@ -2,7 +2,7 @@
 
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Implements the TechnologyTreeService application service.
  */
@@ -11,6 +11,7 @@ namespace App\Services;
 
 use App\Models\Planet;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 class TechnologyTreeService
 {
@@ -60,6 +61,16 @@ class TechnologyTreeService
                 $requirements, $buildingSnapshot['nextCosts'][$key] ?? [], $canUpgrade, $buildingRarities[$key]);
         }
 
+        $moonLevels = DB::table('moon_stocks')->where('planet_id', $planet->id)
+            ->selectRaw('MAX(moon_base_level) as moon_base_level, MAX(phalanx_level) as phalanx_level, MAX(jump_gate_level) as jump_gate_level, MAX(missile_silo_level) as missile_silo_level')
+            ->first();
+        foreach (config('technology-tree.moon_buildings') as [$key, $code, $column, $rarity, $configuredRequirements]) {
+            $level = $column === null ? 0 : (int) ($moonLevels?->{$column} ?? 0);
+            $requirements = $this->requirements($configuredRequirements, $planet, $user);
+            $elements[] = $this->element('building', $key, $code, $level, $level + 1,
+                $requirements, [], false, $rarity);
+        }
+
         foreach ($researches as $research) {
             $requirements = array_map(fn (array $requirement): array => [
                 'code' => $requirement['key'] === 'laboratory_level' ? 31 : (self::RESEARCH_CODES[$requirement['key']] ?? null),
@@ -90,6 +101,9 @@ class TechnologyTreeService
         // Resolve legacy prerequisite codes to namespaced, stable English identifiers.
         $identifiers = [];
         foreach (config('technology-tree.buildings') as [$key, $code]) {
+            $identifiers[$code] = 'building:'.$key;
+        }
+        foreach (config('technology-tree.moon_buildings') as [$key, $code]) {
             $identifiers[$code] = 'building:'.$key;
         }
         foreach ($elements as $element) {
@@ -155,6 +169,12 @@ class TechnologyTreeService
         foreach (config('technology-tree.buildings') as [, $buildingCode, $column]) {
             if ($buildingCode === $code) {
                 return (int) $planet->{$column};
+            }
+        }
+
+        foreach (config('technology-tree.moon_buildings') as [, $moonCode, $column]) {
+            if ($moonCode === $code) {
+                return $column === null ? 0 : (int) DB::table('moon_stocks')->where('planet_id', $planet->id)->max($column);
             }
         }
 

@@ -1,6 +1,6 @@
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Provides translated messages for the fr galaxy interface.
  */
@@ -105,6 +105,8 @@ export default {
     "asteroid": "Champ d’astéroïdes {type}",
     "concentration": "Concentration : {value} %",
     "potential": "Potentiel de ressources",
+    "surfaceTemperature": "Température maximale : {temperature} °C",
+    "satelliteMultiplier": "Rendement des satellites : ×{multiplier}",
     "moons": "Lunes naturelles : {count}",
     "owner": "Joueur : {name}",
     "own": "Votre planète",

@@ -1,6 +1,6 @@
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Stores spreadsheet-backed expansion catalog references.
  */
@@ -17,11 +17,11 @@ export const buildingExtensionItems = [
 ];
 
 export const buildingExtensionFilters = [
-    { key: 'scientific', icon: 'bi-lightbulb', codes: ['building:excavator', 'building:particle_accelerator'] },
+    { key: 'scientific', icon: 'bi:lightbulb', codes: ['building:excavator', 'building:particle_accelerator'] },
 ];
 
 export const moonNativeItems = [
-    { key: 'spatial_dock', code: 'moon:spatial_dock', category: 'special', rarity: 'exceptional', effectKey: 'spatial_dock' },
+    { key: 'spatial_dock', code: 'moon:spatial_dock', category: 'special', rarity: 'exceptional', effectKey: 'spatial_dock', unavailable: true },
 ];
 
 export const shipExtensionItems = [
@@ -49,7 +49,7 @@ export const artifactExtensionItems = [
 ];
 
 export const artifactExtensionFilters = [
-    { key: 'artifacts', icon: 'bi-gem', codes: artifactExtensionItems.map((item) => item.code) },
+    { key: 'artifacts', icon: 'bi:gem', codes: artifactExtensionItems.map((item) => item.code) },
 ];
 
 const existingItemExtensions = {

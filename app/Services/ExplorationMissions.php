@@ -2,7 +2,7 @@
 
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Implements the ExplorationMissions application service.
  */
@@ -934,7 +934,8 @@ class ExplorationMissions
         $planet->forceFill([
             'universe_id' => $fleet->universe_id, 'user_id' => $fleet->user_id, 'galaxy' => $fleet->target_galaxy,
             'system' => $fleet->target_system, 'position' => $fleet->target_position, 'metal' => 500, 'crystal' => 500,
-            'deuterium' => 0, 'fields' => 163, 'max_temperature' => 40,
+            'deuterium' => 0, 'fields' => 163,
+            'max_temperature' => $this->map->maximumTemperature($fleet->universe, (int) $fleet->target_galaxy, (int) $fleet->target_system, (int) $fleet->target_position),
             'metal_mine_activity' => 10, 'crystal_mine_activity' => 10, 'deuterium_synthesizer_activity' => 10,
             'solar_plant_activity' => 10, 'fusion_plant_activity' => 10,
             'metal_concentration' => $concentrations['metal'], 'crystal_concentration' => $concentrations['crystal'],

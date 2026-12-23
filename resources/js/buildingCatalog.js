@@ -1,18 +1,18 @@
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Provides application functionality for buildingCatalog.
  */
 
 export const buildingCategories = [
-    { key: 'all', icon: 'bi-grid' },
-    { key: 'industry_production', icon: 'bi-gear' },
-    { key: 'production', icon: 'bi-lightning-charge' },
-    { key: 'military', icon: 'bi-shield' },
-    { key: 'storage', icon: 'bi-box-seam' },
-    { key: 'scientific', icon: 'bi-lightbulb' },
-    { key: 'special', icon: 'bi-stars' },
+    { key: 'all', icon: 'bi:grid' },
+    { key: 'industry_production', icon: 'bi:gear' },
+    { key: 'production', icon: 'bi:lightning-charge' },
+    { key: 'military', icon: 'bi:shield' },
+    { key: 'storage', icon: 'bi:box-seam' },
+    { key: 'scientific', icon: 'bi:lightbulb' },
+    { key: 'special', icon: 'bi:stars' },
 ];
 
 export const buildingCatalog = [

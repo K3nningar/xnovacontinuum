@@ -1,6 +1,6 @@
 <!--
 Author / Contributor : Nicolas BOUTINAUD (Kenningar)
-Code Version : 0.5.0-alpha
+Code Version : 0.6.0-alpha
 Revision : 34ddc84
 Description : Renders the Index Inertia page.
 -->
@@ -30,7 +30,7 @@ const selectedCategory = ref('all');
 const categories = computed(() => catalogCategories(props.researches, researchFilters));
 const visibleCount = computed(() => props.researches.filter((item) => matchesCatalogCategory(item, selectedCategory.value, categories.value)).length);
 const labelKeys = { hyperspace_drive: 'hyperspaceDrive' };
-const icons = { spy: '◎', computer: '▦', military: '⌁', defence: '⬡', shield: '◇', energy: 'ϟ', hyperspace: '✧', combustion: '➤', impulse: '➟', hyperspaceDrive: '✦', laser: '⊙', ion: '⌇', plasma: '✺', intergalactic: '⌘', expedition: '⌖', graviton: '◉' };
+const icons = { spy: '◎', computer: '▦', weapons: '⌁', shield: '⬡', defence: '◇', energy: 'ϟ', hyperspace: '✧', combustion: '➤', impulse: '➟', hyperspaceDrive: '✦', laser: '⊙', ion: '⌇', plasma: '✺', intergalactic: '⌘', expedition: '⌖', graviton: '◉' };
 const details = computed(() => Object.fromEntries(props.researches.map((item) => { const key = labelKeys[item.key] ?? item.key; return [item.key, { name: t('research.' + key), description: t('research.' + key + 'Desc') + (key === 'spy' ? ' ' + t('galaxy.sensorsDesc') : ''), icon: icons[key] ?? '⌘' }]; })));
 const format = (value) => n(Number(value ?? 0), 'game');
 const date = (value) => new Intl.DateTimeFormat(locale.value, { dateStyle: 'short', timeStyle: 'medium' }).format(new Date(value));
@@ -46,7 +46,7 @@ function cancel() { router.delete(route('researches.destroy'), { preserveScroll:
     <GameLayout>
         <main class="command-layout"><section class="command-content research-content">
             <div v-if="Object.keys(page.props.errors || {}).length" class="form-alert" role="alert">{{ Object.values(page.props.errors)[0] }}</div>
-            <HudCatalogLayout :eyebrow="t('research.eyebrow')" :title="t('research.heading')" :subtitle="t('research.subtitle')" icon="bi-beaker">
+            <HudCatalogLayout :eyebrow="t('research.eyebrow')" :title="t('research.heading')" :subtitle="t('research.subtitle')" icon="basil:flask-solid">
                 <template #sidebar>
             <label class="research-planet-picker" for="research-planet"><span>{{ t('research.activePlanet') }}</span><select id="research-planet" :value="planet.id" @change="router.get(route('research.index'), { planet: $event.target.value }, { preserveState: true, preserveScroll: true })"><option v-for="item in planets" :key="item.id" :value="item.id">{{ item.name }} · {{ item.coordinates }}</option></select></label>
             <div class="research-resource-strip"><span><strong>{{ planet.name }}</strong> · {{ t('research.laboratory', { level: planet.laboratory_level }) }}</span><span class="metal-symbol">▰ {{ format(planet.metal) }}</span><span class="crystal-symbol">◇ {{ format(planet.crystal) }}</span><span class="deut-symbol">⬡ {{ format(planet.deuterium) }}</span><span class="energy-positive">ϟ {{ format(planet.energy) }} {{ t('common.energy').toLowerCase() }}</span></div>

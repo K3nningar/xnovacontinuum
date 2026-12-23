@@ -1,6 +1,6 @@
 <!--
 Author / Contributor : Nicolas BOUTINAUD (Kenningar)
-Code Version : 0.5.0-alpha
+Code Version : 0.6.0-alpha
 Revision : 34ddc84
 Description : Renders the LocaleSwitcher Vue component.
 -->
@@ -11,8 +11,13 @@ import { localeOptions, setLocale } from '../i18n';
 
 const { locale, t } = useI18n();
 
-function updateLocale(event) {
-    setLocale(event.target.value);
+async function updateLocale(event) {
+    const select = event.target;
+    try {
+        await setLocale(select.value);
+    } finally {
+        select.value = locale.value;
+    }
 }
 </script>
 

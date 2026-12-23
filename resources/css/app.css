@@ -1,6 +1,6 @@
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Defines custom application styles.
  */
@@ -34,6 +34,32 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin: 0; min-height: 100vh; color: var(--text); background: var(--background); }
+
+/* Keep the public Bootstrap Icons subset in sync with the glyphs below. */
+@font-face {
+    font-family: 'public-icons';
+    src: url('../../public/vendor/hud/css/fonts/bootstrap-icons-public.woff2') format('woff2');
+    font-display: block;
+}
+
+.public-shell .bi::before {
+    display: inline-block;
+    font: normal 1em / 1 'public-icons';
+    vertical-align: -.125em;
+}
+
+.public-shell .bi-person-fill::before { content: '\f4da'; }
+.public-shell .bi-globe2::before { content: '\f3ef'; }
+.public-shell .bi-plus::before { content: '\f4fe'; }
+.public-shell .bi-buildings::before { content: '\f87d'; }
+.public-shell .bi-lightbulb::before { content: '\f46b'; }
+.public-shell .bi-send::before { content: '\f6c0'; }
+.public-shell .bi-crosshair::before { content: '\f769'; }
+.public-shell .bi-cpu::before { content: '\f2d6'; }
+.public-shell .bi-shield-lock::before { content: '\f538'; }
+.public-shell .bi-stars::before { content: '\f589'; }
+.public-shell .bi-code-slash::before { content: '\f2c6'; }
+
 a { color: inherit; text-decoration: none; }
 button, input { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }

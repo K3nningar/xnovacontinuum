@@ -10,6 +10,12 @@ export default {
     "unreleased": "Sin publicar",
     "baseline": "Hito inicial de desarrollo, no una versión publicada. Las fechas indican cuándo se realizaron los cambios.",
     "entries": {
+      "stellarEnergy": "Se añadieron el entorno estelar y sistemas de energía que influyen en las condiciones planetarias y la producción de recursos.",
+      "technologyTreeImprovements": "Se ampliaron los requisitos tecnológicos y se mejoró el árbol tecnológico interactivo.",
+      "refreshedGameCatalogs": "Se mejoraron los catálogos de edificios, naves e investigación, con detalles y navegación más claros.",
+      "optimizedVisualAssets": "Se sustituyeron animaciones antiguas e imágenes pesadas por recursos WebP optimizados.",
+      "localizationAndAccessibility": "Se mejoraron los contenidos traducidos, el selector de idioma y la accesibilidad de la interfaz.",
+      "seoImprovements": "Se añadieron metadatos para buscadores, URL canónicas y un mapa del sitio para las páginas públicas.",
       "securityTwoFactorFleet": "Se han reforzado los límites de intentos de autenticación en dos pasos y la gestión de flotas al destruir una luna.",
       "securityTotpFleet": "Se evita la reutilización de códigos de autenticación en dos pasos y se corrigen fallos en el procesamiento de flotas.",
       "playerMessaging": "Mensajería privada entre jugadores del mismo universo, con conversaciones, historial e indicadores de mensajes sin leer.",

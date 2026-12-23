@@ -71,15 +71,15 @@
     "name": "Technologie Ordinateur",
     "description": "La technologie ordinateur permet de développer votre infrastructure informatique, les systèmes devenant plus efficaces et plus performants. La vitesse et la performance de calcul augmentent, ceci permettant de commander plus de flottes à la fois. Chaque niveau de technologie ordinateur augmente d'une le nombre total de flottes commandables. Un plus grand nombre de flottes vous permet de raider plus et donc de gagner plus de ressources. Naturellement cette technologie sert aussi aux marchands, ceux-ci pouvant gérer plus de flottes marchandes. C'est pourquoi il est recommandé de continuer de développer cette technologie pendant tout le cours du jeu."
   },
-  "research_military": {
+  "research_weapons": {
     "name": "Technologie Armes",
     "description": "La technologie armes se concentre surtout sur la mise au point des systèmes d'armes déjà existants. Le but principal est d'approvisionner les systèmes avec plus d'énergie et de concentrer celle-ci. Ceci rend les systèmes d'armes plus efficaces et plus destructeurs. Chaque niveau de technologie armes augmente la puissance des armes des unités par tranche de 10% de la valeur de base. La technologie armes est importante pour tenir ses unités compétitives à long terme. Un développement permanent est recommandé."
   },
-  "research_defence": {
+  "research_shield": {
     "name": "Technologie Bouclier",
     "description": "La technologie de bouclier se concentre surtout sur le développement de nouvelles possibilités d'approvisionnement des boucliers avec de l'énergie et permet donc de les rendre plus efficaces et résistants. Chaque niveau augmente l'efficacité des boucliers par tranche de 10%."
   },
-  "research_shield": {
+  "research_defence": {
     "name": "Technologie Protection des vaisseaux spatiaux",
     "description": "Des alliages spéciaux rendent les vaisseaux spatiaux de plus en plus résistants. Une fois qu'un alliage puissant est développé, la structure moléculaire des vaisseaux est transformée par rayonnement et mise au point avec le meilleur alliage. L'efficacité de la protection augmente de 10% par niveau atteint."
   },

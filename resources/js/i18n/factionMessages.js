@@ -1,6 +1,6 @@
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : ca395f1
  * Description : Resolves localized faction catalogs.
  */
@@ -13,7 +13,7 @@ export function factionMessages(baseMessages, modules, locale, factionKey) {
     if (factionKey == null || String(factionKey) === '0') return mergeMessages(baseMessages);
 
     const sources = Object.entries(modules)
-        .map(([path, messages]) => ({ match: path.match(/^\.\/i18n\/locales\/([^/]+)\/factions\/([^/]+)\/([^/]+)\.js$/), messages }))
+        .map(([path, messages]) => ({ match: path.match(/^\.\/(?:i18n\/)?locales\/([^/]+)\/factions\/([^/]+)\/([^/]+)\.js$/), messages }))
         .filter(({ match }) => match && match[1] === locale && match[2] === String(factionKey) && match[3] !== 'admin')
         .sort((a, b) => {
             const first = domainOrder.indexOf(a.match[3]);

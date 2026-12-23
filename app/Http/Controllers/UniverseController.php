@@ -2,7 +2,7 @@
 
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Handles HTTP requests for UniverseController operations.
  */
@@ -145,7 +145,7 @@ class UniverseController extends Controller
             $planet->crystal = 500;
             $planet->deuterium = 500;
             $planet->fields = 163;
-            $planet->max_temperature = 40;
+            $planet->max_temperature = $map->maximumTemperature($universe, $galaxy, $system, 8);
             $planet->resources_updated_at = now();
             $planet->user()->associate($profile);
             $planet->universe()->associate($universe);

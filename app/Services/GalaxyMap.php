@@ -2,7 +2,7 @@
 
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Implements the GalaxyMap application service.
  */
@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 
 class GalaxyMap
 {
-    public function __construct(private CelestialNames $names) {}
+    public function __construct(private CelestialNames $names, private StellarEnvironment $environment) {}
 
     private const PLANET_RESOURCES = [
         'silicate' => ['metal' => 100, 'crystal' => 100, 'deuterium' => 100],
@@ -63,16 +63,7 @@ class GalaxyMap
             ->get()->keyBy(fn ($moon): string => "{$moon->planet_id}:{$moon->orbit}");
         $systemNames = $this->names->forSystem($universe, $galaxy, $system);
 
-        $starRoll = $this->roll($universe, $galaxy, $system, 1, 'star', 100);
-        $star = match (true) {
-            $starRoll < 2 => 'black_hole',
-            $starRoll < 5 => 'neutron_star',
-            $starRoll < 13 => 'white_dwarf',
-            $starRoll < 25 => 'blue_giant',
-            $starRoll < 40 => 'red_giant',
-            $starRoll < 70 => 'red_dwarf',
-            default => 'yellow_dwarf',
-        };
+        $star = $this->environment->starType((int) $universe->id, $galaxy, $system);
 
         $slots = [];
         for ($position = 2; $position <= 15; $position++) {
@@ -107,6 +98,7 @@ class GalaxyMap
             }
 
             $type = $this->planetType($universe, $galaxy, $system, $position);
+            $stellarProfile = $this->environment->forPlanet((int) $universe->id, $galaxy, $system, $position);
             $maximumMoons = $type === 'gaseous' ? 4 : ($position <= 4 ? 1 : 2);
             $generatedMoonCount = $this->roll($universe, $galaxy, $system, $position, 'moons', $maximumMoons + 1);
             $moons = [];
@@ -130,6 +122,8 @@ class GalaxyMap
                 'visible' => true,
                 'kind' => 'planet',
                 'type' => $type,
+                'maxTemperature' => $stellarProfile['maxTemperature'],
+                'satelliteMultiplier' => $stellarProfile['satelliteMultiplier'],
                 'generatedName' => $systemNames['planetNames'][$position],
                 'resources' => $planet ? [
                     'metal' => (int) $planet->metal_concentration,
@@ -161,6 +155,12 @@ class GalaxyMap
     public function planetConcentrations(Universe $universe, int $galaxy, int $system, int $position): array
     {
         return self::PLANET_RESOURCES[$this->planetType($universe, $galaxy, $system, $position)];
+    }
+
+    /** Return the deterministic maximum surface temperature for a system position. */
+    public function maximumTemperature(Universe $universe, int $galaxy, int $system, int $position): int
+    {
+        return $this->environment->maximumTemperature((int) $universe->id, $galaxy, $system, $position);
     }
 
     /**

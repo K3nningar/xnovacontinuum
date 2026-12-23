@@ -1,11 +1,12 @@
 <!--
 Author / Contributor : Nicolas BOUTINAUD (Kenningar)
-Code Version : 0.5.0-alpha
+Code Version : 0.6.0-alpha
 Revision : 34ddc84
 Description : Renders the Dashboard Inertia page.
 -->
 
 <script setup>
+import IconifyIcon from '../Components/IconifyIcon.vue';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Head, Link, router, useForm, usePage, usePoll } from '@inertiajs/vue3';
 import { route as ziggyRoute } from 'ziggy-js';
@@ -48,12 +49,14 @@ let timer;
 const activePlanet = computed(() => props.planets.find((planet) => planet.id === props.activePlanetId));
 const ownedMoons = computed(() => props.planets.flatMap((planet) => planet.moons.map((moon) => ({ ...moon, planet }))));
 const livePlanets = computed(() => props.planets.map((planet) => projectPlanetResources(planet, clock.value + serverOffset.value)));
-const planetResource = (planet, resource) => livePlanets.value.find((item) => item.id === planet.id)?.[resource] ?? planet[resource] ?? 0;
+const livePlanetsById = computed(() => new Map(livePlanets.value.map((planet) => [planet.id, planet])));
+const planetResource = (planet, resource) => livePlanetsById.value.get(planet.id)?.[resource] ?? planet[resource] ?? 0;
 const empireResources = computed(() => livePlanets.value.reduce((sum, planet) => ({
     metal: sum.metal + planet.metal,
     crystal: sum.crystal + planet.crystal,
     deuterium: sum.deuterium + planet.deuterium,
-}), { metal: 0, crystal: 0, deuterium: 0 }));
+    energy: sum.energy + Number(planet.energy?.balance ?? 0),
+}), { metal: 0, crystal: 0, deuterium: 0, energy: 0 }));
 const empireCapacities = computed(() => props.planets.reduce((sum, planet) => ({
     metal: sum.metal + Number(planet.capacity?.metal ?? 0),
     crystal: sum.crystal + Number(planet.capacity?.crystal ?? 0),
@@ -64,9 +67,10 @@ const shieldTypes = [
     { key: 'large', name: 'unitNames.large_shield_dome' },
     { key: 'planetary', name: 'unitNames.planetary_protector' },
 ];
-const serverClock = computed(() => new Intl.DateTimeFormat(locale.value, {
+const clockFormatter = computed(() => new Intl.DateTimeFormat(locale.value, {
     dateStyle: 'short', timeStyle: 'medium', timeZone: props.serverTimezone,
-}).format(new Date(clock.value + serverOffset.value)));
+}));
+const serverClock = computed(() => clockFormatter.value.format(new Date(clock.value + serverOffset.value)));
 
 const refreshOptions = {
     only: ['planets', 'serverTime'],
@@ -87,8 +91,9 @@ watch(() => activePlanet.value?.id, () => {
 }, { immediate: true });
 
 function updateClock() {
+    if (document.hidden) return;
     clock.value = Date.now();
-    if (document.hidden || refreshInFlight.value) return;
+    if (refreshInFlight.value) return;
 
     const dueChange = props.planets.find((planet) => {
         const nextChange = planet.liveResources.nextChangeAt;
@@ -190,7 +195,7 @@ function researchName(key) {
                 <div class="overview-commander data-panel">
                     <div class="overview-commander-identity">
                         <img v-if="page.props.auth.user.avatar_url" class="overview-commander-icon overview-commander-avatar" :src="page.props.auth.user.avatar_url" :alt="t('profile.avatarAlt', { name: user.name })">
-                        <span v-else class="overview-commander-icon" aria-hidden="true"><i class="bi bi-person-circle"></i></span>
+                        <span v-else class="overview-commander-icon" aria-hidden="true"><IconifyIcon :icon="'bi:person-circle'" /></span>
                         <div><p class="eyebrow">{{ t('dashboard.eyebrow') }}</p><h1>{{ user.name }}</h1><p class="command-subtitle">{{ hasUniverse ? universe.name : t('dashboard.subtitle') }}</p></div>
                     </div>
                     <div class="overview-commander-status">
@@ -200,7 +205,7 @@ function researchName(key) {
                 </div>
                 <template v-if="hasUniverse">
                     <section v-if="planets.length" class="overview-planet-switcher data-panel" :aria-label="t('overview.choosePlanet')">
-                        <span class="overview-switcher-title"><i class="bi bi-globe2" aria-hidden="true"></i> {{ t('dashboard.planets') }}</span>
+                        <span class="overview-switcher-title"><IconifyIcon :icon="'bi:globe2'" aria-hidden="true" /> {{ t('dashboard.planets') }}</span>
                         <div class="overview-planet-options">
                             <button v-for="planet in planets" :key="planet.id" class="overview-planet-option" :class="{ 'is-active': planet.id === activePlanetId }" type="button" :aria-pressed="planet.id === activePlanetId" @click="selectPlanet(planet.id)">
                                 <span class="overview-planet-dot" aria-hidden="true"></span>
@@ -208,8 +213,8 @@ function researchName(key) {
                             </button>
                         </div>
                     </section>
-                    <p class="overview-resource-heading"><i class="bi bi-bar-chart" aria-hidden="true"></i> {{ t('dashboard.yourEmpire') }} · {{ t('common.resources') }}</p>
-                    <div class="resource-grid"><article v-for="resourceCard in [{ key: 'metal', icon: '▰', detail: 'dashboard.primaryResource' }, { key: 'crystal', icon: '◇', detail: 'dashboard.researchTechnology' }, { key: 'deuterium', icon: '⬡', detail: 'dashboard.fleetFuel' }]" :key="resourceCard.key" class="resource-card"><span class="resource-symbol" :class="`${resourceCard.key}-symbol`">{{ resourceCard.icon }}</span><span class="resource-label">{{ resourceLabel(resourceCard.key) }}</span><strong>{{ formatResource(empireResources[resourceCard.key]) }}</strong><small>{{ t(resourceCard.detail) }}</small><div class="empire-storage"><div class="empire-storage-meta"><span>{{ formatResource(empireCapacities[resourceCard.key]) }} {{ t('buildings.storage').toLowerCase() }}</span><strong>{{ empireResourcePercentage(resourceCard.key) }}%</strong></div><div class="empire-storage-bar" role="progressbar" :aria-label="`${resourceLabel(resourceCard.key)} ${t('buildings.storage')}`" :aria-valuenow="empireResourcePercentage(resourceCard.key)" aria-valuemin="0" aria-valuemax="100"><span :class="`storage-${resourceCard.key}`" :style="{ width: `${empireResourcePercentage(resourceCard.key)}%` }"></span></div></div></article><article class="resource-card"><span class="resource-symbol fleet-symbol">➤</span><span class="resource-label">{{ t('dashboard.fleetInFlight') }}</span><strong>{{ fleetCount }}</strong><small>{{ t('dashboard.activeMissions') }}</small></article></div>
+                    <p class="overview-resource-heading"><IconifyIcon :icon="'bi:bar-chart'" aria-hidden="true" /> {{ t('dashboard.yourEmpire') }} · {{ t('common.resources') }}</p>
+                    <div class="resource-grid"><article v-for="resourceCard in [{ key: 'metal', icon: '▰', detail: 'dashboard.primaryResource' }, { key: 'crystal', icon: '◇', detail: 'dashboard.researchTechnology' }, { key: 'deuterium', icon: '⬡', detail: 'dashboard.fleetFuel' }]" :key="resourceCard.key" class="resource-card"><span class="resource-symbol" :class="`${resourceCard.key}-symbol`">{{ resourceCard.icon }}</span><span class="resource-label">{{ resourceLabel(resourceCard.key) }}</span><strong>{{ formatResource(empireResources[resourceCard.key]) }}</strong><small>{{ t(resourceCard.detail) }}</small><div class="empire-storage"><div class="empire-storage-meta"><span>{{ formatResource(empireCapacities[resourceCard.key]) }} {{ t('buildings.storage').toLowerCase() }}</span><strong>{{ empireResourcePercentage(resourceCard.key) }}%</strong></div><div class="empire-storage-bar" role="progressbar" :aria-label="`${resourceLabel(resourceCard.key)} ${t('buildings.storage')}`" :aria-valuenow="empireResourcePercentage(resourceCard.key)" aria-valuemin="0" aria-valuemax="100"><span :class="`storage-${resourceCard.key}`" :style="{ width: `${empireResourcePercentage(resourceCard.key)}%` }"></span></div></div></article><article class="resource-card energy-resource-card"><span class="resource-symbol energy-positive">ϟ</span><span class="resource-label">{{ t('common.energy') }}</span><strong :class="empireResources.energy >= 0 ? 'energy-positive' : 'energy-negative'">{{ formatResource(empireResources.energy) }}</strong><small>{{ t('overview.yourEmpire') }}</small></article><article class="resource-card"><span class="resource-symbol fleet-symbol">➤</span><span class="resource-label">{{ t('dashboard.fleetInFlight') }}</span><strong>{{ fleetCount }}</strong><small>{{ t('dashboard.activeMissions') }}</small></article></div>
                     <div class="command-panels overview-main-panels">
                         <section v-if="activePlanet" class="data-panel">
                             <div class="panel-heading">

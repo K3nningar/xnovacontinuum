@@ -2,7 +2,7 @@
 
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Handles HTTP requests for BuildingController operations.
  */
@@ -30,32 +30,20 @@ class BuildingController extends Controller
         $user = $request->user();
         $research->complete($user);
         $planetId = $request->integer('planet');
-        $selectedPlanet = $user->planets()
+        $ownedPlanets = $user->planets()
             ->where('universe_id', $user->universe_id)
-            ->when($planetId > 0, fn ($query) => $query->whereKey($planetId))
             ->orderBy('galaxy')
             ->orderBy('system')
             ->orderBy('position')
-            ->first();
+            ->get();
+        $selectedPlanet = $planetId > 0 ? $ownedPlanets->find($planetId) : $ownedPlanets->first();
 
         if (! $selectedPlanet) {
             return to_route('dashboard')->with('error', 'Fondez d’abord votre planète pour accéder aux bâtiments.');
         }
 
-        $planets = $user->planets()
-            ->where('universe_id', $user->universe_id)
-            ->orderBy('galaxy')
-            ->orderBy('system')
-            ->orderBy('position')
-            ->get()
-            ->map(function (Planet $planet) use ($economy) {
-                $planet = $economy->materialize($planet);
-                $economy->completeBuildingQueue($planet);
-
-                return $planet->fresh();
-            });
-
-        $selectedPlanet = $planets->firstWhere('id', $selectedPlanet->id);
+        $planets = $ownedPlanets->map(fn (Planet $planet): Planet => $economy->materialize($planet));
+        $planets->load('buildingQueue');
 
         return inertia('Buildings/Index', [
             'user' => $user->only('id', 'name'),
@@ -63,7 +51,7 @@ class BuildingController extends Controller
             'technologyEnergyLevel' => (int) $user->energy_technology_level,
             'technologyComputerLevel' => (int) $user->computer_technology_level,
             'buildingRarities' => config('technology-tree.building_rarities'),
-            'factionBuildings' => app(FactionCatalog::class)->settings($user)['buildings'] ?? [],
+            'factionBuildings' => fn () => app(FactionCatalog::class)->settings($user)['buildings'] ?? [],
             'planets' => $planets->map(fn (Planet $planet) => [
                 ...$planet->only('id', 'name', 'coordinates', 'fields'),
                 ...$economy->snapshot($planet, (int) $user->energy_technology_level, (int) $user->computer_technology_level),

@@ -1,6 +1,6 @@
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Provides translated messages for the de galaxy interface.
  */
@@ -102,6 +102,8 @@ export default {
     "asteroid": "Asteroidenfeld: {type}",
     "concentration": "Konzentration: {value} %",
     "potential": "Rohstoffpotenzial",
+    "surfaceTemperature": "Maximaltemperatur: {temperature} °C",
+    "satelliteMultiplier": "Satellitenertrag: ×{multiplier}",
     "moons": "Natürliche Monde: {count}",
     "owner": "Spieler: {name}",
     "own": "Dein Planet",

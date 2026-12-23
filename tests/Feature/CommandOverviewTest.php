@@ -2,7 +2,7 @@
 
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Tests the application's CommandOverviewTest behavior.
  */
@@ -16,6 +16,7 @@ use App\Models\ResearchQueue;
 use App\Models\Universe;
 use App\Models\User;
 use App\Services\GalaxyMap;
+use App\Services\StellarEnvironment;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -32,12 +33,13 @@ class CommandOverviewTest extends TestCase
         $first = $this->planet($user, 1);
         $second = $this->planet($user, 2);
         $second->forceFill(['metal_mine_level' => 3, 'solar_plant_level' => 2, 'max_temperature' => 33])->save();
+        $calculatedTemperature = app(StellarEnvironment::class)->maximumTemperature((int) $second->universe_id, (int) $second->galaxy, (int) $second->system, (int) $second->position);
         $this->actingAs($user)->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
             ->where('activePlanetId', $first->id));
         $this->get(route('dashboard', ['planet' => $second->id]))->assertInertia(fn (Assert $page) => $page
             ->where('activePlanetId', $second->id)
             ->where('planets.1.usedFields', 5)
-            ->where('planets.1.max_temperature', 33)
+            ->where('planets.1.max_temperature', $calculatedTemperature)
             ->where('planets.1.moons', []));
         $other = User::factory()->create(['universe_id' => $universe->id]);
         $foreign = $this->planet($other, 3);

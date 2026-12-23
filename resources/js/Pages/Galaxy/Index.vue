@@ -1,6 +1,6 @@
 <!--
 Author / Contributor : Nicolas BOUTINAUD (Kenningar)
-Code Version : 0.5.0-alpha
+Code Version : 0.6.0-alpha
 Revision : 34ddc84
 Description : Renders the Index Inertia page.
 -->
@@ -32,7 +32,7 @@ const props = defineProps({
     missionConfig: { type: Object, required: true },
 });
 const page = usePage();
-const { t, n } = useI18n();
+const { t, n, locale } = useI18n();
 const route = (name, params) => ziggyRoute(name, params, true, page.props.ziggy);
 const targetGalaxy = ref(props.galaxy);
 const targetSystem = ref(props.system);
@@ -40,6 +40,7 @@ const originPlanet = ref(props.selectedPlanetId);
 const selectedPosition = ref(1);
 const dismissedTooltip = ref(null);
 const missionForm = useForm({ mission: '', galaxy: props.galaxy, system: props.system, position: 16, ships: {}, target_type: 'planet', moon_orbit: null, origin_target_type: 'planet', origin_moon_orbit: null, cargo: { metal: 0, crystal: 0, deuterium: 0 } });
+const multiplierFormatter = computed(() => new Intl.NumberFormat(locale.value, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const shipNames = computed(() => Object.fromEntries(props.availableShips.map((ship) => [ship.code, translateUnitName(ship.code, t, page.props.factionSettings)])));
 const sendingShips = computed(() => {
     const available = missionForm.origin_target_type === 'moon'
@@ -103,6 +104,10 @@ const flight = computed(() => props.fleetSpeed > 0 ? Math.max(60, Math.ceil((600
 function orbitRadius(position) {
     const index = position - 2;
     return { x: 74 + index * 19, y: 62 + index * 13 };
+}
+
+function formatMultiplier(value) {
+    return multiplierFormatter.value.format(Number(value ?? 1));
 }
 
 function markerStyle(position) {
@@ -261,6 +266,8 @@ function navigate(galaxy = targetGalaxy.value, system = targetSystem.value) {
                                         <span v-if="slot.planet?.factionName">{{ t('factions.faction') }} · {{ slot.planet.factionName }}</span>
                                         <small v-if="slot.planet?.name && slot.planet.name !== slot.generatedName">{{ t('galaxy.generatedPlanet') }} · {{ slot.generatedName }}</small>
                                         <span>{{ t('galaxy.moons', { count: slot.moons }) }}</span>
+                                        <span>{{ t('galaxy.surfaceTemperature', { temperature: slot.maxTemperature }) }}</span>
+                                        <span>{{ t('galaxy.satelliteMultiplier', { multiplier: formatMultiplier(slot.satelliteMultiplier) }) }}</span>
                                         <ul v-if="slot.naturalMoons.length" class="system-map-moon-names"><li v-for="moon in slot.naturalMoons" :key="moon.orbit">{{ moon.name }} · {{ n(moon.diameter) }} km</li></ul>
                                         <span>{{ t('galaxy.potential') }} : ▰ {{ slot.resources.metal }}% · ◇ {{ slot.resources.crystal }}% · ⬡ {{ slot.resources.deuterium }}%</span>
                                     </template>
@@ -297,6 +304,7 @@ function navigate(galaxy = targetGalaxy.value, system = targetSystem.value) {
                                 <h3 class="mt-2 font-semibold text-cyan-300">{{ slot.planet?.name ?? slot.generatedName }}</h3>
                                 <p v-if="slot.planet?.name && slot.planet.name !== slot.generatedName" class="mt-1 text-xs text-slate-400">{{ t('galaxy.generatedPlanet') }} · {{ slot.generatedName }}</p>
                                 <p class="mt-2 text-sm">{{ t('galaxy.planetType', { type: t(`galaxy.types.${slot.type}`) }) }} · {{ slot.planet ? (slot.planet.owned ? t('galaxy.own') : t('galaxy.owner', { name: slot.planet.owner })) : t('galaxy.unoccupied') }}</p>
+                                <p class="mt-1 text-sm text-slate-400">{{ t('galaxy.surfaceTemperature', { temperature: slot.maxTemperature }) }} · {{ t('galaxy.satelliteMultiplier', { multiplier: formatMultiplier(slot.satelliteMultiplier) }) }}</p>
                                 <p v-if="slot.planet?.factionName" class="mt-1 text-sm">{{ t('factions.faction') }} · {{ slot.planet.factionName }}</p>
                                 <p class="mt-2 text-sm text-slate-400">{{ t('galaxy.moons', { count: slot.moons }) }}</p>
                                 <p v-if="slot.naturalMoons.length" class="mt-1 text-xs text-slate-400">{{ t('galaxy.moonNames') }}</p>

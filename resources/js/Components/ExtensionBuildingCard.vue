@@ -1,4 +1,5 @@
 <script setup>
+import IconifyIcon from './IconifyIcon.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ExpansionBadge from './ExpansionBadge.vue';
@@ -18,7 +19,7 @@ const name = computed(() => props.faction.name ?? t(`extensionCatalog.items.${pr
         <div class="pos-product">
             <div class="img building-pos-image">
                 <img :src="faction.image ?? `/images/buildings/${item.key}.webp`" :alt="name" loading="lazy" @error="$event.currentTarget.hidden = true">
-                <i class="bi bi-puzzle building-image-fallback" aria-hidden="true"></i>
+                <IconifyIcon :icon="'bi:puzzle'" class="building-image-fallback" aria-hidden="true" />
                 <RarityBadge class="building-rarity" :rarity="item.rarity" />
                 <ExpansionBadge class="building-extension" :pack="item.extension" />
                 <span class="building-level">{{ t('common.level') }} {{ level }}</span>

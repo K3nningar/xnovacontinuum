@@ -1,11 +1,12 @@
 <!--
 Author / Contributor : Nicolas BOUTINAUD (Kenningar)
-Code Version : 0.5.0-alpha
+Code Version : 0.6.0-alpha
 Revision : 34ddc84
 Description : Renders the Index Inertia page.
 -->
 
 <script setup>
+import IconifyIcon from '../../Components/IconifyIcon.vue';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Head, Link, router, useForm, usePage, usePoll } from '@inertiajs/vue3';
 import { route as ziggyRoute } from 'ziggy-js';
@@ -39,6 +40,7 @@ const props = defineProps({
 const selectedPlanet = computed(() => props.planets.find((planet) => planet.id === props.selectedPlanetId) ?? props.planets[0]);
 const busyBuilding = computed(() => page.props.processingBuilding ?? null);
 const currentTime = ref(Date.now());
+const dateFormatter = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'short', timeStyle: 'medium' }));
 const queuePanelOpen = ref(false);
 const selectedCategory = ref('all');
 let countdownInterval;
@@ -47,7 +49,8 @@ const { start: startPolling, stop: stopPolling } = usePoll(5000, {
     preserveScroll: true,
 }, {
     autoStart: false,
-    keepAlive: true,
+    background: 'pause',
+    mode: 'rest',
 });
 const buildings = computed(() => buildingCatalog.filter((building) => props.factionBuildings[building.key]?.available !== false).map((building) => ({
     ...building,
@@ -75,7 +78,7 @@ function formatDuration(totalSeconds) {
 }
 
 function formatDate(value) {
-    return new Intl.DateTimeFormat(locale.value, { dateStyle: 'short', timeStyle: 'medium' }).format(new Date(value));
+    return dateFormatter.value.format(new Date(value));
 }
 
 function buildingLevel(building) {
@@ -134,7 +137,7 @@ function formatCountdown(totalSeconds) {
 
 onMounted(() => {
     countdownInterval = window.setInterval(() => {
-        currentTime.value = Date.now();
+        if (!document.hidden && selectedPlanet.value?.queue.length) currentTime.value = Date.now();
     }, 1000);
     startPolling();
 });
@@ -165,7 +168,7 @@ function upgrade(building) {
             <section class="command-content">
                 <div v-if="page.props.flash?.success" class="flash-message" role="status">{{ page.props.flash.success }}</div>
                 <div v-if="Object.keys(page.props.errors || {}).length" class="form-alert" role="alert">{{ Object.values(page.props.errors)[0] }}</div>
-                <HudCatalogLayout :eyebrow="t('buildings.eyebrow')" :title="t('buildings.heading')" :subtitle="t('buildings.subtitle')" icon="bi-buildings">
+                <HudCatalogLayout :eyebrow="t('buildings.eyebrow')" :title="t('buildings.heading')" :subtitle="t('buildings.subtitle')" icon="bi:buildings">
                     <template #sidebar>
                     <label class="planet-select-label" for="selected-planet">{{ t('buildings.planet') }}<select id="selected-planet" :value="selectedPlanet.id" @change="(event) => router.get(route('buildings.index'), { planet: event.target.value }, { preserveState: true })"><option v-for="planet in planets" :key="planet.id" :value="planet.id">{{ planet.name }} · {{ planet.coordinates }}</option></select></label>
                 <section class="building-queue">
@@ -220,7 +223,7 @@ function upgrade(building) {
                             <nav class="pos-menu building-filters" :aria-label="t('buildingFilters.label')">
                                 <span class="panel-kicker">{{ t('buildingFilters.label') }}</span>
                                 <button v-for="category in buildingCategories" :key="category.key" type="button" class="building-filter" :class="{ active: selectedCategory === category.key }" :aria-pressed="selectedCategory === category.key" @click="selectedCategory = category.key">
-                                    <i class="bi" :class="category.icon" aria-hidden="true"></i>
+                                    <IconifyIcon :icon="category.icon" aria-hidden="true" />
                                     <span>{{ t(`buildingFilters.${category.key}`) }}</span>
                                     <small>{{ buildingsInCategory(buildings, category.key).length }}</small>
                                 </button>
@@ -285,7 +288,7 @@ function upgrade(building) {
 .building-pos .pos-menu { width: 175px; flex: 0 0 175px; align-items: stretch; gap: 5px; overflow: visible; }
 .building-filters > .panel-kicker { padding: 8px 10px; }
 .building-filter { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 10px; border: 1px solid transparent; color: #aab8c7; background: transparent; text-align: left; cursor: pointer; }
-.building-filter i { color: var(--accent); font-size: 16px; }
+.building-filter :deep(svg) { color: var(--accent); font-size: 16px; }
 .building-filter span { flex: 1; font-size: 11px; }
 .building-filter small { color: #8291a2; font-size: 10px; }
 .building-filter:hover, .building-filter.active { border-color: rgba(68, 217, 173, .35); color: #e6edf4; background: rgba(68, 217, 173, .1); }
@@ -295,7 +298,7 @@ function upgrade(building) {
 .building-pos-card { min-width: 0; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); background: rgba(5, 20, 24, .65); }
 .building-pos-card .pos-product { height: 100%; color: var(--text); }
 .building-pos-card .building-pos-image { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 80 / 69; overflow: hidden; color: var(--accent); background: radial-gradient(circle, rgba(86, 214, 194, .18), #071418); font-size: 40px; }
-.building-pos-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.building-pos-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .building-pos-image img:not([hidden]) + .building-image-fallback { display: none; }
 .building-rarity { position: absolute; top: 10px; left: 10px; padding: 4px 8px; border-radius: 2px; background: rgba(4, 12, 16, .9); font-size: 10px; }
 .building-level { position: absolute; top: 10px; right: 10px; padding: 4px 8px; border: 1px solid rgba(232, 190, 104, .6); color: #e8be68; background: rgba(4, 12, 16, .9); font-size: 10px; }

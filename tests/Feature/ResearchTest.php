@@ -2,7 +2,7 @@
 
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Tests the application's ResearchTest behavior.
  */
@@ -40,6 +40,7 @@ class ResearchTest extends TestCase
                 ->has('researches', 16)
                 ->where('researches.5.key', 'energy')->where('researches.5.cost.crystal', 800)
                 ->where('researches.5.duration', 720)
+                ->where('researches.2.key', 'weapons')->where('researches.3.key', 'shield')->where('researches.4.key', 'defence')
                 ->where('researches.0.rarity', 'remarkable')->where('researches.3.rarity', 'exceptional')
                 ->where('researches.4.rarity', 'remarkable')->where('researches.15.rarity', 'mythic')
                 ->where('researches.5.canResearch', true)->where('researches.0.canResearch', false)
@@ -177,6 +178,52 @@ class ResearchTest extends TestCase
         $this->assertSame(1000, $planet->fresh()->metal);
         $this->assertSame(1200, $planet->fresh()->crystal);
         $this->assertSame(600, $planet->fresh()->deuterium);
+    }
+
+    public function test_canonical_research_keys_are_stored_and_legacy_queues_complete_by_technology_code(): void
+    {
+        $planet = $this->createPlanet([
+            'laboratory_level' => 6,
+            'metal' => 100000,
+            'crystal' => 100000,
+            'deuterium' => 100000,
+        ]);
+        $planet->user->forceFill(['energy_technology_level' => 3])->save();
+
+        foreach ([['weapons', 109], ['shield', 110], ['defence', 111]] as [$key, $code]) {
+            $this->actingAs($planet->user)->post(route('planet.researches.store', $planet), ['technology' => $key])
+                ->assertRedirect(route('research.index', ['planet' => $planet->id]));
+            $this->assertDatabaseHas('research_queues', [
+                'user_id' => $planet->user_id,
+                'technology_key' => $key,
+                'technology_code' => $code,
+            ]);
+            ResearchQueue::query()->where('user_id', $planet->user_id)->delete();
+        }
+
+        foreach ([
+            ['military', 109, 'weapons', 'military_technology_level'],
+            ['defence', 110, 'shield', 'defence_technology_level'],
+            ['shield', 111, 'defence', 'shield_technology_level'],
+        ] as [$legacyKey, $code, $canonicalKey, $column]) {
+            $queue = ResearchQueue::create([
+                'universe_id' => $planet->universe_id,
+                'user_id' => $planet->user_id,
+                'planet_id' => $planet->id,
+                'technology_key' => $legacyKey,
+                'technology_code' => $code,
+                'target_level' => 1,
+                'cost_metal' => 0,
+                'cost_crystal' => 0,
+                'cost_deuterium' => 0,
+                'completes_at' => now()->subSecond(),
+            ]);
+
+            $service = app(ResearchService::class);
+            $this->assertSame($canonicalKey, $service->queueTechnologyKey($queue));
+            $service->complete($planet->user);
+            $this->assertSame(1, (int) $planet->user->fresh()->{$column});
+        }
     }
 
     public function test_research_rejects_missing_prerequisites_and_insufficient_resources_without_charging(): void

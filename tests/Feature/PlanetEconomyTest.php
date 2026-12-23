@@ -2,7 +2,7 @@
 
 /*
  * Author / Contributor : Nicolas BOUTINAUD (Kenningar)
- * Code Version : 0.5.0-alpha
+ * Code Version : 0.6.0-alpha
  * Revision : 34ddc84
  * Description : Tests the application's PlanetEconomyTest behavior.
  */
@@ -14,6 +14,7 @@ use App\Models\Planet;
 use App\Models\Universe;
 use App\Models\User;
 use App\Services\PlanetEconomy;
+use App\Services\StellarEnvironment;
 use App\Services\UnitProductionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -445,20 +446,20 @@ class PlanetEconomyTest extends TestCase
         $this->assertSame(1, $planet->fresh()->metal_mine_level);
     }
 
-    #[TestWith([40, 2001, 60030])]
-    #[TestWith([1, 3, 60])]
-    #[TestWith([-40, 3, 30])]
-    #[TestWith([-80, 5, 0])]
-    #[TestWith([-100, 5, 0])]
-    #[TestWith([40, 0, 0])]
-    public function test_solar_satellite_output_depends_on_temperature_and_quantity(int $temperature, int $satellites, int $expected): void
+    #[TestWith([2001])]
+    #[TestWith([3])]
+    #[TestWith([0])]
+    public function test_solar_satellite_output_uses_the_stellar_multiplier(int $satellites): void
     {
-        $planet = $this->createPlanet(['max_temperature' => $temperature, 'unit_212' => $satellites]);
+        $planet = $this->createPlanet(['unit_212' => $satellites]);
+        $stellarProfile = app(StellarEnvironment::class)->forPlanet((int) $planet->universe_id, (int) $planet->galaxy, (int) $planet->system, (int) $planet->position);
 
         $energy = app(PlanetEconomy::class)->energyBalance($planet);
+        $expected = max(0, (int) floor(($stellarProfile['maxTemperature'] / 4 + 20) * $satellites * $stellarProfile['satelliteMultiplier']));
 
         $this->assertSame($expected, $energy['sources']['satellites']);
         $this->assertSame($expected, $energy['supply']);
+        $this->assertSame($stellarProfile['maxTemperature'], $energy['maxTemperature']);
     }
 
     public function test_fractional_mine_energy_consumption_rounds_up_like_the_legacy_game(): void
@@ -488,15 +489,20 @@ class PlanetEconomyTest extends TestCase
             'unit_212' => 1,
             'resources_updated_at' => now()->subHour(),
         ]);
+        $stellarProfile = app(StellarEnvironment::class)->forPlanet((int) $planet->universe_id, (int) $planet->galaxy, (int) $planet->system, (int) $planet->position);
+        $satelliteOutput = max(0, (int) floor(($stellarProfile['maxTemperature'] / 4 + 20) * $stellarProfile['satelliteMultiplier']));
+        $productionLevel = min(100, (int) floor($satelliteOutput / 25 * 100));
+        $expectedMetal = (int) floor(72 * $productionLevel / 100) + 20;
 
         $this->actingAs($planet->user)->get(route('buildings.index'))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('planets.0.energy.sources.satellites', 30)
-                ->where('planets.0.energy.supply', 30)
+                ->where('planets.0.energy.sources.satellites', $satelliteOutput)
+                ->where('planets.0.energy.supply', $satelliteOutput)
                 ->where('planets.0.energy.usage', 25)
-                ->where('planets.0.energy.balance', 5)
-                ->where('planets.0.energy.productionLevel', 100)
-                ->where('planets.0.metal', 92)
+                ->where('planets.0.energy.balance', $satelliteOutput - 25)
+                ->where('planets.0.energy.productionLevel', $productionLevel)
+                ->where("energyByPlanet.{$planet->id}", $satelliteOutput - 25)
+                ->where('planets.0.metal', $expectedMetal)
             );
     }
 
@@ -516,10 +522,12 @@ class PlanetEconomyTest extends TestCase
             'cost_metal' => 0, 'cost_crystal' => 2000, 'cost_deuterium' => 500,
             'starts_at' => now()->subHour(), 'completes_at' => now()->subMinutes(30),
         ]);
+        $stellarProfile = app(StellarEnvironment::class)->forPlanet((int) $planet->universe_id, (int) $planet->galaxy, (int) $planet->system, (int) $planet->position);
+        $satelliteOutput = max(0, (int) floor(($stellarProfile['maxTemperature'] / 4 + 20) * $stellarProfile['satelliteMultiplier']));
 
         $this->actingAs($planet->user)->get(route('buildings.index'))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('planets.0.energy.sources.satellites', 30)
+                ->where('planets.0.energy.sources.satellites', $satelliteOutput)
                 ->where('planets.0.metal', 56));
 
         $this->assertSame(1, (int) $planet->fresh()->unit_212);

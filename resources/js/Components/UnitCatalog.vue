@@ -1,6 +1,6 @@
 <!--
 Author / Contributor : Nicolas BOUTINAUD (Kenningar)
-Code Version : 0.5.0-alpha
+Code Version : 0.6.0-alpha
 Revision : 34ddc84
 Description : Renders the UnitCatalog Vue component.
 -->
@@ -61,7 +61,7 @@ function build(unit, event) {
                 <p v-if="!queue.length" class="queue-empty">{{ t('production.noneInProduction') }}</p>
             </section>
         </template>
-        <section v-for="section in sections" :key="section.key" class="data-panel unit-catalog">
+        <section v-for="section in sections" :key="section.key" class="data-panel unit-catalog" :class="{ 'shipyard-unit-catalog': unitType === 'ships' }">
         <div class="panel-heading"><div><span class="panel-kicker">{{ t(section.key === 'base' ? 'production.installations' : 'extensionCatalog.extensionLabel') }}</span><h2>{{ section.key === 'base' ? title : t('extensionCatalog.shipsHeading') }}</h2></div><span class="panel-count">{{ visibleCount(section) }} / {{ section.items.length }}</span></div>
         <details v-if="section.key === 'base'" class="hud-legend"><summary>{{ t('extensionCatalog.legendTitle') }}</summary><CatalogLegend /></details>
         <CatalogGrid v-model="selectedCategory[section.key]" :items="section.items" :groups="groups" class="catalog-pos-wrap">
@@ -104,4 +104,8 @@ function build(unit, event) {
 .hud-legend summary { color: #b8c8d0; font-size: 11px; cursor: pointer; }
 .hud-legend summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .hud-legend :deep(.catalog-legend) { margin-bottom: 0; }
+.shipyard-unit-catalog :deep(.building-pos-grid) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.shipyard-unit-catalog :deep(.building-pos-image) { aspect-ratio: 4 / 3 !important; }
+.shipyard-unit-catalog :deep(.building-pos-image img) { object-fit: cover !important; }
+.shipyard-unit-catalog :deep(.building-rarity), .shipyard-unit-catalog :deep(.building-level) { z-index: 1; }
 </style>
