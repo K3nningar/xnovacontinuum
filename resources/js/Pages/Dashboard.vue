@@ -27,6 +27,7 @@ const props = defineProps({
     alliance: { type: Object, default: null },
     faction: { type: Object, default: null },
     fleetCount: { type: Number, default: 0 },
+    ranking: { type: Object, default: null },
     researchQueue: { type: Object, default: null },
     selectedPlanetId: { type: Number, default: null },
     activePlanetId: { type: Number, default: null },
@@ -74,7 +75,7 @@ const clockFormatter = computed(() => new Intl.DateTimeFormat(locale.value, {
 const serverClock = computed(() => clockFormatter.value.format(new Date(clock.value + serverOffset.value)));
 
 const refreshOptions = {
-    only: ['planets', 'serverTime'],
+    only: ['planets', 'serverTime', 'ranking'],
     preserveErrors: true,
     onStart: () => { refreshInFlight.value = true; },
     onFinish: () => { refreshInFlight.value = false; },
@@ -342,6 +343,19 @@ function researchName(key) {
                             <div v-if="!ownedMoons.length" class="overview-panel-body text-sm text-slate-400">{{ t('overview.noMoons') }}</div>
                         </section>
                     </div>
+                    <section v-if="ranking" class="data-panel mt-4 p-4 text-center">
+                        <header>
+                            <span class="panel-kicker">{{ t('ranking.summary') }}</span>
+                            <h2 class="mt-1 text-lg font-semibold">{{ t('ranking.title') }}</h2>
+                        </header>
+                        <div class="mx-auto mt-4 grid max-w-xl grid-cols-1 gap-3 sm:grid-cols-3">
+                            <div><small class="block">{{ t('ranking.rank') }}</small><strong class="block text-lg">#{{ n(ranking.rank, 'game') }}</strong></div>
+                            <div><small class="block">{{ t('ranking.average') }}</small><strong class="block text-lg">{{ n(ranking.average, { maximumFractionDigits: 2 }) }}</strong></div>
+                            <div><small class="block">{{ t('ranking.profile') }}</small><strong class="block text-lg">{{ t('ranking.' + ranking.profile) }}</strong></div>
+                        </div>
+                        <p class="mt-3 text-sm text-slate-400">{{ t('ranking.profileNote') }}</p>
+                        <Link class="button button-outline mt-4" :href="route('ranking.index')">{{ t('ranking.view') }}</Link>
+                    </section>
                     <div class="command-panels overview-community">
                         <section id="alliance" class="data-panel"><div class="panel-heading"><div><span class="panel-kicker">{{ t('dashboard.community') }}</span><h2>{{ t('dashboard.alliance') }}</h2></div><span class="panel-count">⌖</span></div><div v-if="alliance" class="alliance-state"><span class="alliance-emblem">{{ alliance.tag }}</span><strong>{{ alliance.name }}</strong><p>{{ alliance.description || t('dashboard.allianceDefault') }}</p></div><div v-else class="empty-state compact"><span class="empty-orb">◈</span><strong>{{ t('dashboard.ownStrategy') }}</strong><p>{{ t('dashboard.allianceSoon') }}</p></div></section>
                         <section v-if="faction" class="data-panel faction-link-panel"><div class="panel-heading"><div><span class="panel-kicker">{{ t('factions.faction') }}</span><h2>{{ faction.name }}</h2></div></div><Link class="faction-link-body" :href="route('factions.index')"><img v-if="faction.image" :src="faction.image" :alt="faction.name"><p>{{ faction.description || t('factions.directoryDescription') }}</p><span class="button button-outline">{{ t('factions.viewDirectory') }} →</span></Link></section>

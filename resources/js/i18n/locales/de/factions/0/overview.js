@@ -6,6 +6,7 @@
  */
 
 export default {
+  "ranking": {"title":"Rangliste","heading":"Universumsrangliste","summary":"Dein Rang","average":"Durchschnittspunkte","rank":"Platz","commander":"Kommandant","profile":"Ausrichtung","defensive":"Defensiv","aggressive":"Aggressiv","balanced":"Ausgeglichen","buildings":"Gebäude","research":"Forschung","fleet":"Flotte","defences":"Verteidigung","officers":"Offiziere","view":"Rangliste ansehen","previous":"Zurück","next":"Weiter","method":"Der Durchschnitt ist die Summe der fünf Kategorien geteilt durch fünf. Jede Gebäude-, Forschungs- oder Offiziersstufe und jedes Schiff oder jede Verteidigung zählt einen Punkt.","profileNote":"Die Ausrichtung vergleicht die Flotte mit Gebäudestufen und Verteidigung zusammen.","empty":"Keine Kommandanten in der Rangliste."},
   "overviewClock": "Serverzeit ({zone}): {time}",
   "serverLocation": "Serverstandort: {location}",
   "overviewIncoming": "Ankommende Flotte",

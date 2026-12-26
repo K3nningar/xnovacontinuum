@@ -46,6 +46,7 @@ watch(() => page.url, refreshUnreadMessages);
 const navigation = computed(() => [
     { route: 'dashboard', component: 'Dashboard', label: 'nav.command', icon: 'lucide:cpu' },
     { route: 'galaxy.index', component: 'Galaxy/Index', label: 'galaxy.title', icon: 'game-icons:galaxy' },
+    ...(page.props.auth?.user?.universe_id ? [{ route: 'ranking.index', component: 'Ranking/Index', label: 'ranking.title', icon: 'lucide:trophy' }] : []),
     { route: 'buildings.index', component: 'Buildings/Index', label: 'nav.buildings', icon: 'bi:buildings' },
     { route: 'moon.buildings', component: 'Moon/Buildings', label: 'nav.moonBuildings', icon: 'hugeicons:moon-landing' },
     { route: 'research.index', component: 'Research/Index', label: 'nav.research', icon: 'basil:flask-solid' },
@@ -68,7 +69,7 @@ const navigation = computed(() => [
 ]);
 const navigationGroups = computed(() => [
     { label: 'hud.technologyGroup', routes: ['research.tree'] },
-    { label: 'hud.commandGroup', routes: ['dashboard', 'galaxy.index'] },
+    { label: 'hud.commandGroup', routes: ['dashboard', 'galaxy.index', 'ranking.index'] },
     { label: 'hud.empireGroup', routes: ['buildings.index', 'moon.buildings', 'research.index', 'shipyard.index', 'defences.index', 'officers.index', 'merchant.index'] },
     { label: 'hud.operationsGroup', routes: ['fleet.index', 'combat-simulator.index'] },
     { label: 'hud.communityGroup', routes: ['messages.index', 'announcements.index', 'multi-accounts.index'] },

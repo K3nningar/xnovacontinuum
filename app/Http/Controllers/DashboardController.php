@@ -21,6 +21,7 @@ use App\Services\PlanetEconomy;
 use App\Services\ResearchService;
 use App\Services\ServerLocationLookup;
 use App\Services\UnitProductionService;
+use App\Services\UniverseRanking;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -189,6 +190,9 @@ class DashboardController extends Controller
                 'planets' => Planet::query()->where('universe_id', $universe->id)->whereNull('destroyed_at')->whereHas('user', fn ($query) => $query->where('faction_key', $faction->key))->count(),
             ] : null,
             'fleetCount' => fn () => $universe ? $user->fleets()->where('status', 'outbound')->count() : 0,
+            'ranking' => fn () => $universe && $universe->status === 'active'
+                ? app(UniverseRanking::class)->standings($universe->id)->firstWhere('id', $user->id)
+                : null,
             'researchQueue' => fn () => ($universe && ($researchQueue = $user->researchQueues()->first())) ? [
                 ...$researchQueue->only('id', 'technology_key', 'technology_code', 'completes_at'),
                 'technology_key' => $research->queueTechnologyKey($researchQueue),

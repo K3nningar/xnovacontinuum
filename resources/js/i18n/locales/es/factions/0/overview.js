@@ -6,6 +6,7 @@
  */
 
 export default {
+  "ranking": {"title":"Clasificación","heading":"Clasificación del universo","summary":"Tu clasificación","average":"Puntos medios","rank":"Posición","commander":"Comandante","profile":"Orientación","defensive":"Defensivo","aggressive":"Agresivo","balanced":"Equilibrado","buildings":"Edificios","research":"Investigaciones","fleet":"Flota","defences":"Defensas","officers":"Oficiales","view":"Ver clasificación","previous":"Anterior","next":"Siguiente","method":"La media es la suma de las cinco categorías dividida entre cinco. Cada nivel de edificio, investigación u oficial y cada nave o defensa vale un punto.","profileNote":"La orientación compara la flota con los niveles de edificios y las defensas juntos.","empty":"No hay comandantes clasificados."},
   "overviewClock": "Hora del servidor ({zone}): {time}",
   "serverLocation": "Ubicación del servidor: {location}",
   "overviewIncoming": "Flota entrante",

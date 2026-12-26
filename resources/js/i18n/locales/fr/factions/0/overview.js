@@ -6,6 +6,7 @@
  */
 
 export default {
+  "ranking": {"title":"Classement","heading":"Classement de l’univers","summary":"Votre classement","average":"Moyenne des points","rank":"Position","commander":"Commandant","profile":"Orientation","defensive":"Défensif","aggressive":"Agressif","balanced":"Équilibré","buildings":"Bâtiments","research":"Recherches","fleet":"Flotte","defences":"Défenses","officers":"Officiers","view":"Voir le classement","previous":"Précédent","next":"Suivant","method":"La moyenne correspond aux points des cinq catégories divisés par cinq. Chaque niveau de bâtiment, de recherche ou d’officier et chaque vaisseau ou défense vaut un point.","profileNote":"L’orientation compare la flotte aux niveaux de bâtiments et aux défenses réunis.","empty":"Aucun commandant classé."},
   "overviewClock": "Heure du serveur ({zone}) : {time}",
   "serverLocation": "Localisation du serveur : {location}",
   "overviewIncoming": "Flotte entrante",
