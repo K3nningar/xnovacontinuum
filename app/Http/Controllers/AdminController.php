@@ -19,6 +19,7 @@ use App\Services\CelestialNames;
 use App\Services\IpCountryLookup;
 use App\Services\PlanetEconomy;
 use App\Services\ResearchService;
+use App\Services\SiteBranding;
 use App\Services\UnitProductionService;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\RedirectResponse;
@@ -48,6 +49,28 @@ class AdminController extends Controller
     public function index(Request $request): Response
     {
         return $this->page($request, 'overview');
+    }
+
+    /**
+     * Update the global game title displayed in the header.
+     */
+    public function updateBranding(Request $request, SiteBranding $branding): RedirectResponse
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:60'],
+            'subtitle' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        DB::transaction(function () use ($request, $branding, $data): void {
+            $previous = ['title' => $branding->title(), 'subtitle' => $branding->subtitle()];
+            $updated = ['title' => $data['title'], 'subtitle' => $data['subtitle'] ?? ''];
+            $branding->update($updated['title'], $updated['subtitle']);
+            $this->audit($request, 'site_branding_updated', null, null, [
+                'before' => $previous, 'after' => $updated,
+            ]);
+        });
+
+        return to_route('admin.index')->with('success', 'Titre du jeu mis à jour.');
     }
 
     /**

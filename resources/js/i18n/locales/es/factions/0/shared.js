@@ -54,6 +54,7 @@ export default {
     }
   },
   "nav": {
+    "universeLabel": "Universo",
     "command": "Centro de mando",
     "buildings": "Instalaciones",
     "moonBuildings": "Edificios lunares",
