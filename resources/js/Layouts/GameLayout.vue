@@ -116,6 +116,9 @@ function formatResource(value) {
             <div class="server-status"><span class="status-dot"></span> {{ t('nav.online') }}</div>
             <Link v-if="page.props.artifactMenuAvailable" class="artifact-menu-link" :href="route('artifacts.index')" :aria-label="t('artifacts.title')" :title="t('artifacts.title')"><IconifyIcon :icon="'bi:gem'" aria-hidden="true" /> <span>{{ t('artifacts.title') }}</span></Link>
             <div class="user-menu">
+                <a class="hud-header-action" href="https://discord.gg/TyKwCeu6R" target="_blank" rel="noopener noreferrer" aria-label="Discord" title="Discord">
+                    <Icon icon="mdi:discord" aria-hidden="true" />
+                </a>
                 <Link v-if="page.props.auth.user.universe_id" class="hud-header-action" :href="route('messages.index')" :aria-label="unreadMessages ? t('messages.unread', { count: unreadMessages }) : t('messages.title')" :title="t('messages.title')">
                     <IconifyIcon :icon="'bi:envelope'" aria-hidden="true" /><span v-if="unreadMessages" class="hud-header-badge" aria-hidden="true">{{ unreadMessages }}</span>
                 </Link>

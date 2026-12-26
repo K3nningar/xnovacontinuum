@@ -155,6 +155,31 @@ class UnitProductionTest extends TestCase
                 ->where('units.8.rarity', 'mythic')->where('units.0.canBuild', true));
     }
 
+    public function test_shipyard_provides_a_video_only_when_the_ship_key_has_a_webm_file(): void
+    {
+        $planet = $this->createPlanet(['hangar_level' => 2, 'robot_factory_level' => 2]);
+        $publicPath = public_path();
+        $temporaryPublicPath = sys_get_temp_dir().DIRECTORY_SEPARATOR.'shipyard-'.uniqid();
+        $shipDirectory = $temporaryPublicPath.'/images/ships';
+        mkdir($shipDirectory, 0777, true);
+        file_put_contents($shipDirectory.'/small_cargo.webm', 'test');
+
+        try {
+            app()->usePublicPath($temporaryPublicPath);
+
+            $catalog = app(UnitProductionService::class)->catalog($planet, $planet->user, 'ships');
+
+            $this->assertSame('/images/ships/small_cargo.webm', $catalog['units'][0]['shipVideo']);
+            $this->assertNull($catalog['units'][1]['shipVideo']);
+        } finally {
+            app()->usePublicPath($publicPath);
+            unlink($shipDirectory.'/small_cargo.webm');
+            rmdir($shipDirectory);
+            rmdir($temporaryPublicPath.'/images');
+            rmdir($temporaryPublicPath);
+        }
+    }
+
     public function test_ship_catalog_aggregates_pending_units_without_queue_ordering(): void
     {
         $planet = $this->createPlanet(['hangar_level' => 2, 'robot_factory_level' => 2]);
