@@ -89,6 +89,8 @@ Route::middleware(['auth', 'auth.session', 'verified', EnsureAccountIsActive::cl
 Route::middleware(['auth', 'auth.session', 'verified', EnsureAccountIsActive::class, EnsureTwoFactorIsVerified::class, ProcessExplorationMissions::class])->group(function () {
     Route::prefix('admin')->name('admin.')->middleware('admin:1')->group(function () {
         Route::get('/', [AdminController::class, 'index'])->name('index');
+        Route::patch('/branding', [AdminController::class, 'updateBranding'])
+            ->middleware(['admin:4', 'throttle:game-action'])->name('branding.update');
         Route::get('/changelog', [ChangelogController::class, 'administration'])->middleware('admin:3')->name('changelog');
         Route::patch('/changelog', [ChangelogController::class, 'update'])->middleware(['admin:3', 'throttle:game-action'])->name('changelog.update');
         Route::post('/changelog/entries', [ChangelogController::class, 'storeEntry'])->middleware(['admin:3', 'throttle:game-action'])->name('changelog.entries.store');

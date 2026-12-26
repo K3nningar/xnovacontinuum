@@ -33,7 +33,11 @@ let factionCatalogs;
 const pages = import.meta.glob('./Pages/**/*.vue');
 
 createInertiaApp({
-    title: (title) => title ? `${title} · XNova` : 'XNova',
+    title: (title, page) => {
+        const siteTitle = page.props.siteTitle || 'XNOVA';
+
+        return ! title || title.startsWith(siteTitle) ? title || siteTitle : `${title} · ${siteTitle}`;
+    },
     async resolve(name, page) {
         const faction = page.props.auth?.user?.faction?.key;
         const [component] = await Promise.all([

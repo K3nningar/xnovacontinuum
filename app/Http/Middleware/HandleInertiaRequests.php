@@ -20,6 +20,7 @@ use App\Services\GameModules;
 use App\Services\MerchantAccess;
 use App\Services\PlanetEconomy;
 use App\Services\PublicAvatarUrl;
+use App\Services\SiteBranding;
 use Closure;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -100,7 +101,9 @@ class HandleInertiaRequests extends Middleware
             'usesHud' => ! $request->routeIs('home', 'changelog', 'login', 'register'),
             'seo' => fn () => $request->routeIs(...config('seo.indexable_routes')) ? [
                 'canonical' => rtrim(config('app.url'), '/').route($request->route()->getName(), absolute: false),
-                'title' => __('meta.'.$request->route()->getName().'.title'),
+                'title' => $request->routeIs('home')
+                    ? str_replace('XNova Continuum', app(SiteBranding::class)->title(), __('meta.home.title'))
+                    : __('meta.'.$request->route()->getName().'.title'),
                 'description' => __('meta.'.$request->route()->getName().'.description'),
             ] : null,
             'auth' => [
@@ -115,6 +118,9 @@ class HandleInertiaRequests extends Middleware
                 ] : null,
             ],
             'locale' => app()->getLocale(),
+            'siteTitle' => fn (): string => app(SiteBranding::class)->title(),
+            'siteSubtitle' => fn (): string => app(SiteBranding::class)->subtitle(),
+            'currentUniverseName' => fn (): ?string => $authenticatedUser?->universe?->name,
             'merchantAvailable' => fn () => $request->user() && app(MerchantAccess::class)->available($request->user()),
             'factionsEnabled' => fn () => app(GameModules::class)->enabled('factions', $request->user()?->universe_id),
             'enabledExtensions' => fn () => collect(GameModules::EXTENSIONS)->filter(fn (string $extension): bool => app(GameModules::class)->extensionEnabled($extension, $request->user()?->universe_id))->values()->all(),

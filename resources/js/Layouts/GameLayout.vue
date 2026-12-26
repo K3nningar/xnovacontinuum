@@ -17,6 +17,8 @@ import { route as ziggyRoute } from 'ziggy-js';
 const page = usePage();
 const props = defineProps({ livePlanets: { type: Array, default: null }, liveMoon: { type: Object, default: null } });
 const { t, n } = useI18n();
+const siteTitle = computed(() => page.props.siteTitle || 'XNOVA');
+const brandInitial = computed(() => Array.from(siteTitle.value)[0]?.toLocaleUpperCase() ?? 'X');
 const route = (name, params) => ziggyRoute(name, params, true, page.props.ziggy);
 const menuOpen = ref(false);
 const unreadMessages = ref(0);
@@ -55,6 +57,7 @@ const navigation = computed(() => [
     { route: 'officers.index', component: 'Officers/Index', label: 'nav.officers', icon: 'tabler:military-rank' },
     ...(page.props.merchantAvailable ? [{ route: 'merchant.index', component: 'Merchant/Index', label: 'nav.merchant', icon: 'lucide:store' }] : []),
     { route: 'research.tree', component: 'Research/TechnologyGraph', label: 'nav.technologyTree', icon: 'lucide:network' },
+    ...(page.props.artifactMenuAvailable ? [{ route: 'artifacts.index', component: 'Artifacts/Index', label: 'artifacts.title', icon: 'bi:gem' }] : []),
     { route: 'fleet.index', component: 'Fleet/Index', label: 'nav.fleet', icon: 'lucide:send' },
     { route: 'combat-simulator.index', component: 'Combat/Index', label: 'nav.combatSimulator', icon: 'lucide:crosshair' },
     ...(page.props.auth?.user?.universe_id ? [{ route: 'messages.index', component: 'Messages/Index', label: 'messages.title', icon: 'lucide:mail' }] : []),
@@ -68,7 +71,7 @@ const navigation = computed(() => [
         : []),
 ]);
 const navigationGroups = computed(() => [
-    { label: 'hud.technologyGroup', routes: ['research.tree'] },
+    { label: 'hud.technologyGroup', routes: ['research.tree', 'artifacts.index'] },
     { label: 'hud.commandGroup', routes: ['dashboard', 'galaxy.index', 'ranking.index'] },
     { label: 'hud.empireGroup', routes: ['buildings.index', 'moon.buildings', 'research.index', 'shipyard.index', 'defences.index', 'officers.index', 'merchant.index'] },
     { label: 'hud.operationsGroup', routes: ['fleet.index', 'combat-simulator.index'] },
@@ -113,9 +116,13 @@ function formatResource(value) {
             <button class="hud-menu-toggle" type="button" aria-controls="game-navigation" :aria-expanded="menuOpen" :aria-label="t(menuOpen ? 'hud.closeMenu' : 'hud.openMenu')" @click="menuOpen = !menuOpen">
                 <IconifyIcon :icon="menuOpen ? 'bi-x-lg' : 'bi-list'" aria-hidden="true" />
             </button>
-            <Link class="hud-brand" :href="route('dashboard')"><span class="hud-brand-mark" aria-hidden="true">X</span><span>XNOVA</span></Link>
-            <div class="server-status"><span class="status-dot"></span> {{ t('nav.online') }}</div>
-            <Link v-if="page.props.artifactMenuAvailable" class="artifact-menu-link" :href="route('artifacts.index')" :aria-label="t('artifacts.title')" :title="t('artifacts.title')"><IconifyIcon :icon="'bi:gem'" aria-hidden="true" /> <span>{{ t('artifacts.title') }}</span></Link>
+            <Link class="hud-brand" :href="route('dashboard')">
+                <span class="hud-brand-mark" aria-hidden="true">{{ brandInitial }}</span>
+                <span class="hud-brand-copy"><span class="hud-brand-title">{{ siteTitle }}</span><small v-if="page.props.siteSubtitle" class="hud-brand-subtitle">{{ page.props.siteSubtitle }}</small></span>
+            </Link>
+            <div class="hud-header-center">
+                <div v-if="page.props.currentUniverseName" class="server-status"><span class="status-dot"></span> {{ t('nav.universeLabel') }} {{ page.props.currentUniverseName }}</div>
+            </div>
             <div class="user-menu">
                 <a class="hud-header-action" href="https://discord.gg/TyKwCeu6R" target="_blank" rel="noopener noreferrer" aria-label="Discord" title="Discord">
                     <Icon icon="mdi:discord" aria-hidden="true" />
@@ -164,6 +171,19 @@ function formatResource(value) {
 </template>
 
 <style scoped>
-.artifact-menu-link { color: var(--accent); white-space: nowrap; text-decoration: none; font-size: 12px; }
-.artifact-menu-link:hover { text-decoration: underline; }
+.hud-header { display: flex; align-items: center; }
+.hud-header .hud-brand { min-width: 0; max-width: min(38vw, 720px); flex: 0 1 auto; }
+.hud-brand-mark { flex: 0 0 30px; }
+.hud-brand-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hud-brand-title, .hud-brand-subtitle { overflow-wrap: anywhere; line-height: 1.2; }
+.hud-brand-subtitle { color: #a7bbb9; font-size: 12px; font-weight: 400; letter-spacing: normal; }
+.hud-header-center { display: flex; flex: 1 1 0; min-width: 0; align-items: center; justify-content: center; gap: clamp(12px, 2vw, 32px); }
+.hud-header-center .server-status { letter-spacing: normal; text-transform: none; }
+.hud-header .user-menu { flex: 0 0 auto; }
+@media (max-width: 767px) {
+    .hud-header .hud-brand { max-width: none; flex: 1 1 0; }
+    .hud-header-center { flex: 0 0 auto; }
+    .hud-header-center .server-status { display: none; }
+    .hud-brand-subtitle { font-size: 10px; }
+}
 </style>

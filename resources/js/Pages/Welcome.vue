@@ -10,6 +10,7 @@ import IconifyIcon from '../Components/IconifyIcon.vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { route as ziggyRoute } from 'ziggy-js';
 import { useI18n } from 'vue-i18n';
+import { computed } from 'vue';
 import eventBanner from '../../../public/images/events/apollo.webp';
 import eventBannerMobile from '../../../public/images/events/apollo-640.webp';
 import LocaleSwitcher from '../Components/LocaleSwitcher.vue';
@@ -20,18 +21,20 @@ defineProps({
 });
 
 const page = usePage();
+const siteTitle = computed(() => page.props.siteTitle || 'XNOVA');
+const brandInitial = computed(() => Array.from(siteTitle.value)[0]?.toLocaleUpperCase() || 'X');
 const route = (name, params) => ziggyRoute(name, params, true, page.props.ziggy);
 const { t } = useI18n();
 </script>
 
 <template>
     <div class="universe-shell">
-        <Head :title="t('welcome.title')">
+        <Head :title="page.props.seo?.title || siteTitle">
             <meta v-if="page.props.seo" head-key="description" name="description" :content="page.props.seo.description">
             <link v-if="page.props.seo" head-key="canonical" rel="canonical" :href="page.props.seo.canonical">
         </Head>
         <header class="topbar">
-            <Link class="brand" :href="route('home')" :aria-label="t('welcome.homeLabel')"><span class="brand-mark" aria-hidden="true">X</span><span class="brand-copy"><strong>XNova</strong><small>Continuum</small></span></Link>
+            <Link class="brand" :href="route('home')" :aria-label="siteTitle"><span class="brand-mark" aria-hidden="true">{{ brandInitial }}</span><span class="brand-copy"><strong>{{ siteTitle }}</strong><small v-if="page.props.siteSubtitle">{{ page.props.siteSubtitle }}</small></span></Link>
             <div class="welcome-build-status"><span class="status-dot"></span>{{ t('welcome.gameStatus') }}</div>
             <nav class="top-actions" :aria-label="t('welcome.primaryNav')"><a class="text-link" href="#univers">{{ t('welcome.universeLink') }}</a><Link class="button button-quiet" :href="route('login')">{{ t('welcome.login') }}</Link><Link class="button button-primary" :href="route('register')">{{ t('welcome.register') }} <span aria-hidden="true">↗</span></Link><LocaleSwitcher /></nav>
         </header>
@@ -39,7 +42,7 @@ const { t } = useI18n();
             <section class="hero" id="univers" aria-labelledby="hero-title">
                 <div class="hero-copy"><p class="eyebrow"><span class="eyebrow-line"></span> {{ t('welcome.tagline') }}</p><h1 id="hero-title">{{ t('welcome.titleFirst') }}<br>{{ t('welcome.titleSecond') }} <span>{{ t('welcome.titleAccent') }}</span></h1><p class="hero-description">{{ t('welcome.description') }}</p><div class="hero-actions"><Link class="button button-primary button-large" :href="route('register')">{{ t('welcome.join') }} <span aria-hidden="true">→</span></Link><a class="button button-outline button-large" href="#decouvrir">{{ t('welcome.discover') }}</a></div><div class="player-proof"><div class="avatar-stack" aria-hidden="true"><span><IconifyIcon :icon="'bi:person-fill'" /></span><span><IconifyIcon :icon="'bi:globe2'" /></span><span><IconifyIcon :icon="'bi:plus'" /></span></div><span><strong>{{ t('welcome.adventure') }}</strong><small>{{ t('welcome.infinite') }}</small></span></div></div>
                 <div class="welcome-game-preview" :aria-label="t('welcome.previewLabel')">
-                    <div class="welcome-preview-topbar"><span class="welcome-preview-brand"><b>X</b> XNOVA</span><span class="welcome-preview-status"><i></i>{{ t('welcome.previewLive') }}</span></div>
+                    <div class="welcome-preview-topbar"><span class="welcome-preview-brand"><b>{{ brandInitial }}</b> {{ siteTitle }}</span><span class="welcome-preview-status"><i></i>{{ t('welcome.previewLive') }}</span></div>
                     <div class="welcome-preview-profile"><div class="welcome-preview-avatar"><IconifyIcon :icon="'bi:person-fill'" aria-hidden="true" /></div><div><small>{{ t('welcome.commanderLabel') }}</small><strong>Nova Pilot</strong><span><IconifyIcon :icon="'bi:globe2'" aria-hidden="true" /> Andromède</span></div><span class="welcome-preview-chevron">⌄</span></div>
                     <div class="welcome-preview-resources"><span><i class="welcome-metal">▰</i><small>{{ t('welcome.metal') }}</small><b>12 480</b></span><span><i class="welcome-crystal">◇</i><small>{{ t('welcome.crystal') }}</small><b>8 320</b></span><span><i class="welcome-deuterium">⬡</i><small>{{ t('welcome.deuterium') }}</small><b>3 760</b></span></div>
                     <div class="welcome-preview-world"><div class="welcome-preview-orbit welcome-preview-orbit-one"></div><div class="welcome-preview-orbit welcome-preview-orbit-two"></div><div class="welcome-preview-star"></div><div class="welcome-preview-planet"></div><div class="welcome-preview-world-label"><i></i><span><small>{{ t('welcome.activeWorld') }}</small><b>Nova Prime <em>[4:218:8]</em></b></span></div></div>
@@ -77,6 +80,6 @@ const { t } = useI18n();
             </section>
             <section class="join-panel" id="inscription"><div><p class="eyebrow"><span class="eyebrow-line"></span> {{ t('welcome.firstStep') }}</p><h2>{{ t('welcome.ready') }}<br><span>{{ t('welcome.legend') }}</span></h2></div><div class="join-action"><p>{{ t('welcome.starsAligned') }}</p><Link class="button button-primary button-large" :href="route('register')">{{ t('welcome.enter') }} <span aria-hidden="true">→</span></Link><Link class="subtle-link" :href="route('login')">{{ t('welcome.alreadyExplorer') }} {{ t('welcome.signIn') }}</Link></div><div class="join-orbit" aria-hidden="true"></div></section>
         </main>
-        <footer class="footer"><Link class="brand footer-brand" :href="route('home')"><span class="brand-mark" aria-hidden="true">X</span><span class="brand-copy"><strong>XNova</strong><small>Continuum</small></span></Link><span>{{ t('nav.footer') }}</span><span>© {{ new Date().getFullYear() }} XNova</span></footer>
+        <footer class="footer"><Link class="brand footer-brand" :href="route('home')"><span class="brand-mark" aria-hidden="true">{{ brandInitial }}</span><span class="brand-copy"><strong>{{ siteTitle }}</strong><small v-if="page.props.siteSubtitle">{{ page.props.siteSubtitle }}</small></span></Link><span>{{ t('nav.footer') }}</span><span>© {{ new Date().getFullYear() }} {{ siteTitle }}</span></footer>
     </div>
 </template>

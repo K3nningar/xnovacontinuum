@@ -63,6 +63,7 @@ const announcementForm = useForm({ body: '' });
 const revokeAnnouncementForm = useForm({});
 const universeForm = useForm({ name: '', slug: '', galaxies: 9, systems_per_galaxy: 499, economy_speed: 1, fleet_speed: 1, status: 'active' });
 const openUniverseForm = useForm({});
+const brandingForm = useForm({ title: page.props.siteTitle ?? 'XNOVA', subtitle: page.props.siteSubtitle ?? '' });
 const canManagePlayer = computed(() => props.selectedPlayer
     && props.selectedPlayer.id !== page.props.auth?.user?.id
     && props.selectedPlayer.admin_level < adminLevel.value);
@@ -212,6 +213,21 @@ function formatDuration(totalSeconds) {
                     <Link v-if="adminLevel === 4 && page.props.auth?.user?.admin_global" class="button button-outline" :href="route('admin.modules')">{{ t('adminModules.title') }}</Link>
                 </nav>
 
+                <section v-if="mode === 'overview' && adminLevel === 4 && page.props.auth?.user?.admin_global" class="rounded border border-slate-700 bg-slate-900/70 p-4 sm:p-6">
+                    <h2 class="mb-4 text-lg font-semibold text-white">{{ t('siteBranding.heading') }}</h2>
+                    <form class="flex max-w-lg flex-col gap-3" @submit.prevent="brandingForm.patch(route('admin.branding.update'), { preserveScroll: true })">
+                        <label class="flex flex-col gap-1" for="site-brand-title">{{ t('siteBranding.title') }}
+                            <input id="site-brand-title" v-model="brandingForm.title" class="rounded border border-slate-600 bg-slate-950 px-3 py-2 text-white" maxlength="60" required>
+                        </label>
+                        <label class="flex flex-col gap-1" for="site-brand-subtitle">{{ t('siteBrandingSubtitle') }}
+                            <input id="site-brand-subtitle" v-model="brandingForm.subtitle" class="rounded border border-slate-600 bg-slate-950 px-3 py-2 text-white" maxlength="100">
+                        </label>
+                        <p class="text-sm text-slate-400">{{ t('siteBranding.help') }}</p>
+                        <p v-if="brandingForm.errors.title" class="field-error" role="alert">{{ brandingForm.errors.title }}</p>
+                        <p v-if="brandingForm.errors.subtitle" class="field-error" role="alert">{{ brandingForm.errors.subtitle }}</p>
+                        <button class="button button-primary self-start" type="submit" :disabled="brandingForm.processing">{{ t('siteBranding.save') }}</button>
+                    </form>
+                </section>
                 <section v-if="mode === 'universes' && page.props.auth?.user?.admin_global" class="rounded border border-slate-700 bg-slate-900/70 p-4 sm:p-6">
                     <h2 class="mb-4 text-lg font-semibold text-white">{{ t('adminUniverses.title') }}</h2>
                     <p class="mb-4 text-sm text-slate-400">{{ t('adminUniverses.hint') }}</p>
