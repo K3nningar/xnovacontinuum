@@ -232,6 +232,8 @@ class UnitProductionService
             $units[] = [
                 'code' => $code, 'key' => $definition['key'], 'name' => $definition['name'],
                 'factionName' => $factionElement['name'] ?? null, 'factionImage' => $factionElement['image'] ?? null,
+                'shipVideo' => $type === 'ships' && is_file(public_path('images/ships/'.$definition['key'].'.webm'))
+                    ? '/images/ships/'.$definition['key'].'.webm' : null,
                 'rarity' => $definition['rarity'],
                 'count' => $count, 'queued' => $queueCount,
                 'cost' => $cost,
