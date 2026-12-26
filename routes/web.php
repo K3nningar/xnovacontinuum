@@ -34,6 +34,7 @@ use App\Http\Controllers\OfficerController;
 use App\Http\Controllers\PlanetBuildingController;
 use App\Http\Controllers\ProductionController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RankingController;
 use App\Http\Controllers\ResearchController;
 use App\Http\Controllers\UnitProductionController;
 use App\Http\Controllers\UniverseController;
@@ -123,6 +124,7 @@ Route::middleware(['auth', 'auth.session', 'verified', EnsureAccountIsActive::cl
     Route::post('/multi-account-declarations', [MultiAccountDeclarationController::class, 'store'])
         ->middleware('throttle:multi-account-declaration')->name('multi-accounts.store');
     Route::get('/commandcenter', DashboardController::class)->name('dashboard');
+    Route::get('/ranking', RankingController::class)->name('ranking.index');
     Route::get('/artifacts', [ArtifactController::class, 'index'])->name('artifacts.index');
     Route::post('/artifacts/draw', [ArtifactController::class, 'draw'])->middleware('throttle:game-action')->name('artifacts.draw');
     Route::post('/artifacts/activate', [ArtifactController::class, 'activate'])->middleware('throttle:game-action')->name('artifacts.activate');

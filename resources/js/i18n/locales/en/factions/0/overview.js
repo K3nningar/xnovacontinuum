@@ -6,6 +6,7 @@
  */
 
 export default {
+  "ranking": {"title":"Ranking","heading":"Universe ranking","summary":"Your ranking","average":"Average points","rank":"Position","commander":"Commander","profile":"Orientation","defensive":"Defensive","aggressive":"Aggressive","balanced":"Balanced","buildings":"Buildings","research":"Research","fleet":"Fleet","defences":"Defences","officers":"Officers","view":"View ranking","previous":"Previous","next":"Next","method":"The average is the sum of the five category scores divided by five. Each building, research or officer level and each ship or defence is worth one point.","profileNote":"Orientation compares the fleet with building levels and defences combined.","empty":"No ranked commanders."},
   "overviewClock": "Server time ({zone}): {time}",
   "serverLocation": "Server location: {location}",
   "overviewIncoming": "Incoming fleet",
